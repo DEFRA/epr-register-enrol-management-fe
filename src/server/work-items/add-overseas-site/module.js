@@ -1,13 +1,11 @@
 import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
-import { describeOrsCardSite } from '../core/ors-card-site.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
+import { describeCardSite } from '../core/ors-card-site.js'
 import { buildAddOverseasSiteSummary } from '#/server/routes/add-overseas-site/application-summary.js'
-import {
-  buildAddOverseasSiteHeader,
-  isRegistrationOnlyChange
-} from '#/server/routes/add-overseas-site/case-header.js'
+import { buildAddOverseasSiteHeader } from '#/server/routes/add-overseas-site/case-header.js'
+import { isRegistrationOnlyChange } from '#/server/routes/work-items/ors-case-header.js'
 import {
   ACCREDITATION_SUMMARY_TAB_KEY,
   APPLICATION_HISTORY_TAB_KEY,
@@ -15,7 +13,11 @@ import {
   RELATED_REQUESTS_TAB_KEY
 } from '#/server/routes/work-items/case-header.js'
 
+import { ADD_OVERSEAS_SITE_TYPE_ID } from './type-id.js'
+import { buildAddOverseasSiteContinueReviewRoutes } from './continue-review-routes.js'
+
 const DETAIL_TEMPLATE_V1 = 'add-overseas-site/detail-v1'
+const DETAIL_TEMPLATE_V3 = 'add-overseas-site/detail-v3'
 
 /**
  * RA-739. Add-ORS work item module: an operator's request to add an overseas
@@ -38,7 +40,7 @@ const DETAIL_TEMPLATE_V1 = 'add-overseas-site/detail-v1'
  * joins an accreditation that already exists.
  */
 export const addOverseasSiteType = {
-  id: 'add-overseas-site',
+  id: ADD_OVERSEAS_SITE_TYPE_ID,
   // RA-681. A fixed label: the site is a registered ORS joining the
   // accreditation, so it is always "Accreditation:" (`selected` is true).
   // Kept in step with management-be's `AddOverseasSiteType.DisplayName`.
@@ -47,7 +49,7 @@ export const addOverseasSiteType = {
   // Mirrors `AddOverseasSiteType.TemplateVersion` in management-be, which is
   // the value stamped onto work items. Keep the two in lock-step and add the
   // matching entry to the detail-template map below.
-  templateVersion: 'v2',
+  templateVersion: 'v3',
   initialState: standardWorkflow.initialState,
   states: standardWorkflow.states,
   transitions: standardWorkflow.transitions,
@@ -66,7 +68,7 @@ export const addOverseasSiteType = {
   buildApplicationSummary: buildAddOverseasSiteSummary,
   // The Applications list card shows this as its site line, in place of the
   // registration number.
-  describeCardSite: describeOrsCardSite,
+  describeCardSite,
   // The card shows "Submitted on" in every state, not only before assessment.
   cardAlwaysShowsSubmittedOn: true,
   standardLifecycle: {
@@ -99,16 +101,22 @@ export const addOverseasSiteType = {
 export const addOverseasSiteModule = {
   type: addOverseasSiteType,
   async register(server) {
-    // Every version renders with the one template. v2 only made the
-    // withdraw transitions non-callable (management-be migrates live items
-    // to v2), which this service never offered (RA-317). v1 stays
+    // v1 and v2 render with the v1 template: v2 only made the withdraw
+    // transitions non-callable (management-be migrates live items to v2),
+    // which this service never offered (RA-317). v3 (RA-698) added the query
+    // and continue-review transitions, so per docs/work-items.md (RA-295) it
+    // has its own template file (which inherits the v1 presentation). v1 stays
     // registered so any item still stamped v1 keeps its own template rather
     // than silently falling back to the generic one; the boot-time guard
     // (`assertCurrentTemplateVersionIsRegistered`) needs the current version.
     registerModuleDetailTemplates(addOverseasSiteType.id, {
       v1: DETAIL_TEMPLATE_V1,
-      v2: DETAIL_TEMPLATE_V1
+      v2: DETAIL_TEMPLATE_V1,
+      v3: DETAIL_TEMPLATE_V3
     })
-    server.route(buildStandardLifecycleRoutes(addOverseasSiteType.id))
+    server.route([
+      ...buildStandardLifecycleRoutes(addOverseasSiteType.id),
+      ...buildAddOverseasSiteContinueReviewRoutes()
+    ])
   }
 }

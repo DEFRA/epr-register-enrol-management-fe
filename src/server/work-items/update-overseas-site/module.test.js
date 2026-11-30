@@ -8,9 +8,10 @@ import {
 } from '../core/templates.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { requestTypeLabel } from '../core/request-type-label.js'
+import { workItemModules } from '../modules.js'
 import { updateOverseasSiteModule, updateOverseasSiteType } from './module.js'
 
-describe('update-overseas-site module (RA-681)', () => {
+describe('update-overseas-site module (RA-767 / RA-782)', () => {
   afterEach(() => {
     clearDetailTemplateRegistry()
   })
@@ -18,37 +19,50 @@ describe('update-overseas-site module (RA-681)', () => {
   test('declares the ORS update case type configuration', () => {
     expect(updateOverseasSiteType).toMatchObject({
       id: 'update-overseas-site',
-      displayName: 'ORS update',
+      displayName: 'Update ORS Accreditation',
       category: 'in-year-change',
       templateVersion: 'v1',
-      caseTabs: ['application-summary', 'application-history'],
       cardAlwaysShowsSubmittedOn: true
     })
+    expect(updateOverseasSiteType.initialState).toBe(
+      standardWorkflow.initialState
+    )
     expect(updateOverseasSiteType.states).toBe(standardWorkflow.states)
     expect(updateOverseasSiteType.transitions).toBe(
       standardWorkflow.transitions
     )
-    // The lifecycle actions are the full update view's (next Case Management service ticket).
-    expect(updateOverseasSiteType.standardLifecycle).toBeUndefined()
   })
 
+  test('is wired into the application', () => {
+    expect(workItemModules).toContain(updateOverseasSiteModule)
+  })
+
+  test('has the add-ORS tabs', () => {
+    expect(updateOverseasSiteType.caseTabs).toEqual([
+      'application-summary',
+      'accreditation-summary',
+      'related-requests',
+      'application-history'
+    ])
+  })
+
+  test('always has an accreditation: an update is to an accredited ORS', () => {
+    const { hasAccreditation } = updateOverseasSiteType
+    expect(hasAccreditation({ accreditationReference: 'A26' })).toBe(true)
+    expect(hasAccreditation(undefined)).toBe(true)
+  })
+
+  // RA-681. The label names the scope of the ORS from its `selected` flag.
   test.each([
-    [true, 'Accreditation: ORS update'],
-    [false, 'Registration: ORS update'],
-    [undefined, 'ORS update'],
-    [null, 'ORS update'],
-    ['true', 'ORS update']
-  ])('labels a site with selected %s "%s"', (selected, label) => {
-    expect(
-      requestTypeLabel(updateOverseasSiteType, { site: { selected } })
-    ).toBe(label)
-  })
-
-  test('labels an item with no site by its display name', () => {
-    expect(requestTypeLabel(updateOverseasSiteType, {})).toBe('ORS update')
-    expect(requestTypeLabel(updateOverseasSiteType, undefined)).toBe(
-      'ORS update'
-    )
+    [{ site: { selected: true } }, 'Accreditation: ORS update'],
+    [{ site: { selected: false } }, 'Registration: ORS update'],
+    [{ site: {} }, 'Update ORS Accreditation'],
+    [{ site: { selected: null } }, 'Update ORS Accreditation'],
+    [{ site: { selected: 'true' } }, 'Update ORS Accreditation'],
+    [{}, 'Update ORS Accreditation'],
+    [undefined, 'Update ORS Accreditation']
+  ])('labels payload %j "%s"', (payload, label) => {
+    expect(requestTypeLabel(updateOverseasSiteType, payload)).toBe(label)
   })
 
   test('describes the card site as the site name and its ORS id', () => {
@@ -63,7 +77,7 @@ describe('update-overseas-site module (RA-681)', () => {
     })
   })
 
-  test('is a valid module that registers its detail template and no routes', async () => {
+  test('is a valid module that registers its detail template and its Standard-lifecycle pages', async () => {
     expect(() =>
       assertValidWorkItemModule(updateOverseasSiteModule)
     ).not.toThrow()
@@ -80,6 +94,41 @@ describe('update-overseas-site module (RA-681)', () => {
         updateOverseasSiteType.templateVersion
       )
     ).not.toThrow()
-    expect(server.route).not.toHaveBeenCalled()
+    const routes = server.route.mock.calls.flatMap(([mounted]) => mounted)
+    expect(routes.map((r) => `${r.method} ${r.path}`)).toEqual([
+      'GET /work-items/update-overseas-site/{id}/duly-make',
+      'POST /work-items/update-overseas-site/{id}/duly-make',
+      'GET /work-items/update-overseas-site/{id}/decision',
+      'POST /work-items/update-overseas-site/{id}/decision',
+      'GET /work-items/update-overseas-site/{id}/confirm-contact',
+      'POST /work-items/update-overseas-site/{id}/confirm-contact',
+      'GET /work-items/update-overseas-site/{id}/change-valid-from',
+      'POST /work-items/update-overseas-site/{id}/change-valid-from'
+    ])
+  })
+
+  // RA-782 AC4: never charged, so no payment date and no valid from date.
+  test('opts into the Standard lifecycle with no payment date and no valid from date', () => {
+    const { standardLifecycle } = updateOverseasSiteType
+    expect(standardLifecycle.readPaymentDetails).toBeUndefined()
+    expect(standardLifecycle.relatedWorkItems).toBe(true)
+    expect(standardLifecycle.effectiveDate).toBe(false)
+    expect(standardLifecycle.paymentDate).toBe(false)
+    expect(standardLifecycle.backend).toBeUndefined()
+  })
+
+  test('supplies its own confirm-contact success banners', () => {
+    expect(
+      updateOverseasSiteType.standardLifecycle.contactConfirmedBanners
+    ).toEqual({
+      approved: {
+        title: 'Applicant contacted',
+        text: "The applicant has been contacted and the overseas reprocessing site's details have been updated on their accreditation."
+      },
+      rejected: {
+        title: 'Applicant contacted',
+        text: "The applicant has been contacted and the overseas reprocessing site's details stay as they were."
+      }
+    })
   })
 })

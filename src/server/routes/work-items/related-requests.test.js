@@ -81,8 +81,8 @@ describe('RA-770: relatedWorkItemRow', () => {
   test.each([
     [true, 'Accreditation: ORS update'],
     [false, 'Registration: ORS update'],
-    [null, 'ORS update'],
-    [undefined, 'ORS update']
+    [null, 'Update ORS Accreditation'],
+    [undefined, 'Update ORS Accreditation']
   ])(
     "labels an ORS update with site selected %s as '%s'",
     (selected, expected) => {
