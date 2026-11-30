@@ -22,7 +22,7 @@
 {# Duly make, Make Determination, Confirm applicant contact, or the       #}
 {# closed case's Outcome panel.                                           #}
 {% block actionsCard %}
-  {% if workItem.isReadOnlyState or workItem.isPendingContact or workItem.canDulyMake or workItem.canLogDecision %}
+  {% if workItem.isReadOnlyState or workItem.isPendingContact or workItem.canDulyMake or workItem.canLogDecision or workItem.canQuery or workItem.canContinueReview %}
     {{ super() }}
   {% endif %}
 {% endblock %}
