@@ -1,0 +1,79 @@
+{# ------------------------------------------------------------------- #}
+{# ORS withdrawal detail template (v1) — RA-813.                        #}
+{#                                                                      #}
+{# The ORS detail layout (`ors-detail-layout.njk`), with the            #}
+{# application data replaced by the ORS being withdrawn, read-only      #}
+{# (`applicationSummary`, built by the type's own summary builder), and #}
+{# its interim sites under an inset saying approval removes them all.   #}
+{#                                                                      #}
+{# `data-state-id` carries the raw state id for the journey tests.      #}
+{# ------------------------------------------------------------------- #}
+{% extends 'work-items/ors-detail-layout.njk' %}
+
+{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
+{% from "work-items/summary-macros.njk" import documentItem, siteDetails %}
+
+{% block content %}
+  <div data-testid="deaccredit-overseas-site-detail"
+       data-state-id="{{ workItem.stateId }}">
+    {{ super() }}
+  </div>
+{% endblock %}
+
+{% block applicationSummary %}
+  <h2 class="govuk-heading-m" data-testid="application-details-heading">Application details</h2>
+  <p class="govuk-body" data-testid="withdraw-ors-intro">{{ applicationSummary.intro }}</p>
+
+  {% if applicationSummary.effectiveDate %}
+    <dl class="govuk-summary-list app-summary-list--borderless govuk-!-margin-bottom-6"
+        data-testid="application-effective-date">
+      <div class="govuk-summary-list__row" data-testid="app-detail-row-effective-date">
+        <dt class="govuk-summary-list__key">{{ applicationSummary.effectiveDate.label }}</dt>
+        <dd class="govuk-summary-list__value" data-testid="app-detail-value-effective-date">
+          <p class="govuk-body govuk-!-margin-bottom-0">{{ applicationSummary.effectiveDate.value }}</p>
+        </dd>
+      </div>
+    </dl>
+  {% endif %}
+
+  <dl class="govuk-summary-list app-summary-list--borderless" data-testid="application-details">
+    {% for row in applicationSummary.rows %}
+      <div class="govuk-summary-list__row" data-testid="app-detail-row-{{ row.key }}">
+        <dt class="govuk-summary-list__key">{{ row.label }}</dt>
+        <dd class="govuk-summary-list__value" data-testid="app-detail-value-{{ row.key }}">
+          {% if row.kind == 'files' %}
+            {% if row.files.length %}
+              <ul class="govuk-list govuk-!-margin-bottom-0">
+                {% for file in row.files %}{{ documentItem(file, showDates=true) }}{% endfor %}
+              </ul>
+            {% else %}
+              <span data-testid="app-detail-documents-none">No documents uploaded.</span>
+            {% endif %}
+          {% else %}
+            {% for line in row.values %}
+              <p class="govuk-body govuk-!-margin-bottom-0">{{ line }}</p>
+            {% endfor %}
+          {% endif %}
+        </dd>
+      </div>
+    {% endfor %}
+  </dl>
+
+  {% if applicationSummary.interimSites.length %}
+    <div class="govuk-!-margin-top-8" data-testid="interim-sites">
+      <h2 class="govuk-heading-m" data-testid="interim-sites-heading">Interim sites ({{ applicationSummary.interimSites.length }})</h2>
+      {{ govukInsetText({
+        text: applicationSummary.interimSitesNotice,
+        attributes: { "data-testid": "interim-sites-notice" }
+      }) }}
+      {% for interimSite in applicationSummary.interimSites %}
+        <div class="govuk-!-margin-bottom-4" data-testid="interim-site">
+          <h3 class="govuk-heading-s govuk-!-margin-bottom-2">
+            <span data-testid="interim-site-name">{{ interimSite.siteName }}</span>
+          </h3>
+          {{ siteDetails(interimSite.details, 'interim-site') }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

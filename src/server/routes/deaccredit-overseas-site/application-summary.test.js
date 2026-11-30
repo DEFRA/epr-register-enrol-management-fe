@@ -1,0 +1,121 @@
+import { describe, expect, test } from 'vitest'
+
+import { buildDeaccreditOverseasSiteSummary } from './application-summary.js'
+
+function aWorkItem({ stateId = 'submitted', payload = {} } = {}) {
+  return {
+    id: 'w-1',
+    stateId,
+    payload: {
+      accreditationYear: 2026,
+      site: {
+        orsId: '007',
+        siteName: 'Denmark PR',
+        addressLine1: 'Ejbyvvej 12',
+        townOrCity: 'Copenhagen',
+        country: 'Denmark',
+        contactName: 'John Smith',
+        interimSites: [
+          {
+            siteId: 101,
+            siteName: 'Bharat Recycling',
+            addressLine1: 'Havnegade 1',
+            townOrCity: 'Aarhus',
+            country: 'Denmark'
+          }
+        ]
+      },
+      ...payload
+    }
+  }
+}
+
+function valuesOf(summary, key) {
+  return summary.rows.find((row) => row.key === key)?.values
+}
+
+describe('RA-813 AC2: ORS withdrawal application summary', () => {
+  test('says which ORS is being withdrawn from which accreditation year', () => {
+    const summary = buildDeaccreditOverseasSiteSummary({
+      workItem: aWorkItem()
+    })
+
+    expect(summary.intro).toBe(
+      'The operator wants to withdraw ORS 007 from their 2026 accreditation.'
+    )
+  })
+
+  test('shows the ORS details read-only, with a dash for a missing value', () => {
+    const summary = buildDeaccreditOverseasSiteSummary({
+      workItem: aWorkItem()
+    })
+
+    expect(valuesOf(summary, 'site-name')).toEqual(['Denmark PR'])
+    expect(valuesOf(summary, 'contact-name')).toEqual(['John Smith'])
+    expect(valuesOf(summary, 'coordinates')).toEqual(['—'])
+    expect(summary.rows.at(-1)).toMatchObject({
+      key: 'bes-evidence',
+      kind: 'files',
+      files: []
+    })
+  })
+
+  test('lists the interim sites with a notice that approval removes them all', () => {
+    const summary = buildDeaccreditOverseasSiteSummary({
+      workItem: aWorkItem()
+    })
+
+    expect(summary.interimSites).toHaveLength(1)
+    expect(summary.interimSites[0].siteName).toBe('Bharat Recycling')
+    expect(summary.interimSitesNotice).toContain('all of its interim sites')
+  })
+
+  test('has no interim sites section or notice without interim sites', () => {
+    const workItem = aWorkItem()
+    workItem.payload.site.interimSites = []
+
+    const summary = buildDeaccreditOverseasSiteSummary({ workItem })
+
+    expect(summary.interimSites).toEqual([])
+    expect(summary.interimSitesNotice).toBeNull()
+  })
+
+  test.each(['approved-pending-contact', 'approved'])(
+    'shows the effective date once approved (%s)',
+    (stateId) => {
+      const summary = buildDeaccreditOverseasSiteSummary({
+        workItem: aWorkItem({
+          stateId,
+          payload: { effectiveDate: '2026-12-01' }
+        })
+      })
+
+      expect(summary.effectiveDate).toEqual({
+        key: 'effective-date',
+        label: 'Withdrawal effective date',
+        value: '01 Dec 2026'
+      })
+    }
+  )
+
+  test.each(['submitted', 'rejected-pending-contact', 'rejected'])(
+    'shows no effective date when %s, a refusal recording only the submission date',
+    (stateId) => {
+      const summary = buildDeaccreditOverseasSiteSummary({
+        workItem: aWorkItem({
+          stateId,
+          payload: { effectiveDate: '2026-11-03' }
+        })
+      })
+
+      expect(summary.effectiveDate).toBeNull()
+    }
+  )
+
+  test('copes with a work item with no payload', () => {
+    const summary = buildDeaccreditOverseasSiteSummary({ workItem: {} })
+
+    expect(summary.intro).toContain('withdraw ORS')
+    expect(summary.interimSites).toEqual([])
+  })
+})

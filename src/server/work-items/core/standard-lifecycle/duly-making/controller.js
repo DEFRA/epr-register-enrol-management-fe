@@ -102,6 +102,9 @@ function flashBanner(request, banner) {
  * charge and the payment reference differs between types.
  *
  * RA-782. `withPaymentDate` is false for a work item that is never charged.
+ *
+ * RA-813. A type that takes a payment date but is never charged (an ORS
+ * withdrawal) has `readPaymentDetails` return null: both show "-".
  */
 export function buildPaymentDetails(
   workItem,
@@ -111,7 +114,11 @@ export function buildPaymentDetails(
   if (!withPaymentDate) {
     return { chargeAmount: NO_PAYMENT, paymentReference: NO_PAYMENT }
   }
-  const raw = getStandardLifecycle(typeId)?.readPaymentDetails?.(workItem) ?? {}
+  const read = getStandardLifecycle(typeId)?.readPaymentDetails?.(workItem)
+  if (read === null) {
+    return { chargeAmount: NO_PAYMENT, paymentReference: NO_PAYMENT }
+  }
+  const raw = read ?? {}
   // `formatChargeAmount` returns null for absent/non-integer only. A
   // legitimate 0 formats as "£0.00" and must NOT collapse to "Not provided" —
   // `??` rather than `||` is doing real work here.
