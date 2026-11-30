@@ -159,7 +159,7 @@ describe('RA-770: the Related change requests tab', () => {
       'Related change requests — IYC-2026-00001'
     )
     const activeTab = $('[data-testid="tab-related-requests"]')
-    expect(squash(activeTab.text())).toBe('Related change requests (3)')
+    expect(squash(activeTab.text())).toBe('Related applications (3)')
     expect(activeTab.attr('href')).toBeUndefined()
 
     expect(
@@ -229,7 +229,7 @@ describe('RA-770: the Related change requests tab', () => {
     const { $ } = await get()
 
     expect(squash($('[data-testid="tab-related-requests"]').text())).toBe(
-      'Related change requests (12)'
+      'Related applications (12)'
     )
     expect(squash($('[data-testid="related-requests-heading"]').text())).toBe(
       'Related requests (11)'
@@ -248,7 +248,7 @@ describe('RA-770: the Related change requests tab', () => {
     const { $ } = await get()
 
     expect(squash($('[data-testid="tab-related-requests"]').text())).toBe(
-      'Related change requests (1)'
+      'Related applications (1)'
     )
   })
 
@@ -340,7 +340,7 @@ describe('RA-770: the Related change requests tab', () => {
     const { $ } = await get()
 
     expect(squash($('[data-testid="tab-related-requests"]').text())).toBe(
-      'Related change requests (1)'
+      'Related applications (1)'
     )
     expect(squash($('[data-testid="related-requests-heading"]').text())).toBe(
       'Related requests (1)'

@@ -341,14 +341,15 @@ const DEFAULT_CASE_TAB_KEYS = [
 ]
 
 /**
- * RA-770. "Related change requests (n)", as in the design, where n is how
+ * RA-770, RA-681. "Related applications (n)" (user decision 2026-11-30; it
+ * was "Related change requests (n)" in the design), where n is how
  * many requests came in the submission (the work item's
  * `payload.submissionSize`). A work item stored before RA-739 has no size and
  * no submission reference, so it was submitted on its own: (1), as the tab
  * itself lists it.
  */
-function relatedChangeRequestsTabText(relatedCount) {
-  return `Related change requests (${Number.isInteger(relatedCount) ? relatedCount : 1})`
+function relatedApplicationsTabText(relatedCount) {
+  return `Related applications (${Number.isInteger(relatedCount) ? relatedCount : 1})`
 }
 
 /**
@@ -416,7 +417,7 @@ export function buildCaseTabs({
     },
     {
       key: RELATED_REQUESTS_TAB_KEY,
-      text: relatedChangeRequestsTabText(relatedCount),
+      text: relatedApplicationsTabText(relatedCount),
       href: `${base}/${RELATED_REQUESTS_TAB_KEY}`,
       active: active === RELATED_REQUESTS_TAB_KEY
     },
