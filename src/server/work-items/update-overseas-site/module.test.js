@@ -19,7 +19,7 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
   test('declares the ORS update case type configuration', () => {
     expect(updateOverseasSiteType).toMatchObject({
       id: 'update-overseas-site',
-      displayName: 'Update ORS Accreditation',
+      displayName: 'Update ORS',
       category: 'in-year-change',
       templateVersion: 'v1',
       cardAlwaysShowsSubmittedOn: true
@@ -54,13 +54,13 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
 
   // RA-681. The label names the scope of the ORS from its `selected` flag.
   test.each([
-    [{ site: { selected: true } }, 'Accreditation: ORS update'],
-    [{ site: { selected: false } }, 'Registration: ORS update'],
-    [{ site: {} }, 'Update ORS Accreditation'],
-    [{ site: { selected: null } }, 'Update ORS Accreditation'],
-    [{ site: { selected: 'true' } }, 'Update ORS Accreditation'],
-    [{}, 'Update ORS Accreditation'],
-    [undefined, 'Update ORS Accreditation']
+    [{ site: { selected: true } }, 'Update approved ORS'],
+    [{ site: { selected: false } }, 'Update registered ORS'],
+    [{ site: {} }, 'Update registered ORS'],
+    [{ site: { selected: null } }, 'Update registered ORS'],
+    [{ site: { selected: 'true' } }, 'Update registered ORS'],
+    [{}, 'Update registered ORS'],
+    [undefined, 'Update registered ORS']
   ])('labels payload %j "%s"', (payload, label) => {
     expect(requestTypeLabel(updateOverseasSiteType, payload)).toBe(label)
   })

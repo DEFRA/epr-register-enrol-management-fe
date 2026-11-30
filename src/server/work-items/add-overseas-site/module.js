@@ -41,10 +41,10 @@ const DETAIL_TEMPLATE_V3 = 'add-overseas-site/detail-v3'
  */
 export const addOverseasSiteType = {
   id: ADD_OVERSEAS_SITE_TYPE_ID,
-  // RA-681. A fixed label: the site is a registered ORS joining the
-  // accreditation, so it is always "Accreditation:" (`selected` is true).
+  // RA-681. A fixed label: an add is always of an existing registered ORS
+  // (a brand-new ORS will be a type of its own).
   // Kept in step with management-be's `AddOverseasSiteType.DisplayName`.
-  displayName: 'Accreditation: add registered ORS',
+  displayName: 'Add registered ORS to accreditation',
   category: IN_YEAR_CHANGE_CATEGORY,
   // Mirrors `AddOverseasSiteType.TemplateVersion` in management-be, which is
   // the value stamped onto work items. Keep the two in lock-step and add the

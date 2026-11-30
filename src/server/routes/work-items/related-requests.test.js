@@ -42,7 +42,7 @@ describe('RA-770: relatedWorkItemRow', () => {
       id: 'wi-1',
       reference: 'IYC-2026-00001',
       site: 'Denmark PR (007)',
-      type: 'Accreditation: add registered ORS',
+      type: 'Add registered ORS to accreditation',
       charge: '£328.00',
       status: 'Not started',
       statusTagClass: expect.any(String)
@@ -79,10 +79,10 @@ describe('RA-770: relatedWorkItemRow', () => {
   // RA-681. management-be's related item carries its site's `selected` flag,
   // so an ORS update row is labelled per item, as its card and case header are.
   test.each([
-    [true, 'Accreditation: ORS update'],
-    [false, 'Registration: ORS update'],
-    [null, 'Update ORS Accreditation'],
-    [undefined, 'Update ORS Accreditation']
+    [true, 'Update approved ORS'],
+    [false, 'Update registered ORS'],
+    [null, 'Update registered ORS'],
+    [undefined, 'Update registered ORS']
   ])(
     "labels an ORS update with site selected %s as '%s'",
     (selected, expected) => {
@@ -105,7 +105,7 @@ describe('RA-770: relatedWorkItemRow', () => {
         stateId: 'submitted',
         selected: false
       }).type
-    ).toBe('Accreditation: add registered ORS')
+    ).toBe('Add registered ORS to accreditation')
   })
 
   test('shows a £0 charge as £0.00, as the case header does, not as no charge', () => {

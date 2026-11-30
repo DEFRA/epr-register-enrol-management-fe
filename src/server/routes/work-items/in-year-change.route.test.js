@@ -300,7 +300,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         'Denmark PR (007)'
       )
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        'Request type: Accreditation: add registered ORS'
+        'Request type: Add registered ORS to accreditation'
       )
       expect(
         squash(card.find('[data-testid="application-assigned-to"]').text())
@@ -399,7 +399,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
       expect($('[data-testid="submission-reference"]')).toHaveLength(0)
       expect(squash($('[data-testid="application-request"]').text())).toBe(
-        'Request type: Accreditation: add registered ORS'
+        'Request type: Add registered ORS to accreditation'
       )
     })
 
@@ -569,7 +569,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         .map((_, el) => squash($(el).text()))
         .get()
       expect(meta).toEqual([
-        'Application type: Accreditation: add registered ORS',
+        'Application type: Add registered ORS to accreditation',
         'Status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${EM_DASH}`,
@@ -1403,21 +1403,21 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         {
           reference: 'IYC-ORS-2026-00001',
           site: 'Denmark PR (007)',
-          type: 'Accreditation: add registered ORS',
+          type: 'Add registered ORS to accreditation',
           charge: '£328.00',
           status: 'Not started'
         },
         {
           reference: 'IYC-ORS-2026-00002',
           site: 'Belgium PR (010)',
-          type: 'Accreditation: add registered ORS',
+          type: 'Add registered ORS to accreditation',
           charge: '£328.00',
           status: 'Duly made'
         },
         {
           reference: 'IYC-ORS-2026-00003',
           site: 'Berlin Steel GmbH (003)',
-          type: 'Accreditation: add registered ORS',
+          type: 'Add registered ORS to accreditation',
           charge: EM_DASH,
           status: 'Not started'
         }
@@ -2514,7 +2514,10 @@ describe('RA-739 / RA-495: in-year change applications', () => {
           [squash($(row).find('dt').text()), squash($(row).find('dd').text())]
         ])
         .get()
-      expect(rows).toContainEqual(['Type', 'Accreditation: add registered ORS'])
+      expect(rows).toContainEqual([
+        'Type',
+        'Add registered ORS to accreditation'
+      ])
     })
 
     // RA-495 AC3. The entries are management-be's; the page lists each.
@@ -2756,7 +2759,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       )
       expect($('[data-testid="case-header-org-name"]')).toHaveLength(0)
       expect(squash($('[data-testid="case-header-request-type"]').text())).toBe(
-        'Accreditation: add registered ORS'
+        'Add registered ORS to accreditation'
       )
       expect(squash($('[data-testid="case-header-status"]').text())).toBe(
         'Not started'

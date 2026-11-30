@@ -291,7 +291,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       const card = $(`[data-work-item-id="${ID}"]`)
 
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        'Request type: Update ORS Accreditation'
+        'Request type: Update registered ORS'
       )
       expect(squash(card.find('[data-testid="application-site"]').text())).toBe(
         'Denmark PR (007)'
@@ -309,8 +309,8 @@ describe('RA-767 / RA-782: ORS update applications', () => {
 
   // RA-681. A site sent with `selected` names its scope in the label.
   describe.each([
-    [true, 'Accreditation: ORS update'],
-    [false, 'Registration: ORS update']
+    [true, 'Update approved ORS'],
+    [false, 'Update registered ORS']
   ])('request type label when selected is %s', (selected, label) => {
     function labelledItem() {
       const item = anUpdateItem()
@@ -419,7 +419,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         .map((_, el) => squash($(el).text()))
         .get()
       expect(meta).toEqual([
-        'Application type: Update ORS Accreditation',
+        'Application type: Update registered ORS',
         'Status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${EM_DASH}`,
@@ -764,7 +764,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         $('[data-testid="duly-making-related-type"]')
           .map((_, el) => squash($(el).text()))
           .get()
-      ).toEqual(['Update ORS Accreditation', 'Update ORS Accreditation'])
+      ).toEqual(['Update registered ORS', 'Update registered ORS'])
     })
 
     // management-be's `takesPaymentDate` decides; the module's

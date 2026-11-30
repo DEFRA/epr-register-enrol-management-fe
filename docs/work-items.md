@@ -237,14 +237,11 @@ templates import their summary macros from
 files under `payload.site.besEvidence.files`.
 `add-overseas-site/module.js` is the example.
 
-RA-681. The ORS update type (`update-overseas-site/module.js`) is minimal
-until its own view is built: it labels each item from its site's `selected`
-("Accreditation: ORS update" / "Registration: ORS update", "ORS update" when
-absent), shares add-ORS's card site line (`core/ors-card-site.js`), has an
-add-ORS-style header without the charge and payment date, and its detail
-template extends `work-items/detail.njk` with add-ORS's site summary
-(`add-overseas-site/site-summary.njk`), Application summary and history
-tabs, and no actions card.
+RA-681. The ORS update type (`update-overseas-site/module.js`) labels each
+item from its site's `selected` with `describeRequestType`: "Update approved
+ORS" when it is true, and otherwise, the flag's absence included, "Update
+registered ORS". Add-ORS is always "Add registered ORS to
+accreditation".
 
 ### Standard lifecycle pages (RA-495)
 
@@ -334,7 +331,7 @@ has not, been added to the accreditation; provisional copy).
 
 ### ORS update (RA-767 / RA-782)
 
-`update-overseas-site/module.js` ("Update ORS Accreditation") is add-ORS's
+`update-overseas-site/module.js` ("Update ORS") is add-ORS's
 card, tabs and header (`routes/update-overseas-site/case-header.js`: the
 shared ORS case header plus the application reference and the site's location,
 with "-" for the charge and payment date, the `NO_PAYMENT` marker its Duly

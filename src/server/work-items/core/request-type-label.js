@@ -4,9 +4,9 @@
  * Related change requests tab and the audit log "Type" row show it.
  *
  * A type can work its label out from the work item's own payload with an
- * optional `describeRequestType(payload)`, e.g. an ORS change prefixed
- * "Accreditation:" or "Registration:" from the site's `selected` flag. When
- * it has none, or it gives no label for this payload, the type's fixed
+ * optional `describeRequestType(payload)`, e.g. an ORS update named
+ * "approved" or "registered" from the site's `selected` flag. When it has
+ * none, or it gives no label for this payload, the type's fixed
  * `displayName` is the label.
  *
  * @param {object|null} type the registered work item type
