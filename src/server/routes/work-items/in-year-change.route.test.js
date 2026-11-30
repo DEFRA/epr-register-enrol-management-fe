@@ -230,7 +230,7 @@ function addOrsTabs(active) {
     // RA-770: the fixture's submissionSize is 3, shown on every add-ORS tab.
     [
       'related-requests',
-      'Related applications (3)',
+      'Related change applications (3)',
       `${base}/related-requests`
     ],
     ['application-history', 'Application history', `${base}/audit-log`]

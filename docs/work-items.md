@@ -195,10 +195,10 @@ from its own hooks, never from a check on its category:
   has no `NEW:` marker and no "Registered, now seeking accreditation" detail; when there is no accreditation to
   show, or it cannot be read, the tab says so under the heading and keeps the
   case header and tabs. Related change requests (RA-770,
-  `related-requests.controller.js`, labelled "Related applications (n)" on
+  `related-requests.controller.js`, labelled "Related change applications (n)" on
   every add-ORS tab from the work item's `payload.submissionSize`)
   shows an "Accreditation" block (Accreditation number, Status, start date and
-  year, from the same read as Accreditation summary), then "Related requests
+  year, from the same read as Accreditation summary), then "Related change applications
   (n)": every request in the same submission from management-be's
   `GET /work-items/{id}/related-work-items?page=`, ten to a page
   (`govukPagination` only past ten), this request first, each row's reference

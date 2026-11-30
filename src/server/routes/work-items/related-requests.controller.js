@@ -80,7 +80,7 @@ export const workItemRelatedRequestsController = {
 
     const forHeader = decorateForCaseHeader(result.workItem)
     return h.view(VIEW, {
-      pageTitle: `Related change requests — ${forHeader.payload?.applicationReference ?? forHeader.id}`,
+      pageTitle: `Related change applications — ${forHeader.payload?.applicationReference ?? forHeader.id}`,
       caseHeader: buildCaseHeader({ workItem: forHeader }),
       caseTabs: buildCaseTabs({
         workItemId: forHeader.id,

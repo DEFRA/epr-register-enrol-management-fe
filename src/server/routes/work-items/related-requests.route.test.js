@@ -156,10 +156,10 @@ describe('RA-770: the Related change requests tab', () => {
 
     expect(statusCode).toBe(statusCodes.ok)
     expect($('title').text()).toContain(
-      'Related change requests — IYC-2026-00001'
+      'Related change applications — IYC-2026-00001'
     )
     const activeTab = $('[data-testid="tab-related-requests"]')
-    expect(squash(activeTab.text())).toBe('Related applications (3)')
+    expect(squash(activeTab.text())).toBe('Related change applications (3)')
     expect(activeTab.attr('href')).toBeUndefined()
 
     expect(
@@ -173,8 +173,11 @@ describe('RA-770: the Related change requests tab', () => {
     ])
 
     expect(squash($('[data-testid="related-requests-heading"]').text())).toBe(
-      'Related requests (3)'
+      'Related change applications (3)'
     )
+    expect(
+      squash($('[data-testid="related-requests-table"] caption').text())
+    ).toBe('Related change applications')
     expect(
       $('[data-testid="related-requests-table"] th')
         .map((_, th) => squash($(th).text()))
@@ -229,10 +232,10 @@ describe('RA-770: the Related change requests tab', () => {
     const { $ } = await get()
 
     expect(squash($('[data-testid="tab-related-requests"]').text())).toBe(
-      'Related applications (12)'
+      'Related change applications (12)'
     )
     expect(squash($('[data-testid="related-requests-heading"]').text())).toBe(
-      'Related requests (11)'
+      'Related change applications (11)'
     )
   })
 
@@ -248,7 +251,7 @@ describe('RA-770: the Related change requests tab', () => {
     const { $ } = await get()
 
     expect(squash($('[data-testid="tab-related-requests"]').text())).toBe(
-      'Related applications (1)'
+      'Related change applications (1)'
     )
   })
 
@@ -263,7 +266,7 @@ describe('RA-770: the Related change requests tab', () => {
       expect.objectContaining({ workItemId: ID, page: '2' })
     )
     expect(squash($('[data-testid="related-requests-heading"]').text())).toBe(
-      'Related requests (12)'
+      'Related change applications (12)'
     )
     expect(rows($).map(({ reference }) => reference)).toEqual([
       'IYC-2026-00011',
@@ -340,10 +343,10 @@ describe('RA-770: the Related change requests tab', () => {
     const { $ } = await get()
 
     expect(squash($('[data-testid="tab-related-requests"]').text())).toBe(
-      'Related applications (1)'
+      'Related change applications (1)'
     )
     expect(squash($('[data-testid="related-requests-heading"]').text())).toBe(
-      'Related requests (1)'
+      'Related change applications (1)'
     )
     expect(rows($).map(({ link }) => link)).toEqual([`/work-items/${ID}`])
     expect($('.govuk-pagination')).toHaveLength(0)
@@ -368,7 +371,10 @@ describe('RA-770: the Related change requests tab', () => {
       expect(accreditationRows($)).toHaveLength(4)
       expect(
         squash($('[data-testid="related-requests-unavailable"]').text())
-      ).toBe('Related requests are not available at the moment.')
+      ).toBe('Related change applications are not available at the moment.')
+      expect(squash($('[data-testid="related-requests-heading"]').text())).toBe(
+        'Related change applications'
+      )
       expect($('[data-testid="related-requests-row"]')).toHaveLength(0)
       expect(warn).toHaveBeenCalledWith(
         expect.objectContaining({ workItemId: ID }),

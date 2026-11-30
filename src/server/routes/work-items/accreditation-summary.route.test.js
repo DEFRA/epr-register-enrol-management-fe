@@ -1149,7 +1149,7 @@ describe('RA-769: Accreditation summary tab', () => {
       const { $ } = await get()
 
       expect(squash($('[data-testid="tab-related-requests"]').text())).toBe(
-        'Related applications (4)'
+        'Related change applications (4)'
       )
     })
   })

@@ -473,16 +473,16 @@ describe("RA-739: a type's own header and tabs", () => {
     expect(tabs.map((tab) => [tab.key, tab.text, tab.active])).toEqual([
       ['application-summary', 'Application summary', false],
       ['accreditation-summary', 'Accreditation summary', false],
-      ['related-requests', 'Related applications (1)', true],
+      ['related-requests', 'Related change applications (1)', true],
       ['application-history', 'Application history', false]
     ])
   })
 
   test.each([
-    [3, 'Related applications (3)'],
-    [1, 'Related applications (1)'],
-    [null, 'Related applications (1)'],
-    [undefined, 'Related applications (1)']
+    [3, 'Related change applications (3)'],
+    [1, 'Related change applications (1)'],
+    [null, 'Related change applications (1)'],
+    [undefined, 'Related change applications (1)']
   ])(
     'RA-770: with %j requests in the submission, the tab reads %j',
     (relatedCount, text) => {

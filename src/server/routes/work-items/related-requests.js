@@ -16,7 +16,7 @@ import { EM_DASH } from './application-summary.js'
 import { stateDisplayName } from './case-header.js'
 
 export const RELATED_REQUESTS_UNAVAILABLE =
-  'Related requests are not available at the moment.'
+  'Related change applications are not available at the moment.'
 export const ACCREDITATION_HEADING = 'Accreditation'
 
 /**
