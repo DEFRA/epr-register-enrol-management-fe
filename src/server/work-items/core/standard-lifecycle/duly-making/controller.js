@@ -290,20 +290,11 @@ export function makeSubmitDulyMakingController({
       })
       const withDate = dulyMakeDetails.takesPaymentDate
       const paidByCard = Boolean(dulyMakeDetails.cardPayment)
-      // RA-834: card-paid, so the caseworker only confirms the documents.
-      if (paidByCard && request.payload?.documentsSubmitted !== 'yes') {
-        return renderInvalid(h, {
-          typeId,
-          id,
-          user,
-          dulyMakeDetails,
-          values,
-          errorCode: DOCUMENTS_NOT_CONFIRMED
-        })
-      }
-      const validation = withDate
-        ? validatePaymentDate(values)
-        : { ok: true, value: null }
+      const validation = validateSubmission(
+        dulyMakeDetails,
+        values,
+        request.payload
+      )
       if (!validation.ok) {
         return renderInvalid(h, {
           typeId,
@@ -327,49 +318,79 @@ export function makeSubmitDulyMakingController({
       })
 
       if (result.ok) {
-        flashBanner(
-          request,
-          paidByCard
-            ? SUCCESS_BANNER_CARD
-            : withDate
-              ? SUCCESS_BANNER
-              : SUCCESS_BANNER_WITHOUT_PAYMENT
-        )
+        flashBanner(request, successBanner(paidByCard, withDate))
         return h.redirect(detailHref(id))
       }
 
-      logger.warn(
-        {
-          workItemId: id,
-          typeId,
-          outcome: result.outcome,
-          status: result.status,
-          errorCode: result.errorCode,
-          // The backend's `detail` is developer-facing. Log it; the user
-          // sees our own copy.
-          message: result.message
-        },
-        'Duly making failed'
-      )
-
-      // Only a payment-date rejection binds to the field, and only when the
-      // page has the field. Everything else is a page-level problem and a
-      // field error would point the user at the wrong thing.
-      if (withDate && isPaymentDateErrorCode(result.errorCode)) {
-        return renderInvalid(h, {
-          typeId,
-          id,
-          user,
-          dulyMakeDetails,
-          values,
-          errorCode: result.errorCode
-        })
-      }
-
-      flashBanner(request, bannerForFailure(result, withDate))
-      return h.redirect(detailHref(id))
+      return failed(h, request, {
+        typeId,
+        id,
+        user,
+        dulyMakeDetails,
+        values,
+        result
+      })
     }
   }
+}
+
+/**
+ * RA-834: a card-paid work item only needs the documents confirmed; one that
+ * takes a payment date needs a valid date; any other needs nothing.
+ */
+function validateSubmission(dulyMakeDetails, values, payload) {
+  if (dulyMakeDetails.cardPayment && payload?.documentsSubmitted !== 'yes') {
+    return { ok: false, errorCode: DOCUMENTS_NOT_CONFIRMED }
+  }
+  return dulyMakeDetails.takesPaymentDate
+    ? validatePaymentDate(values)
+    : { ok: true, value: null }
+}
+
+function successBanner(paidByCard, withDate) {
+  if (paidByCard) {
+    return SUCCESS_BANNER_CARD
+  }
+  return withDate ? SUCCESS_BANNER : SUCCESS_BANNER_WITHOUT_PAYMENT
+}
+
+/** A refused duly making: log it, then bind it to the field or the page. */
+function failed(
+  h,
+  request,
+  { typeId, id, user, dulyMakeDetails, values, result }
+) {
+  const withDate = dulyMakeDetails.takesPaymentDate
+  logger.warn(
+    {
+      workItemId: id,
+      typeId,
+      outcome: result.outcome,
+      status: result.status,
+      errorCode: result.errorCode,
+      // The backend's `detail` is developer-facing. Log it; the user
+      // sees our own copy.
+      message: result.message
+    },
+    'Duly making failed'
+  )
+
+  // Only a payment-date rejection binds to the field, and only when the
+  // page has the field. Everything else is a page-level problem and a
+  // field error would point the user at the wrong thing.
+  if (withDate && isPaymentDateErrorCode(result.errorCode)) {
+    return renderInvalid(h, {
+      typeId,
+      id,
+      user,
+      dulyMakeDetails,
+      values,
+      errorCode: result.errorCode
+    })
+  }
+
+  flashBanner(request, bannerForFailure(result, withDate))
+  return h.redirect(detailHref(id))
 }
 
 /** The three date boxes as posted, each empty when absent. */
@@ -417,9 +438,11 @@ function unreadPaymentDetails(withPaymentDate) {
     : { chargeAmount: NO_PAYMENT, paymentReference: NO_PAYMENT }
 }
 
+const DULY_MADE_TITLE = 'Application duly made'
+
 const SUCCESS_BANNER = {
   type: 'success',
-  title: 'Application duly made',
+  title: DULY_MADE_TITLE,
   text: 'The payment date has been recorded and the application is now duly made.'
 }
 
@@ -427,14 +450,14 @@ const SUCCESS_BANNER = {
 // Provisional copy: not in the design, pending content design review.
 const SUCCESS_BANNER_WITHOUT_PAYMENT = {
   type: 'success',
-  title: 'Application duly made',
+  title: DULY_MADE_TITLE,
   text: 'The application is now duly made.'
 }
 
 // RA-834 (Figma: Case Management service Duly Make - Payment date, card payment received).
 const SUCCESS_BANNER_CARD = {
   type: 'success',
-  title: 'Application duly made',
+  title: DULY_MADE_TITLE,
   text: 'The card payment has been confirmed and the application is now duly made.'
 }
 

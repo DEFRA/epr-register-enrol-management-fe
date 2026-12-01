@@ -1539,6 +1539,115 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(relatedRows($)).toHaveLength(3)
       expect(dulyMakeWorkItem).not.toHaveBeenCalled()
     })
+
+    // RA-600 (RA-720, RA-724): once GOV.UK Pay has confirmed a card payment,
+    // the regulator only confirms the documents (Figma: Duly Make - Payment
+    // date, card payment received).
+    describe('when it was paid by card', () => {
+      const CARD = {
+        amountPence: 32800,
+        totalPaidPence: 65600,
+        paymentReference: 'PR/PK/EXP/50019',
+        paymentDate: '2026-11-30',
+        govUkPayPaymentId: 'govpay-1'
+      }
+
+      function cardDetails(card = CARD) {
+        const { details: base } = details([currentWorkItem])
+        return {
+          ok: true,
+          details: { ...base, takesPaymentDate: false, cardPayment: card }
+        }
+      }
+
+      function postDulyMake(payload) {
+        return injectWithCrumb(server, {
+          method: 'POST',
+          url: DULY_MAKE_URL,
+          payload,
+          headers: { 'content-type': 'application/x-www-form-urlencoded' }
+        })
+      }
+
+      test('the page shows the card payment and asks only for the documents to be confirmed', async () => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+        getDulyMakeDetails.mockResolvedValue(cardDetails())
+
+        const $ = await dulyMakePage()
+
+        expect(squash($('[data-testid="duly-making-lead"]').text())).toContain(
+          'Card payment has been received for this application.'
+        )
+        expect(
+          squash($('[data-testid="duly-making-card-payment-date"]').text())
+        ).toBe('30 Nov 2026')
+        expect(
+          $('[data-testid="duly-making-documents-submitted"]')
+        ).toHaveLength(1)
+        expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(0)
+        expect($.text()).toContain('PR/PK/EXP/50019')
+        expect($.text()).toContain('£328.00')
+      })
+
+      test('a card payment with nothing readable still shows the page', async () => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+        getDulyMakeDetails.mockResolvedValue(
+          cardDetails({ paymentDate: 'not a date' })
+        )
+
+        const $ = await dulyMakePage()
+
+        expect(
+          squash($('[data-testid="duly-making-card-payment-date"]').text())
+        ).toBe('not a date')
+      })
+
+      test('submitting without confirming the documents is refused on the page', async () => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+        getDulyMakeDetails.mockResolvedValue(cardDetails())
+
+        const { statusCode, result } = await postDulyMake('')
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        const $ = cheerio.load(result)
+        expect(
+          squash($('[data-testid="duly-making-error-summary"]').text())
+        ).toContain('Confirm that all required documents have been submitted')
+        expect(dulyMakeWorkItem).not.toHaveBeenCalled()
+      })
+
+      test('confirming the documents duly makes it with no payment date', async () => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+        getDulyMakeDetails.mockResolvedValue(cardDetails())
+        dulyMakeWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: { ...anAddOrsItem(), stateId: 'duly-made' }
+        })
+
+        const { statusCode, headers } = await postDulyMake(
+          'documentsSubmitted=yes'
+        )
+
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(headers.location).toBe(DETAIL_URL)
+        expect(dulyMakeWorkItem).toHaveBeenCalledWith(
+          expect.objectContaining({ workItemId: ADD_ORS_ID, paymentDate: null })
+        )
+      })
+
+      test('the case header says it was paid by card', async () => {
+        const item = anAddOrsItem()
+        item.payload.cardPayment = CARD
+        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+
+        const { result } = await server.inject({
+          method: 'GET',
+          url: DETAIL_URL
+        })
+
+        expect(squash(cheerio.load(result).text())).toContain('Paid by card')
+      })
+    })
   })
 
   // RA-495 AC5 to AC8. The shared Make determination and Confirm applicant
