@@ -228,7 +228,7 @@ describe('RA-769: Accreditation summary tab', () => {
       ).toBeUndefined()
       const panel = $('[data-testid="accreditation-summary-tab"]')
       expect(panel).toHaveLength(1)
-      expect(squash(panel.find('h2').text())).toBe('Accreditation Summary')
+      expect(squash(panel.find('h2').text())).toBe('Accreditation summary')
       expect(
         squash($('[data-testid="accreditation-summary-intro"]').text())
       ).toBe(INTRO)
@@ -1058,7 +1058,7 @@ describe('RA-769: Accreditation summary tab', () => {
 
         expect(statusCode).toBe(statusCodes.ok)
         const panel = $('[data-testid="accreditation-summary-tab"]')
-        expect(squash(panel.find('h2').text())).toBe('Accreditation Summary')
+        expect(squash(panel.find('h2').text())).toBe('Accreditation summary')
         expect(
           squash($('[data-testid="accreditation-summary-unavailable"]').text())
         ).toBe(UNAVAILABLE)
@@ -1149,7 +1149,7 @@ describe('RA-769: Accreditation summary tab', () => {
       const { $ } = await get()
 
       expect(squash($('[data-testid="tab-related-requests"]').text())).toBe(
-        'Related change requests (4)'
+        'Related change applications (4)'
       )
     })
   })
@@ -1178,7 +1178,7 @@ describe('RA-769: Accreditation summary tab', () => {
       expect(statusCode).toBe(statusCodes.ok)
       expect(
         squash($('[data-testid="accreditation-summary-heading"]').text())
-      ).toBe('Accreditation Summary')
+      ).toBe('Accreditation summary')
       expect(
         squash($('[data-testid="accreditation-summary-unavailable"]').text())
       ).toBe(REGISTRATION_ONLY)

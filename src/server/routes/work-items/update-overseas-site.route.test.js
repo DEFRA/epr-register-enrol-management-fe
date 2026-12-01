@@ -33,6 +33,8 @@ vi.mock(
 )
 
 const {
+  getAccreditationSummary,
+  getRelatedWorkItems,
   getWorkItem,
   getWorkItems,
   applyWorkItemAction,
@@ -289,7 +291,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       const card = $(`[data-work-item-id="${ID}"]`)
 
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        'Request type: Update ORS Accreditation'
+        'Request type: Update registered ORS'
       )
       expect(squash(card.find('[data-testid="application-site"]').text())).toBe(
         'Denmark PR (007)'
@@ -302,6 +304,98 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         squash(card.find(`[data-testid="work-item-state-tag-${ID}"]`).text())
       ).toBe('Not started')
       expect(card.text()).toContain('Submitted on:')
+    })
+  })
+
+  // RA-681. A site sent with `selected` names its scope in the label.
+  describe.each([
+    [true, 'Update approved ORS'],
+    [false, 'Update registered ORS']
+  ])('request type label when selected is %s', (selected, label) => {
+    function labelledItem() {
+      const item = anUpdateItem()
+      return {
+        ...item,
+        payload: { ...item.payload, site: { ...item.payload.site, selected } }
+      }
+    }
+
+    test('names the card', async () => {
+      getWorkItems.mockResolvedValue({
+        ok: true,
+        items: [labelledItem()],
+        totalCount: 1,
+        page: 1,
+        pageSize: 20
+      })
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/work-items'
+      })
+
+      const card = cheerio.load(result)(`[data-work-item-id="${ID}"]`)
+      expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
+        `Request type: ${label}`
+      )
+    })
+
+    test.each([DETAIL_URL, `${DETAIL_URL}/audit-log`])(
+      'names the case header on %s',
+      async (url) => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: labelledItem() })
+
+        const { result, statusCode } = await server.inject({
+          method: 'GET',
+          url
+        })
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(
+          squash(
+            cheerio
+              .load(result)('[data-testid="case-header-request-type"]')
+              .text()
+          )
+        ).toBe(label)
+      }
+    )
+
+    test('names the row on the related tab', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: labelledItem() })
+      getAccreditationSummary.mockResolvedValue({ ok: false, status: 503 })
+      getRelatedWorkItems.mockResolvedValue({
+        ok: true,
+        related: {
+          totalCount: 1,
+          page: 1,
+          pageSize: 10,
+          items: [
+            {
+              id: ID,
+              typeId: 'update-overseas-site',
+              stateId: 'submitted',
+              applicationReference: 'IYC-ORS-2026-00004',
+              siteName: 'Denmark PR',
+              orsId: '007',
+              selected,
+              chargePence: 0
+            }
+          ]
+        }
+      })
+
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: `${DETAIL_URL}/related-requests`
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(
+        squash(
+          cheerio.load(result)('[data-testid="related-requests-type"]').text()
+        )
+      ).toBe(label)
     })
   })
 
@@ -325,7 +419,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         .map((_, el) => squash($(el).text()))
         .get()
       expect(meta).toEqual([
-        'Application type: Update ORS Accreditation',
+        'Application type: Update registered ORS',
         'Status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${EM_DASH}`,
@@ -362,7 +456,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         },
         {
           key: 'related-requests',
-          text: 'Related change requests (2)',
+          text: 'Related change applications (2)',
           href: `${DETAIL_URL}/related-requests`
         },
         {
@@ -670,7 +764,39 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         $('[data-testid="duly-making-related-type"]')
           .map((_, el) => squash($(el).text()))
           .get()
-      ).toEqual(['Update ORS Accreditation', 'Update ORS Accreditation'])
+      ).toEqual(['Update registered ORS', 'Update registered ORS'])
+    })
+
+    // RA-681. Each related row's label comes from its own site's flag.
+    test('names each related update from its own selected flag', async () => {
+      const related = (id, selected) => ({
+        id,
+        typeId: 'update-overseas-site',
+        stateId: 'submitted',
+        applicationReference: 'IYC-ORS-2026-00004',
+        siteName: 'Denmark PR',
+        orsId: '007',
+        selected,
+        chargePence: 0
+      })
+      getWorkItem.mockResolvedValue({ ok: true, workItem: anUpdateItem() })
+      getDulyMakeDetails.mockResolvedValue(
+        dulyMakeDetails({
+          relatedWorkItems: [related(ID, true), related(SIBLING_ID, false)]
+        })
+      )
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: DULY_MAKE_URL
+      })
+
+      const $ = cheerio.load(result)
+      expect(
+        $('[data-testid="duly-making-related-type"]')
+          .map((_, el) => squash($(el).text()))
+          .get()
+      ).toEqual(['Update approved ORS', 'Update registered ORS'])
     })
 
     // management-be's `takesPaymentDate` decides; the module's

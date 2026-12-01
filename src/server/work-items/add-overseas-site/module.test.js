@@ -17,7 +17,7 @@ describe('add-overseas-site module (RA-739)', () => {
   test('declares the add-ORS case type configuration', () => {
     expect(addOverseasSiteType).toMatchObject({
       id: 'add-overseas-site',
-      displayName: 'New ORS accreditation',
+      displayName: 'Add registered ORS to accreditation',
       category: 'in-year-change',
       templateVersion: 'v3'
     })

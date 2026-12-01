@@ -7,6 +7,7 @@ import {
   resolveDetailTemplate
 } from '../core/templates.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
+import { requestTypeLabel } from '../core/request-type-label.js'
 import { workItemModules } from '../modules.js'
 import { updateOverseasSiteModule, updateOverseasSiteType } from './module.js'
 
@@ -18,7 +19,7 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
   test('declares the ORS update case type configuration', () => {
     expect(updateOverseasSiteType).toMatchObject({
       id: 'update-overseas-site',
-      displayName: 'Update ORS Accreditation',
+      displayName: 'Update ORS',
       category: 'in-year-change',
       templateVersion: 'v1',
       cardAlwaysShowsSubmittedOn: true
@@ -49,6 +50,19 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
     const { hasAccreditation } = updateOverseasSiteType
     expect(hasAccreditation({ accreditationReference: 'A26' })).toBe(true)
     expect(hasAccreditation(undefined)).toBe(true)
+  })
+
+  // RA-681. The label names the scope of the ORS from its `selected` flag.
+  test.each([
+    [{ site: { selected: true } }, 'Update approved ORS'],
+    [{ site: { selected: false } }, 'Update registered ORS'],
+    [{ site: {} }, 'Update registered ORS'],
+    [{ site: { selected: null } }, 'Update registered ORS'],
+    [{ site: { selected: 'true' } }, 'Update registered ORS'],
+    [{}, 'Update registered ORS'],
+    [undefined, 'Update registered ORS']
+  ])('labels payload %j "%s"', (payload, label) => {
+    expect(requestTypeLabel(updateOverseasSiteType, payload)).toBe(label)
   })
 
   test('describes the card site as the site name and its ORS id', () => {
