@@ -169,7 +169,7 @@ describe('#list-filters', () => {
     test.each([
       [{ inYearChange: ['tonnage'] }, ['upgrade-tonnage-band']],
       [{ orsManagement: ['updates'] }, ['update-overseas-site']],
-      [{ orsManagement: ['withdrawals'] }, ['deaccredit-overseas-site']]
+      [{ orsManagement: ['withdrawals'] }, ['withdraw-overseas-site']]
     ])(
       'with Application type empty, %j selects only %j',
       (selected, typeIds) => {

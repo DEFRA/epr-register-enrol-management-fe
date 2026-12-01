@@ -2917,8 +2917,8 @@ describe('#workItemListController', () => {
     const ORS_TYPE_IDS = [
       'add-new-overseas-site',
       'add-overseas-site',
-      'deaccredit-overseas-site',
-      'update-overseas-site'
+      'update-overseas-site',
+      'withdraw-overseas-site'
     ]
 
     function sessionCookie(res) {
@@ -3402,7 +3402,7 @@ describe('#workItemListController', () => {
 
       test('An empty Application type with Withdrawals sends the withdrawal typeId only', async () => {
         expect(await typeQueryFor('orsManagement=withdrawals')).toEqual({
-          typeIds: ['deaccredit-overseas-site'],
+          typeIds: ['withdraw-overseas-site'],
           categories: []
         })
       })

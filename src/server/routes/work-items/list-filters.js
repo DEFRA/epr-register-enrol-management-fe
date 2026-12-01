@@ -86,10 +86,10 @@ const APPLICATION_TYPE_CATEGORIES = new Set(
 // results to particular kinds of change (see resolveTypeFilter). Each option
 // lists the work item typeIds it stands for, so it is sent as `typeIds`, not
 // as the `in-year-change` category. Types case management doesn't have yet
-// match nothing until they exist: `deaccredit-overseas-site` (an ORS
-// withdrawal, the typeId RA-813 gives it), `upgrade-tonnage-band` (the
-// operator's change type value) and `add-new-overseas-site` (a brand-new
-// ORS). The last two are placeholders.
+// are given placeholder typeIds, which match nothing until they exist:
+// `withdraw-overseas-site` (an ORS withdrawal, RA-813),
+// `upgrade-tonnage-band` (the operator's change type value) and
+// `add-new-overseas-site` (a brand-new ORS).
 // SIP is phase 2. The ORS option's typeIds are every ORS management option's,
 // so the two sections can't drift apart.
 const IN_YEAR_CHANGE_ORS = 'ors'
@@ -111,7 +111,7 @@ const ORS_MANAGEMENT_FILTER_OPTIONS = [
     value: 'withdrawals',
     text: 'Withdrawals',
     chip: 'ORS withdrawals',
-    typeIds: ['deaccredit-overseas-site']
+    typeIds: ['withdraw-overseas-site']
   },
   {
     value: 'updates',
