@@ -1,5 +1,5 @@
 /**
- * RA-813. An ORS withdrawal (`deaccredit-overseas-site`) work item is an
+ * RA-813. An ORS withdrawal (`withdraw-overseas-site`) work item is an
  * in-year change: the Applications list renders it with the in-year change
  * card, its detail page has the ORS header and tabs with the ORS and its
  * interim sites read-only, and it follows the Standard lifecycle with a
@@ -44,8 +44,8 @@ const {
 
 const ID = '81300001-0000-4000-8000-000000000001'
 const DETAIL_URL = `/work-items/${ID}`
-const DULY_MAKE_URL = `/work-items/deaccredit-overseas-site/${ID}/duly-make`
-const DECISION_URL = `/work-items/deaccredit-overseas-site/${ID}/decision`
+const DULY_MAKE_URL = `/work-items/withdraw-overseas-site/${ID}/duly-make`
+const DECISION_URL = `/work-items/withdraw-overseas-site/${ID}/decision`
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' }
 const EM_DASH = '—'
 
@@ -84,7 +84,7 @@ function aSite() {
 function aWithdrawal({ stateId = 'submitted', assignedToName = null } = {}) {
   return {
     id: ID,
-    typeId: 'deaccredit-overseas-site',
+    typeId: 'withdraw-overseas-site',
     stateId,
     templateVersion: 'v1',
     submittedAt: '2027-02-11T10:00:00Z',
@@ -92,8 +92,8 @@ function aWithdrawal({ stateId = 'submitted', assignedToName = null } = {}) {
     assignedToId: assignedToName ? 'test-standard-id' : null,
     assignedToName,
     payload: {
-      operatorRequestId: 'request-1:deaccredit-overseas-site',
-      changeType: 'deaccredit-overseas-site',
+      operatorRequestId: 'request-1:withdraw-overseas-site',
+      changeType: 'withdraw-overseas-site',
       organisationName: 'GreenLoop Recovery',
       operatorOrgNumber: 123001,
       material: 'Plastic',
@@ -161,7 +161,7 @@ describe('RA-813: ORS withdrawal applications', () => {
     const card = cheerio.load(result)(`[data-work-item-id="${ID}"]`)
 
     expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-      'Request type: ORS withdrawal'
+      'Request type: Withdraw approved ORS'
     )
     expect(squash(card.find('[data-testid="application-site"]').text())).toBe(
       'Denmark PR (007)'
@@ -172,9 +172,7 @@ describe('RA-813: ORS withdrawal applications', () => {
     test('has the reference, the location, "-" for the charge and the submission date', async () => {
       const $ = await detailPage()
 
-      expect($('[data-testid="deaccredit-overseas-site-detail"]')).toHaveLength(
-        1
-      )
+      expect($('[data-testid="withdraw-overseas-site-detail"]')).toHaveLength(1)
       expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
         'IYC-ORS-2026-00005'
       )
@@ -188,7 +186,7 @@ describe('RA-813: ORS withdrawal applications', () => {
         .get()
       expect(meta).toEqual(
         expect.arrayContaining([
-          'Application type: ORS withdrawal',
+          'Application type: Withdraw approved ORS',
           'Status: Not started',
           'Assigned to: Unassigned',
           `Due date: ${EM_DASH}`,
@@ -283,7 +281,7 @@ describe('RA-813: ORS withdrawal applications', () => {
           relatedWorkItems: [
             {
               id: ID,
-              typeId: 'deaccredit-overseas-site',
+              typeId: 'withdraw-overseas-site',
               applicationReference: 'IYC-ORS-2026-00005',
               stateId: 'submitted',
               siteName: 'Denmark PR',
@@ -324,7 +322,7 @@ describe('RA-813: ORS withdrawal applications', () => {
         $('[data-testid="duly-making-related-type"]')
           .map((_, el) => squash($(el).text()))
           .get()
-      ).toEqual(['ORS withdrawal', 'Update ORS Accreditation'])
+      ).toEqual(['Withdraw approved ORS', 'Update ORS Accreditation'])
     })
 
     test('sends the payment date entered', async () => {

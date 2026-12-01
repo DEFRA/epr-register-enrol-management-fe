@@ -3,8 +3,8 @@ import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
 import { describeCardSite } from '../core/ors-card-site.js'
-import { buildDeaccreditOverseasSiteSummary } from '#/server/routes/deaccredit-overseas-site/application-summary.js'
-import { buildDeaccreditOverseasSiteHeader } from '#/server/routes/deaccredit-overseas-site/case-header.js'
+import { buildWithdrawOverseasSiteSummary } from '#/server/routes/withdraw-overseas-site/application-summary.js'
+import { buildWithdrawOverseasSiteHeader } from '#/server/routes/withdraw-overseas-site/case-header.js'
 import {
   ACCREDITATION_SUMMARY_TAB_KEY,
   APPLICATION_HISTORY_TAB_KEY,
@@ -12,12 +12,12 @@ import {
   RELATED_REQUESTS_TAB_KEY
 } from '#/server/routes/work-items/case-header.js'
 
-const DETAIL_TEMPLATE_V1 = 'deaccredit-overseas-site/detail-v1'
+const DETAIL_TEMPLATE_V1 = 'withdraw-overseas-site/detail-v1'
 
 /**
  * RA-813. ORS withdrawal work item module: an operator's request to withdraw
  * an overseas reprocessing site from their accreditation. Mirrors
- * management-be's `DeaccreditOverseasSiteType`: an in-year change on the
+ * management-be's `WithdrawOverseasSiteType`: an in-year change on the
  * Standard workflow, one work item per site, never charged.
  *
  * Its card and tabs are add-ORS's; its header is the update-ORS layout
@@ -29,17 +29,17 @@ const DETAIL_TEMPLATE_V1 = 'deaccredit-overseas-site/detail-v1'
  * approval takes the date the ORS leaves the accreditation (Q6). There is no
  * Query action (Q1).
  */
-export const deaccreditOverseasSiteType = {
-  id: 'deaccredit-overseas-site',
-  displayName: 'ORS withdrawal',
+export const withdrawOverseasSiteType = {
+  id: 'withdraw-overseas-site',
+  displayName: 'Withdraw approved ORS',
   category: IN_YEAR_CHANGE_CATEGORY,
-  // management-be's `DeaccreditOverseasSiteType` keeps the default template
+  // management-be's `WithdrawOverseasSiteType` keeps the default template
   // version. Keep the two in lock-step.
   templateVersion: 'v1',
   initialState: standardWorkflow.initialState,
   states: standardWorkflow.states,
   transitions: standardWorkflow.transitions,
-  buildCaseHeader: buildDeaccreditOverseasSiteHeader,
+  buildCaseHeader: buildWithdrawOverseasSiteHeader,
   caseTabs: [
     APPLICATION_SUMMARY_TAB_KEY,
     ACCREDITATION_SUMMARY_TAB_KEY,
@@ -48,7 +48,7 @@ export const deaccreditOverseasSiteType = {
   ],
   // A withdrawal is of an ORS already on an accreditation.
   hasAccreditation: () => true,
-  buildApplicationSummary: buildDeaccreditOverseasSiteSummary,
+  buildApplicationSummary: buildWithdrawOverseasSiteSummary,
   describeCardSite,
   cardAlwaysShowsSubmittedOn: true,
   standardLifecycle: {
@@ -73,12 +73,12 @@ export const deaccreditOverseasSiteType = {
   }
 }
 
-export const deaccreditOverseasSiteModule = {
-  type: deaccreditOverseasSiteType,
+export const withdrawOverseasSiteModule = {
+  type: withdrawOverseasSiteType,
   async register(server) {
-    registerModuleDetailTemplates(deaccreditOverseasSiteType.id, {
+    registerModuleDetailTemplates(withdrawOverseasSiteType.id, {
       v1: DETAIL_TEMPLATE_V1
     })
-    server.route(buildStandardLifecycleRoutes(deaccreditOverseasSiteType.id))
+    server.route(buildStandardLifecycleRoutes(withdrawOverseasSiteType.id))
   }
 }

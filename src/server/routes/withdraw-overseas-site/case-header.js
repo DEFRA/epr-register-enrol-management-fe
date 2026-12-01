@@ -12,7 +12,7 @@ import { paymentDateEntry } from '#/server/routes/work-items/case-header.js'
  * @param {object} args the `buildCaseHeader` arguments
  * @returns {object} the `appCaseHeader` macro params
  */
-export function buildDeaccreditOverseasSiteHeader(args) {
+export function buildWithdrawOverseasSiteHeader(args) {
   const header = buildOrsCaseHeader(args, {
     withReferenceAndLocation: true,
     charged: false

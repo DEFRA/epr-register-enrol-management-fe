@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { buildDeaccreditOverseasSiteHeader } from './case-header.js'
+import { buildWithdrawOverseasSiteHeader } from './case-header.js'
 
 const SHARED_HEADER = {
   backHref: '/work-items',
@@ -9,11 +9,11 @@ const SHARED_HEADER = {
 }
 
 function headerFor(payload, workItem = {}) {
-  return buildDeaccreditOverseasSiteHeader({
+  return buildWithdrawOverseasSiteHeader({
     header: SHARED_HEADER,
     workItem: {
       id: 'w-1',
-      typeId: 'deaccredit-overseas-site',
+      typeId: 'withdraw-overseas-site',
       stateId: 'submitted',
       submittedAt: '2026-11-03T10:00:00Z',
       ...workItem,

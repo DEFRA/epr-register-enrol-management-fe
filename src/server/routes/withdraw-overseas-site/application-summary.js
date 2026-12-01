@@ -29,7 +29,7 @@ import {
  * @param {object} args.workItem decorated work item
  * @returns {{ intro: string, effectiveDate: object | null, rows: object[], interimSites: object[], interimSitesNotice: string | null }}
  */
-export function buildDeaccreditOverseasSiteSummary({ workItem }) {
+export function buildWithdrawOverseasSiteSummary({ workItem }) {
   const payload = workItem?.payload ?? {}
   const site = payload.site ?? {}
   const interimSites = buildInterimSites(site, buildOrsInterimSite)

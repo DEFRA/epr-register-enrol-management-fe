@@ -316,15 +316,15 @@ has not, been added to the accreditation; provisional copy).
 
 ### ORS withdrawal (RA-813)
 
-`deaccredit-overseas-site/module.js` ("ORS withdrawal") is add-ORS's card and
-tabs over management-be's `deaccredit-overseas-site` type. Its header
-(`routes/deaccredit-overseas-site/case-header.js`) is the update-ORS layout
+`withdraw-overseas-site/module.js` ("Withdraw approved ORS") is add-ORS's card and
+tabs over management-be's `withdraw-overseas-site` type. Its header
+(`routes/withdraw-overseas-site/case-header.js`) is the update-ORS layout
 (reference, location) with "-" for the charge; the payment date shows as for
 other types, because Duly make takes a mandatory payment date. Its
 `readPaymentDetails` returns `null`, which the shared Duly make page shows as
 "-" for the charge and payment reference. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`). Its Application
-summary (`routes/deaccredit-overseas-site/application-summary.js` and
+summary (`routes/withdraw-overseas-site/application-summary.js` and
 `detail-v1.njk`) shows the ORS and its interim sites read-only, with an inset
 saying approval removes them all. There is no Query action.
 

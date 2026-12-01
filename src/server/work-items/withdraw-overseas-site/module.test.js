@@ -14,39 +14,39 @@ import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildPaymentDetails } from '../core/standard-lifecycle/duly-making/controller.js'
 import { workItemModules } from '../modules.js'
 import {
-  deaccreditOverseasSiteModule,
-  deaccreditOverseasSiteType
+  withdrawOverseasSiteModule,
+  withdrawOverseasSiteType
 } from './module.js'
 
-describe('deaccredit-overseas-site module (RA-813)', () => {
+describe('withdraw-overseas-site module (RA-813)', () => {
   afterEach(() => {
     clearWorkItemRegistry()
     clearDetailTemplateRegistry()
   })
 
   test('declares the ORS withdrawal case type configuration', () => {
-    expect(deaccreditOverseasSiteType).toMatchObject({
-      id: 'deaccredit-overseas-site',
-      displayName: 'ORS withdrawal',
+    expect(withdrawOverseasSiteType).toMatchObject({
+      id: 'withdraw-overseas-site',
+      displayName: 'Withdraw approved ORS',
       category: 'in-year-change',
       templateVersion: 'v1',
       cardAlwaysShowsSubmittedOn: true
     })
-    expect(deaccreditOverseasSiteType.initialState).toBe(
+    expect(withdrawOverseasSiteType.initialState).toBe(
       standardWorkflow.initialState
     )
-    expect(deaccreditOverseasSiteType.states).toBe(standardWorkflow.states)
-    expect(deaccreditOverseasSiteType.transitions).toBe(
+    expect(withdrawOverseasSiteType.states).toBe(standardWorkflow.states)
+    expect(withdrawOverseasSiteType.transitions).toBe(
       standardWorkflow.transitions
     )
   })
 
   test('is wired into the application', () => {
-    expect(workItemModules).toContain(deaccreditOverseasSiteModule)
+    expect(workItemModules).toContain(withdrawOverseasSiteModule)
   })
 
   test('has the AC1 tabs', () => {
-    expect(deaccreditOverseasSiteType.caseTabs).toEqual([
+    expect(withdrawOverseasSiteType.caseTabs).toEqual([
       'application-summary',
       'accreditation-summary',
       'related-requests',
@@ -55,12 +55,12 @@ describe('deaccredit-overseas-site module (RA-813)', () => {
   })
 
   test('always has an accreditation', () => {
-    expect(deaccreditOverseasSiteType.hasAccreditation(undefined)).toBe(true)
+    expect(withdrawOverseasSiteType.hasAccreditation(undefined)).toBe(true)
   })
 
   test('describes the card site as the site name and its ORS id', () => {
     expect(
-      deaccreditOverseasSiteType.describeCardSite({
+      withdrawOverseasSiteType.describeCardSite({
         site: { siteName: 'Denmark PR', orsId: '007' }
       })
     ).toEqual({ name: 'Denmark PR', reference: '007' })
@@ -68,37 +68,37 @@ describe('deaccredit-overseas-site module (RA-813)', () => {
 
   test('is a valid module that registers its template and Standard-lifecycle pages, with no Query', async () => {
     expect(() =>
-      assertValidWorkItemModule(deaccreditOverseasSiteModule)
+      assertValidWorkItemModule(withdrawOverseasSiteModule)
     ).not.toThrow()
     const server = { route: vi.fn() }
 
-    await deaccreditOverseasSiteModule.register(server)
+    await withdrawOverseasSiteModule.register(server)
 
-    expect(resolveDetailTemplate('deaccredit-overseas-site', 'v1')).toBe(
-      'deaccredit-overseas-site/detail-v1'
+    expect(resolveDetailTemplate('withdraw-overseas-site', 'v1')).toBe(
+      'withdraw-overseas-site/detail-v1'
     )
     expect(() =>
       assertCurrentTemplateVersionIsRegistered(
-        deaccreditOverseasSiteType.id,
-        deaccreditOverseasSiteType.templateVersion
+        withdrawOverseasSiteType.id,
+        withdrawOverseasSiteType.templateVersion
       )
     ).not.toThrow()
     const routes = server.route.mock.calls.flatMap(([mounted]) => mounted)
     expect(routes.map((r) => `${r.method} ${r.path}`)).toEqual([
-      'GET /work-items/deaccredit-overseas-site/{id}/duly-make',
-      'POST /work-items/deaccredit-overseas-site/{id}/duly-make',
-      'GET /work-items/deaccredit-overseas-site/{id}/decision',
-      'POST /work-items/deaccredit-overseas-site/{id}/decision',
-      'GET /work-items/deaccredit-overseas-site/{id}/confirm-contact',
-      'POST /work-items/deaccredit-overseas-site/{id}/confirm-contact',
-      'GET /work-items/deaccredit-overseas-site/{id}/change-valid-from',
-      'POST /work-items/deaccredit-overseas-site/{id}/change-valid-from'
+      'GET /work-items/withdraw-overseas-site/{id}/duly-make',
+      'POST /work-items/withdraw-overseas-site/{id}/duly-make',
+      'GET /work-items/withdraw-overseas-site/{id}/decision',
+      'POST /work-items/withdraw-overseas-site/{id}/decision',
+      'GET /work-items/withdraw-overseas-site/{id}/confirm-contact',
+      'POST /work-items/withdraw-overseas-site/{id}/confirm-contact',
+      'GET /work-items/withdraw-overseas-site/{id}/change-valid-from',
+      'POST /work-items/withdraw-overseas-site/{id}/change-valid-from'
     ])
   })
 
   // AC4 / Q2 / Q3 / Q6: related list, mandatory payment date, effective date.
   test('opts into the Standard lifecycle with a payment date and an effective date', () => {
-    const { standardLifecycle } = deaccreditOverseasSiteType
+    const { standardLifecycle } = withdrawOverseasSiteType
     expect(standardLifecycle.relatedWorkItems).toBe(true)
     expect(standardLifecycle.effectiveDate).toBe(true)
     expect(standardLifecycle.paymentDate).toBeUndefined()
@@ -107,14 +107,14 @@ describe('deaccredit-overseas-site module (RA-813)', () => {
 
   // AC4a: the charge and payment reference read "-", while a payment date is taken.
   test('shows the charge and payment reference as "-" on Duly make', () => {
-    registerWorkItemType(deaccreditOverseasSiteType)
+    registerWorkItemType(withdrawOverseasSiteType)
 
     expect(
       buildPaymentDetails(
         {
           payload: { site: { chargePence: 0 }, paymentReference: 'IYC-ORS-1' }
         },
-        'deaccredit-overseas-site',
+        'withdraw-overseas-site',
         true
       )
     ).toEqual({ chargeAmount: '-', paymentReference: '-' })
@@ -122,7 +122,7 @@ describe('deaccredit-overseas-site module (RA-813)', () => {
 
   test('supplies its own confirm-contact success banners', () => {
     const banners =
-      deaccreditOverseasSiteType.standardLifecycle.contactConfirmedBanners
+      withdrawOverseasSiteType.standardLifecycle.contactConfirmedBanners
     expect(banners.approved.title).toBe('Applicant contacted')
     expect(banners.approved.text).toContain('withdrawn')
     expect(banners.rejected.text).toContain('stays on their accreditation')

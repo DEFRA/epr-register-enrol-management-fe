@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 
-import { buildDeaccreditOverseasSiteSummary } from './application-summary.js'
+import { buildWithdrawOverseasSiteSummary } from './application-summary.js'
 
 function aWorkItem({ stateId = 'submitted', payload = {} } = {}) {
   return {
@@ -36,7 +36,7 @@ function valuesOf(summary, key) {
 
 describe('RA-813 AC2: ORS withdrawal application summary', () => {
   test('says which ORS is being withdrawn from which accreditation year', () => {
-    const summary = buildDeaccreditOverseasSiteSummary({
+    const summary = buildWithdrawOverseasSiteSummary({
       workItem: aWorkItem()
     })
 
@@ -46,7 +46,7 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
   })
 
   test('shows the ORS details read-only, with a dash for a missing value', () => {
-    const summary = buildDeaccreditOverseasSiteSummary({
+    const summary = buildWithdrawOverseasSiteSummary({
       workItem: aWorkItem()
     })
 
@@ -61,7 +61,7 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
   })
 
   test('lists the interim sites with a notice that approval removes them all', () => {
-    const summary = buildDeaccreditOverseasSiteSummary({
+    const summary = buildWithdrawOverseasSiteSummary({
       workItem: aWorkItem()
     })
 
@@ -74,7 +74,7 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
     const workItem = aWorkItem()
     workItem.payload.site.interimSites = []
 
-    const summary = buildDeaccreditOverseasSiteSummary({ workItem })
+    const summary = buildWithdrawOverseasSiteSummary({ workItem })
 
     expect(summary.interimSites).toEqual([])
     expect(summary.interimSitesNotice).toBeNull()
@@ -83,7 +83,7 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
   test.each(['approved-pending-contact', 'approved'])(
     'shows the effective date once approved (%s)',
     (stateId) => {
-      const summary = buildDeaccreditOverseasSiteSummary({
+      const summary = buildWithdrawOverseasSiteSummary({
         workItem: aWorkItem({
           stateId,
           payload: { effectiveDate: '2026-12-01' }
@@ -101,7 +101,7 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
   test.each(['submitted', 'rejected-pending-contact', 'rejected'])(
     'shows no effective date when %s, a refusal recording only the submission date',
     (stateId) => {
-      const summary = buildDeaccreditOverseasSiteSummary({
+      const summary = buildWithdrawOverseasSiteSummary({
         workItem: aWorkItem({
           stateId,
           payload: { effectiveDate: '2026-11-03' }
@@ -113,7 +113,7 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
   )
 
   test('copes with a work item with no payload', () => {
-    const summary = buildDeaccreditOverseasSiteSummary({ workItem: {} })
+    const summary = buildWithdrawOverseasSiteSummary({ workItem: {} })
 
     expect(summary.intro).toContain('withdraw ORS')
     expect(summary.interimSites).toEqual([])
