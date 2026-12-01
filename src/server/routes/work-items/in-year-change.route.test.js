@@ -1613,6 +1613,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(
           squash($('[data-testid="duly-making-error-summary"]').text())
         ).toContain('Confirm that all required documents have been submitted')
+        expect($('title').text()).toMatch(/^\s*Error: Duly making/)
         expect(dulyMakeWorkItem).not.toHaveBeenCalled()
       })
 

@@ -160,7 +160,8 @@ function renderForm(
   const errorMessage = documentsError ? null : messageForErrorCode(errorCode)
   return h
     .view(VIEW_PATH, {
-      pageTitle: errorMessage ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
+      pageTitle:
+        errorMessage || documentsError ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
       heading: HEADING,
       breadcrumbs: breadcrumbs(id, applicationRef),
       workItem: { id, applicationRef },
