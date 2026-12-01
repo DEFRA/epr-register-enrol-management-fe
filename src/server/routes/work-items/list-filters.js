@@ -86,9 +86,10 @@ const APPLICATION_TYPE_CATEGORIES = new Set(
 // results to particular kinds of change (see resolveTypeFilter). Each option
 // lists the work item typeIds it stands for, so it is sent as `typeIds`, not
 // as the `in-year-change` category. Types case management doesn't have yet
-// are given the typeIds agreed for them, which match nothing until they exist:
-// `upgrade-tonnage-band` (the operator's change type value),
-// `add-new-overseas-site` (a brand-new ORS) and `withdraw-overseas-site`.
+// match nothing until they exist: `deaccredit-overseas-site` (an ORS
+// withdrawal, the typeId RA-813 gives it), `upgrade-tonnage-band` (the
+// operator's change type value) and `add-new-overseas-site` (a brand-new
+// ORS). The last two are placeholders.
 // SIP is phase 2. The ORS option's typeIds are every ORS management option's,
 // so the two sections can't drift apart.
 const IN_YEAR_CHANGE_ORS = 'ors'
@@ -98,8 +99,7 @@ const IN_YEAR_CHANGE_ORS = 'ors'
 // is Figma's; `chip` is prefixed so it can't be confused with the page
 // heading "Applications" or the "Withdrawn" status chip. Applications covers
 // a brand-new ORS (`add-new-overseas-site`, not built yet) and adding an
-// existing registered ORS (`add-overseas-site`). `withdraw-overseas-site` is
-// a placeholder that matches nothing until that type exists.
+// existing registered ORS (`add-overseas-site`).
 const ORS_MANAGEMENT_FILTER_OPTIONS = [
   {
     value: 'applications',
@@ -111,7 +111,7 @@ const ORS_MANAGEMENT_FILTER_OPTIONS = [
     value: 'withdrawals',
     text: 'Withdrawals',
     chip: 'ORS withdrawals',
-    typeIds: ['withdraw-overseas-site']
+    typeIds: ['deaccredit-overseas-site']
   },
   {
     value: 'updates',
@@ -299,8 +299,8 @@ export const CHECKBOX_FILTERS = [
  *   - Application type ticked without "In-year change": they are ignored.
  *   - Nothing ticked in either: the request is as before RA-681.
  *   - Otherwise the narrowed in-year typeIds (see narrowedInYearChangeTypeIds)
- *     replace the `in-year-change` category, and an empty Application type
- *     counts as every option ticked.
+ *     replace the `in-year-change` category. An empty Application type adds
+ *     no other types, so a tick in either section never widens the list.
  *
  * @param {Record<string, string[]>} selected the checkbox filters' values
  */
@@ -312,15 +312,9 @@ export function resolveTypeFilter(selected) {
   const inYearChangeNarrowed =
     inYearChange.length > 0 || orsManagement.length > 0
   if (inYearChangeApplies && inYearChangeNarrowed) {
-    const selectedApplicationTypes =
-      applicationType.length > 0
-        ? applicationType
-        : APPLICATION_TYPE_FILTER_OPTIONS.map((o) => o.value)
     return {
       typeIds: [
-        ...selectedApplicationTypes.filter(
-          (id) => !APPLICATION_TYPE_CATEGORIES.has(id)
-        ),
+        ...applicationType.filter((id) => !APPLICATION_TYPE_CATEGORIES.has(id)),
         ...narrowedInYearChangeTypeIds(inYearChange, orsManagement)
       ],
       categories: []
@@ -340,15 +334,13 @@ export function resolveTypeFilter(selected) {
 }
 
 /**
- * RA-681. The in-year typeIds the two sub-sections select. An empty section
- * counts as every option ticked. "ORS management" narrows only the ORS
- * option, so Tonnage is never narrowed by it.
+ * RA-681. The in-year typeIds the two sub-sections select, when either has a
+ * tick. "ORS management" narrows only the ORS option, and with "In-year
+ * change" empty it selects that option alone. An empty "ORS management" counts
+ * as every option ticked.
  */
 function narrowedInYearChangeTypeIds(inYearChange, orsManagement) {
-  const included =
-    inYearChange.length > 0
-      ? inYearChange
-      : IN_YEAR_CHANGE_FILTER_OPTIONS.map((o) => o.value)
+  const included = inYearChange.length > 0 ? inYearChange : [IN_YEAR_CHANGE_ORS]
   return included.flatMap((v) =>
     v === IN_YEAR_CHANGE_ORS && orsManagement.length > 0
       ? orsManagement.flatMap(

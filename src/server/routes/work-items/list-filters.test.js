@@ -156,6 +156,7 @@ describe('#list-filters', () => {
         resolveTypeFilter({
           ...NONE,
           applicationType: ['in-year-change'],
+          inYearChange: ['tonnage', 'ors'],
           orsManagement: ['updates']
         })
       ).toEqual({
@@ -163,5 +164,20 @@ describe('#list-filters', () => {
         categories: []
       })
     })
+
+    // An empty list of both would be no filter at all, listing everything.
+    test.each([
+      [{ inYearChange: ['tonnage'] }, ['upgrade-tonnage-band']],
+      [{ orsManagement: ['updates'] }, ['update-overseas-site']],
+      [{ orsManagement: ['withdrawals'] }, ['deaccredit-overseas-site']]
+    ])(
+      'with Application type empty, %j selects only %j',
+      (selected, typeIds) => {
+        expect(resolveTypeFilter({ ...NONE, ...selected })).toEqual({
+          typeIds,
+          categories: []
+        })
+      }
+    )
   })
 })

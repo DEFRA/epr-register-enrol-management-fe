@@ -2917,8 +2917,8 @@ describe('#workItemListController', () => {
     const ORS_TYPE_IDS = [
       'add-new-overseas-site',
       'add-overseas-site',
-      'update-overseas-site',
-      'withdraw-overseas-site'
+      'deaccredit-overseas-site',
+      'update-overseas-site'
     ]
 
     function sessionCookie(res) {
@@ -3055,15 +3055,9 @@ describe('#workItemListController', () => {
         })
       })
 
-      test('An empty Application type counts as every option ticked', async () => {
+      test('An empty Application type adds no other types', async () => {
         expect(await typeQueryFor('inYearChange=ors')).toEqual({
-          typeIds: [
-            'accreditation',
-            'annual-fee-payment',
-            're-accreditation',
-            'registration-application',
-            ...ORS_TYPE_IDS
-          ].sort(),
+          typeIds: [...ORS_TYPE_IDS].sort(),
           categories: []
         })
       })
@@ -3387,17 +3381,13 @@ describe('#workItemListController', () => {
         ).toEqual({ typeIds: ['upgrade-tonnage-band'], categories: [] })
       })
 
-      test('An empty In-year change with Applications sends Tonnage and the add ORS typeIds', async () => {
+      test('An empty In-year change with Applications sends the add ORS typeIds, not Tonnage', async () => {
         expect(
           await typeQueryFor(
             'applicationType=in-year-change&orsManagement=applications'
           )
         ).toEqual({
-          typeIds: [
-            'add-new-overseas-site',
-            'add-overseas-site',
-            'upgrade-tonnage-band'
-          ],
+          typeIds: ['add-new-overseas-site', 'add-overseas-site'],
           categories: []
         })
       })
@@ -3410,16 +3400,9 @@ describe('#workItemListController', () => {
         ).toEqual({ typeIds: ['re-accreditation'], categories: [] })
       })
 
-      test('An empty Application type with Withdrawals sends every option, Tonnage and the withdrawal typeId', async () => {
+      test('An empty Application type with Withdrawals sends the withdrawal typeId only', async () => {
         expect(await typeQueryFor('orsManagement=withdrawals')).toEqual({
-          typeIds: [
-            'accreditation',
-            'annual-fee-payment',
-            're-accreditation',
-            'registration-application',
-            'upgrade-tonnage-band',
-            'withdraw-overseas-site'
-          ],
+          typeIds: ['deaccredit-overseas-site'],
           categories: []
         })
       })
