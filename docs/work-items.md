@@ -31,11 +31,13 @@ export const myTypeModule = {
     id: 'my-type', // unique stable id
     displayName: 'My type',
     // Optional (RA-681): the request type label for one work item, worked
-    // out from its payload (e.g. "Accreditation: …" / "Registration: …"
-    // from an ORS's `selected` flag). Return null to use `displayName`. The
-    // card, case header, Related change requests and audit log show it
-    // (see `core/request-type-label.js`). The Related change requests rows
-    // carry no payload, so they get `undefined` and show `displayName`.
+    // out from its payload (e.g. "Update approved ORS" / "Update registered
+    // ORS" from an ORS's `selected` flag). Return null to use
+    // `displayName`. The card, case header, Related change applications,
+    // Duly make page and audit log show it (see
+    // `core/request-type-label.js`). A related row carries no payload, only
+    // its site's `selected` flag, so there the hook gets
+    // `{ site: { selected } }` and can read nothing else.
     describeRequestType(payload) {
       return null
     },
@@ -365,12 +367,16 @@ The cross-type work item list lives outside any module — it shows every
 submitted item regardless of type and is mounted at `/work-items` by
 `src/server/routes/work-items/`. It calls `getWorkItems()` in
 `src/server/common/helpers/backend-api/backend-api.js` and decorates each row
-with the registered type's display name (falling back to the raw id if no
-module is registered for that type).
+with its request type label (`core/request-type-label.js`): the registered
+type's `describeRequestType` for the item's payload, or its display name
+(falling back to the raw id if no module is registered for that type).
 
 The page supports filter, search and pagination (RA-93):
 
 - Type filter — checkbox per registered module.
+- In-year change and ORS management filters (RA-681) — checkboxes that narrow
+  the in-year change part of the list. They are sent as `typeIds` (see
+  `list-filters.js`).
 - State filter — checkbox per state surfaced by any registered module.
 - Free-text search — matched on work item id and submitter.
 - Pagination — `govuk-pagination`, default page size of 20.

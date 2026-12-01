@@ -767,6 +767,38 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       ).toEqual(['Update registered ORS', 'Update registered ORS'])
     })
 
+    // RA-681. Each related row's label comes from its own site's flag.
+    test('names each related update from its own selected flag', async () => {
+      const related = (id, selected) => ({
+        id,
+        typeId: 'update-overseas-site',
+        stateId: 'submitted',
+        applicationReference: 'IYC-ORS-2026-00004',
+        siteName: 'Denmark PR',
+        orsId: '007',
+        selected,
+        chargePence: 0
+      })
+      getWorkItem.mockResolvedValue({ ok: true, workItem: anUpdateItem() })
+      getDulyMakeDetails.mockResolvedValue(
+        dulyMakeDetails({
+          relatedWorkItems: [related(ID, true), related(SIBLING_ID, false)]
+        })
+      )
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: DULY_MAKE_URL
+      })
+
+      const $ = cheerio.load(result)
+      expect(
+        $('[data-testid="duly-making-related-type"]')
+          .map((_, el) => squash($(el).text()))
+          .get()
+      ).toEqual(['Update approved ORS', 'Update registered ORS'])
+    })
+
     // management-be's `takesPaymentDate` decides; the module's
     // `paymentDate: false` is only the fallback.
     test('asks for the payment date when management-be says the work item takes one', async () => {

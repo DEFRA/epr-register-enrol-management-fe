@@ -7,8 +7,9 @@
  *
  * A descriptor:
  *   - `key`: names the filter's selected values (`filters.selected[key]`),
- *     its chips and its section count (`filterCounts[key]`). The section's
- *     id (`filter-section-{id}`, `filter-{id}`) is the key in kebab case.
+ *     its chips and its section (whose `count` is its number of selected
+ *     values). The section's id (`filter-section-{id}`, `filter-{id}`) is
+ *     the key in kebab case.
  *   - `param`: the repeated query-string param (defaults to `key`).
  *   - `title`: the section heading, also its visually hidden legend.
  *   - `options`: `{ value, text, chip? }` in display order. Only these values
@@ -48,20 +49,11 @@ export function uniqueStringList(value) {
     return []
   }
   const list = Array.isArray(value) ? value : [value]
-  const seen = new Set()
-  const out = []
-  for (const item of list) {
-    if (typeof item !== 'string') {
-      continue
-    }
-    const trimmed = item.trim()
-    if (trimmed === '' || seen.has(trimmed)) {
-      continue
-    }
-    seen.add(trimmed)
-    out.push(trimmed)
-  }
-  return out
+  const trimmed = list
+    .filter((item) => typeof item === 'string')
+    .map((item) => item.trim())
+    .filter((item) => item !== '')
+  return [...new Set(trimmed)]
 }
 
 function paramOf(descriptor) {
@@ -82,7 +74,9 @@ function readValues(descriptor, query, context) {
   const normalise = descriptor.normalise ?? ((v) => v)
   // De-duplicated again after normalising, so `Plastic` and `plastic` are one.
   const values = [
-    ...new Set(uniqueStringList(query[paramOf(descriptor)]).map(normalise))
+    ...new Set(
+      uniqueStringList(query[paramOf(descriptor)]).map((v) => normalise(v))
+    )
   ].filter((v) => allowed.has(v))
   if (values.length > 0 || !descriptor.defaultValues) {
     return values

@@ -108,25 +108,6 @@ export const MATERIAL_FILTER_OPTIONS = [
   { value: 'wood', text: 'Wood' }
 ]
 
-const FILTER_LABEL_BY_VALUE = new Map(
-  MATERIAL_FILTER_OPTIONS.map((o) => [o.value, o.text])
-)
-
-/**
- * Resolve a material FILTER value (a checkbox `value`, e.g. `glass-remelt`)
- * to its display label, for active-filter chips. Distinct from
- * `materialLabel`, which labels the raw backend payload token instead.
- *
- * @param {string} value
- * @returns {string}
- */
-export function materialFilterLabel(value) {
-  return FILTER_LABEL_BY_VALUE.get(value) ?? value
-}
-
-/** The set of valid material FILTER tokens, for validating query input. */
-export const MATERIAL_TOKENS = MATERIAL_FILTER_OPTIONS.map((o) => o.value)
-
 /**
  * Maps a material FILTER value to the real backend material token(s) it
  * should match. Most map 1:1 (identity); both glass sub-options map to the
@@ -139,7 +120,7 @@ const FILTER_TO_BACKEND_MATERIAL_TOKENS = new Map([
 
 /**
  * Translate the UI-facing material FILTER values (already validated against
- * `MATERIAL_TOKENS`) into the real backend material token(s) to send to the
+ * `MATERIAL_FILTER_OPTIONS`) into the real backend material token(s) to send to the
  * backend query. Deduplicates the result.
  *
  * @param {string[]} filterValues
