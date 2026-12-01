@@ -217,6 +217,12 @@
     text-decoration: none;
   }
 
+  // Where the title and its count don't fit on one line, the whole count goes
+  // on the next.
+  .app-filter-section__count {
+    white-space: nowrap;
+  }
+
   // Plain small chevron-down, flips to point up when the section is open.
   .govuk-details__summary::after {
     content: "";

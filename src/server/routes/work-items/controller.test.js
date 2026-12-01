@@ -2885,7 +2885,10 @@ describe('#workItemListController', () => {
         result.indexOf('data-testid="filter-section-application-type"'),
         result.indexOf('data-testid="filter-section-status"')
       )
-      expect(section).toContain('Application type (1 selected)')
+      // The count is kept together, so it never breaks across lines.
+      expect(section).toContain(
+        'Application type <span class="app-filter-section__count">(1 selected)</span>'
+      )
     })
 
     test('Is restored from the session on a bare landing', async () => {
@@ -3055,9 +3058,15 @@ describe('#workItemListController', () => {
         })
       })
 
-      test('An empty Application type adds no other types', async () => {
+      test('An empty Application type counts as every option ticked', async () => {
         expect(await typeQueryFor('inYearChange=ors')).toEqual({
-          typeIds: [...ORS_TYPE_IDS].sort(),
+          typeIds: [
+            'accreditation',
+            'annual-fee-payment',
+            're-accreditation',
+            'registration-application',
+            ...ORS_TYPE_IDS
+          ].sort(),
           categories: []
         })
       })
@@ -3400,9 +3409,15 @@ describe('#workItemListController', () => {
         ).toEqual({ typeIds: ['re-accreditation'], categories: [] })
       })
 
-      test('An empty Application type with Withdrawals sends the withdrawal typeId only', async () => {
+      test('An empty Application type with Withdrawals sends every other option and the withdrawal typeId, not Tonnage', async () => {
         expect(await typeQueryFor('orsManagement=withdrawals')).toEqual({
-          typeIds: ['withdraw-overseas-site'],
+          typeIds: [
+            'accreditation',
+            'annual-fee-payment',
+            're-accreditation',
+            'registration-application',
+            'withdraw-overseas-site'
+          ],
           categories: []
         })
       })

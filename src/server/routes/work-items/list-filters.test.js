@@ -165,19 +165,37 @@ describe('#list-filters', () => {
       })
     })
 
-    // An empty list of both would be no filter at all, listing everything.
+    // Nothing ticked under Application type means all of them, so the ticks
+    // narrow the in-year changes and hide no other type.
     test.each([
       [{ inYearChange: ['tonnage'] }, ['upgrade-tonnage-band']],
       [{ orsManagement: ['updates'] }, ['update-overseas-site']],
       [{ orsManagement: ['withdrawals'] }, ['withdraw-overseas-site']]
     ])(
-      'with Application type empty, %j selects only %j',
+      'with Application type empty, %j selects every other type and %j',
       (selected, typeIds) => {
         expect(resolveTypeFilter({ ...NONE, ...selected })).toEqual({
-          typeIds,
+          typeIds: [
+            're-accreditation',
+            'accreditation',
+            'registration-application',
+            'annual-fee-payment',
+            ...typeIds
+          ],
           categories: []
         })
       }
     )
+
+    test('an empty Application type selects the same as every option ticked', () => {
+      const ticks = { inYearChange: ['ors'], orsManagement: ['updates'] }
+      const every = CHECKBOX_FILTERS.find(
+        ({ key }) => key === 'applicationType'
+      ).options.map(({ value }) => value)
+
+      expect(resolveTypeFilter({ ...NONE, ...ticks })).toEqual(
+        resolveTypeFilter({ ...NONE, ...ticks, applicationType: every })
+      )
+    })
   })
 })

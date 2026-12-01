@@ -299,8 +299,8 @@ export const CHECKBOX_FILTERS = [
  *   - Application type ticked without "In-year change": they are ignored.
  *   - Nothing ticked in either: the request is as before RA-681.
  *   - Otherwise the narrowed in-year typeIds (see narrowedInYearChangeTypeIds)
- *     replace the `in-year-change` category. An empty Application type adds
- *     no other types, so a tick in either section never widens the list.
+ *     replace the `in-year-change` category. An empty Application type
+ *     counts as every option ticked, so the other types are never hidden.
  *
  * @param {Record<string, string[]>} selected the checkbox filters' values
  */
@@ -312,9 +312,15 @@ export function resolveTypeFilter(selected) {
   const inYearChangeNarrowed =
     inYearChange.length > 0 || orsManagement.length > 0
   if (inYearChangeApplies && inYearChangeNarrowed) {
+    const selectedApplicationTypes =
+      applicationType.length > 0
+        ? applicationType
+        : APPLICATION_TYPE_FILTER_OPTIONS.map((o) => o.value)
     return {
       typeIds: [
-        ...applicationType.filter((id) => !APPLICATION_TYPE_CATEGORIES.has(id)),
+        ...selectedApplicationTypes.filter(
+          (id) => !APPLICATION_TYPE_CATEGORIES.has(id)
+        ),
         ...narrowedInYearChangeTypeIds(inYearChange, orsManagement)
       ],
       categories: []

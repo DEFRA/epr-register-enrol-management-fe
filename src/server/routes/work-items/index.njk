@@ -19,7 +19,7 @@
 {% macro filterSection(key, title, count) %}
   <details class="govuk-details app-filter-section" data-testid="filter-section-{{ key }}"{% if count > 0 %} open{% endif %}>
     <summary class="govuk-details__summary" data-testid="filter-section-{{ key }}-toggle">
-      <span class="govuk-details__summary-text">{{ title }}{% if count > 0 %} ({{ count }} selected){% endif %}</span>
+      <span class="govuk-details__summary-text">{{ title }}{% if count > 0 %} <span class="app-filter-section__count">({{ count }} selected)</span>{% endif %}</span>
     </summary>
     <div class="govuk-details__text">
       {{ caller() }}
