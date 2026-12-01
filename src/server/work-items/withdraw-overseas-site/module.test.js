@@ -11,6 +11,7 @@ import {
   registerWorkItemType
 } from '../core/registry.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
+import { effectiveDateLabel } from '../core/standard-lifecycle/lifecycle.js'
 import { buildPaymentDetails } from '../core/standard-lifecycle/duly-making/controller.js'
 import { workItemModules } from '../modules.js'
 import {
@@ -118,6 +119,27 @@ describe('withdraw-overseas-site module (RA-813)', () => {
         true
       )
     ).toEqual({ chargeAmount: '-', paymentReference: '-' })
+  })
+
+  // AC4a: the page that re-renders when the work item can't be re-read passes
+  // an empty item through the same rules, so it still shows "-".
+  test('shows "-" for an item that cannot be read', () => {
+    registerWorkItemType(withdrawOverseasSiteType)
+
+    expect(buildPaymentDetails({}, 'withdraw-overseas-site', true)).toEqual({
+      chargeAmount: '-',
+      paymentReference: '-'
+    })
+  })
+
+  test('names the date "Withdrawal effective date" in every place (RA-813)', () => {
+    registerWorkItemType(withdrawOverseasSiteType)
+
+    expect(effectiveDateLabel('withdraw-overseas-site')).toBe(
+      'Withdrawal effective date'
+    )
+    expect(effectiveDateLabel('add-overseas-site')).toBe('Valid from date')
+    expect(effectiveDateLabel(undefined)).toBe('Valid from date')
   })
 
   test('supplies its own confirm-contact success banners', () => {

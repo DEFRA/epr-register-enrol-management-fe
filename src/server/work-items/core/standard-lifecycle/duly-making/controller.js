@@ -16,8 +16,8 @@
  * a wiring fault) redirect with a flash banner instead: a field error would
  * be actively misleading when the problem is not the field.
  *
- * RA-782. A work item that is never charged (an ORS update) has no payment
- * date: the page shows the charge and payment reference as "-", asks for no
+ * RA-782. A work item that takes no payment date (an ORS update, which is
+ * never charged; an ORS withdrawal is never charged but does take one) has none: the page shows the charge and payment reference as "-", asks for no
  * date, and the POST validates and sends none. management-be says which
  * (`takesPaymentDate` on `GET /work-items/{id}/duly-make`); the type's
  * `standardLifecycle.paymentDate` is only the fallback when that is not to
@@ -101,7 +101,8 @@ function flashBanner(request, banner) {
  * (`standardLifecycle.readPaymentDetails`): which payload fields hold the
  * charge and the payment reference differs between types.
  *
- * RA-782. `withPaymentDate` is false for a work item that is never charged.
+ * RA-782. `withPaymentDate` is false for a work item that takes no payment
+ * date (an ORS update, which is never charged).
  *
  * RA-813. A type that takes a payment date but is never charged (an ORS
  * withdrawal) has `readPaymentDetails` return null: both show "-".
@@ -380,7 +381,7 @@ async function renderInvalid(
     applicationRef: item.ok ? applicationRefOf(item.workItem) : null,
     paymentDetails: item.ok
       ? buildPaymentDetails(item.workItem, typeId, withDate)
-      : unreadPaymentDetails(withDate),
+      : unreadPaymentDetails(typeId, withDate),
     dulyMakeDetails,
     values,
     errorCode,
@@ -388,11 +389,13 @@ async function renderInvalid(
   })
 }
 
-/** The payment details when the work item could not be re-read. */
-function unreadPaymentDetails(withPaymentDate) {
-  return withPaymentDate
-    ? { chargeAmount: NOT_PROVIDED, paymentReference: NOT_PROVIDED }
-    : { chargeAmount: NO_PAYMENT, paymentReference: NO_PAYMENT }
+/**
+ * The payment details when the work item could not be re-read: nothing to
+ * read, so the same rules as `buildPaymentDetails` apply to an empty item
+ * (RA-813: "-" for a type that is never charged, "Not provided" otherwise).
+ */
+function unreadPaymentDetails(typeId, withPaymentDate) {
+  return buildPaymentDetails({}, typeId, withPaymentDate)
 }
 
 const SUCCESS_BANNER = {

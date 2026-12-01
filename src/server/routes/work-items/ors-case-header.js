@@ -24,6 +24,8 @@ import { siteLocation } from './ors-summary-rows.js'
  * shows the reference and the Application summary the location (user,
  * 2026-11-19). The ORS update's has both (RA-782 AC1), and, as it is never
  * paid for, the "no payment" marker for its charge and payment date (AC4).
+ * RA-813: the ORS withdrawal's is the update's layout, never charged either,
+ * but it still takes a payment date, so that shows as for other types.
  *
  * @param {object} args the `buildCaseHeader` arguments
  * @param {object} args.header the header fields every type shares

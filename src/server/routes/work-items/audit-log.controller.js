@@ -76,6 +76,7 @@ export const workItemAuditLogController = {
         typeDisplayName,
         auditLog: decorateAuditLog(workItem.auditLog, {
           payload: workItem.payload,
+          typeId: workItem.typeId,
           workItemSnapshot,
           resolveStateDisplayName
         })

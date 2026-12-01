@@ -119,3 +119,39 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
     expect(summary.interimSites).toEqual([])
   })
 })
+
+describe('interim site headings', () => {
+  const interim = (siteId, siteName, addressLine1) => ({
+    siteId,
+    siteName,
+    addressLine1,
+    country: 'Denmark'
+  })
+
+  test('shows the short address only when two interim sites share a name', () => {
+    const summary = buildWithdrawOverseasSiteSummary({
+      workItem: {
+        id: 'w-1',
+        stateId: 'submitted',
+        payload: {
+          accreditationYear: 2026,
+          site: {
+            orsId: '007',
+            siteName: 'Denmark PR',
+            interimSites: [
+              interim(1, 'Bharat Recycling', 'Havnegade 1'),
+              interim(2, 'Bharat Recycling', 'Kirkegade 2'),
+              interim(3, 'Other Recycling', 'Algade 3')
+            ]
+          }
+        }
+      }
+    })
+
+    expect(summary.interimSites.map((s) => s.shortAddress)).toEqual([
+      'Havnegade 1, Denmark',
+      'Kirkegade 2, Denmark',
+      ''
+    ])
+  })
+})

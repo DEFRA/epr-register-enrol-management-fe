@@ -25,6 +25,7 @@
  */
 
 import { readDateInput } from '../date-input.js'
+import { DEFAULT_EFFECTIVE_DATE_LABEL, lowerCaseLabel } from '../lifecycle.js'
 
 export const EFFECTIVE_DATE_FIELD = 'effectiveDate'
 
@@ -44,17 +45,15 @@ const MAX_FOUR_DIGIT_YEAR = 9999
 const DECEMBER_INDEX = 11
 const LAST_DAY_OF_DECEMBER = 31
 
+// RA-813: `label` is the type's name for the date ("Valid from date" unless
+// it declares another).
 const EFFECTIVE_DATE_MESSAGES = {
-  [ERROR_REQUIRED]: () => 'Enter the valid from date',
-  [ERROR_INVALID]: () => 'Valid from date must be a real date',
-  [ERROR_BEFORE_YEAR_START]: (year) =>
-    year == null
-      ? null
-      : `Valid from date must be on or after 1 January ${year}`,
-  [ERROR_AFTER_YEAR_END]: (year) =>
-    year == null
-      ? null
-      : `Valid from date must be on or before 31 December ${year}`
+  [ERROR_REQUIRED]: (year, label) => `Enter the ${lowerCaseLabel(label)}`,
+  [ERROR_INVALID]: (year, label) => `${label} must be a real date`,
+  [ERROR_BEFORE_YEAR_START]: (year, label) =>
+    year == null ? null : `${label} must be on or after 1 January ${year}`,
+  [ERROR_AFTER_YEAR_END]: (year, label) =>
+    year == null ? null : `${label} must be on or before 31 December ${year}`
 }
 
 /**
@@ -71,9 +70,14 @@ export function isEffectiveDateErrorCode(code) {
  *
  * @param {string} code
  * @param {number | null | undefined} accreditationYear
+ * @param {string} [label] RA-813: the type's name for the date
  */
-export function effectiveDateMessage(code, accreditationYear) {
-  return EFFECTIVE_DATE_MESSAGES[code]?.(accreditationYear) ?? null
+export function effectiveDateMessage(
+  code,
+  accreditationYear,
+  label = DEFAULT_EFFECTIVE_DATE_LABEL
+) {
+  return EFFECTIVE_DATE_MESSAGES[code]?.(accreditationYear, label) ?? null
 }
 
 /**

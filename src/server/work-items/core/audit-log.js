@@ -6,6 +6,7 @@ import {
   paymentDateChangedRows,
   summarisePaymentDateChanged
 } from './audit-log-payment-date.js'
+import { effectiveDateLabel } from './standard-lifecycle/lifecycle.js'
 import {
   DETERMINATION_MADE_ACTION,
   VALID_FROM_CHANGED_ACTION,
@@ -61,7 +62,7 @@ import {
  */
 export function decorateAuditLog(
   entries,
-  { payload, workItemSnapshot, resolveStateDisplayName } = {}
+  { payload, workItemSnapshot, resolveStateDisplayName, typeId } = {}
 ) {
   if (!Array.isArray(entries)) {
     return []
@@ -72,7 +73,7 @@ export function decorateAuditLog(
     summary: summariseAuditEntry(entry),
     isFailure: isFailureAuditEntry(entry),
     detailRows: [
-      ...detailRowsForAuditEntry(entry, { payload }),
+      ...detailRowsForAuditEntry(entry, { payload, typeId }),
       ...buildSnapshotRows(workItemSnapshot, entry, resolveStateDisplayName)
     ]
   }))
@@ -509,7 +510,7 @@ export function summariseAuditEntry(entry) {
  * verbatim (used for the JSON payload row). Otherwise the value renders
  * inline.
  */
-export function detailRowsForAuditEntry(entry, { payload } = {}) {
+export function detailRowsForAuditEntry(entry, { payload, typeId } = {}) {
   if (entry == null || typeof entry !== 'object') {
     return []
   }
@@ -554,9 +555,9 @@ export function detailRowsForAuditEntry(entry, { payload } = {}) {
     case PAYMENT_DATE_CHANGED_ACTION:
       return paymentDateChangedRows(entry)
     case DETERMINATION_MADE_ACTION:
-      return determinationMadeRows(entry)
+      return determinationMadeRows(entry, effectiveDateLabel(typeId))
     case VALID_FROM_CHANGED_ACTION:
-      return validFromChangedRows(entry)
+      return validFromChangedRows(entry, effectiveDateLabel(typeId))
     case ACTION_ASSIGNED: {
       const rows = []
       const previous =

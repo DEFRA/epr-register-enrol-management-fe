@@ -13,7 +13,8 @@ import {
   SITE_FIELDS,
   besFileViewModel,
   buildOrsInterimSite,
-  orDash
+  orDash,
+  withShortAddressOnlyForRepeatedNames
 } from '#/server/routes/work-items/ors-summary-rows.js'
 
 /**
@@ -32,7 +33,9 @@ import {
 export function buildWithdrawOverseasSiteSummary({ workItem }) {
   const payload = workItem?.payload ?? {}
   const site = payload.site ?? {}
-  const interimSites = buildInterimSites(site, buildOrsInterimSite)
+  const interimSites = withShortAddressOnlyForRepeatedNames(
+    buildInterimSites(site, buildOrsInterimSite)
+  )
 
   return {
     intro: introFor(site, payload.accreditationYear),

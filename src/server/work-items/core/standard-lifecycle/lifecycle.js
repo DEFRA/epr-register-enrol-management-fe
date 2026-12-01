@@ -31,8 +31,13 @@
  *     // (see `decision/effective-date.js`), and (RA-800) it can be
  *     // corrected while the approval awaits applicant contact.
  *     effectiveDate: true,
- *     // Optional. RA-782: false for a type that is never charged (an ORS
- *     // update): its Duly make page asks for no payment date, shows the
+ *     // Optional. RA-813: what that date is called, default "Valid from
+ *     // date". An ORS withdrawal's is when the ORS leaves the accreditation,
+ *     // so it says "Withdrawal effective date" on the Make determination
+ *     // page, its errors, the change link and page, and the history rows.
+ *     effectiveDateLabel: 'Withdrawal effective date',
+ *     // Optional. RA-782: false for a type that takes no payment date (an ORS
+ *     // update, which is never charged): its Duly make page asks for no payment date, shows the
  *     // charge and payment reference as "-", and sends management-be no
  *     // date (management-be refuses one for such a type). Default true.
  *     // management-be's `takesPaymentDate` decides instead when the Duly
@@ -95,6 +100,33 @@ export function getStandardLifecycle(typeId) {
  */
 export function takesEffectiveDate(typeId) {
   return getStandardLifecycle(typeId)?.effectiveDate === true
+}
+
+export const DEFAULT_EFFECTIVE_DATE_LABEL = 'Valid from date'
+
+/**
+ * RA-813: what the type calls its effective date (the title-case label, e.g.
+ * "Valid from date"). Every type says "Valid from date" unless it declares
+ * `standardLifecycle.effectiveDateLabel`.
+ *
+ * @param {string | null | undefined} typeId
+ * @returns {string}
+ */
+export function effectiveDateLabel(typeId) {
+  return (
+    getStandardLifecycle(typeId)?.effectiveDateLabel ??
+    DEFAULT_EFFECTIVE_DATE_LABEL
+  )
+}
+
+/**
+ * The label in running text: "valid from date", "withdrawal effective date".
+ *
+ * @param {string} label
+ * @returns {string}
+ */
+export function lowerCaseLabel(label) {
+  return label.charAt(0).toLowerCase() + label.slice(1)
 }
 
 /**
