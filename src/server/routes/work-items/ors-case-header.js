@@ -131,12 +131,14 @@ function meta({ workItem, assignment, payload, withLocation, charged }) {
 }
 
 /**
- * RA-834 (Figma: Case Management service Duly Make - Payment date): once GOV.UK Pay has confirmed a
- * card payment, the charge reads as what was paid by card for this site.
+ * RA-720 (Figma: Case Management service Duly Make - Payment date): once GOV.UK Pay has confirmed a
+ * card payment, the row reads as what was paid by card for this site: the amount GOV.UK Pay took
+ * (`cardPayment.amountPence`), as on the Duly make page, not the charge from submission.
  */
 function chargeOrPaidByCard(payload) {
-  const entry = chargeEntry(payload.site?.chargePence)
-  return payload.cardPayment ? { ...entry, label: 'Paid by card' } : entry
+  return payload.cardPayment
+    ? { ...chargeEntry(payload.cardPayment.amountPence), label: 'Paid by card' }
+    : chargeEntry(payload.site?.chargePence)
 }
 
 /** An uncharged type's charge and payment date read as the "no payment" marker. */

@@ -43,8 +43,9 @@ export const NOT_RECEIVED = 'Not received'
 /**
  * The header's payment date (RA-493). management-be stamps
  * `payload.paymentDate` (a `yyyy-MM-dd` DateOnly) when the work item is
- * marked Duly made, and it is null before then, so until it is present (or
- * if it cannot be parsed) it reads "Not received" (AC04). Duly making records
+ * marked Duly made, or earlier when the operator backend records a GOV.UK Pay
+ * card payment on it (RA-720). Until it is present (or if it cannot be
+ * parsed) it reads "Not received" (AC04). Duly making records
  * no amount paid, so the header shows the charge itself (see `chargeEntry`)
  * and this date alone says whether it has been paid (user, 2026-11-19).
  *

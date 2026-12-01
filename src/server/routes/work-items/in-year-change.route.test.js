@@ -1540,7 +1540,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(dulyMakeWorkItem).not.toHaveBeenCalled()
     })
 
-    // RA-600 (RA-720, RA-724): once GOV.UK Pay has confirmed a card payment,
+    // RA-600 (RA-720): once GOV.UK Pay has confirmed a card payment,
     // the regulator only confirms the documents (Figma: Duly Make - Payment
     // date, card payment received).
     describe('when it was paid by card', () => {
@@ -1647,6 +1647,22 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         })
 
         expect(squash(cheerio.load(result).text())).toContain('Paid by card')
+      })
+
+      test('the case header shows what GOV.UK Pay took, not the charge from submission', async () => {
+        const item = anAddOrsItem()
+        item.payload.cardPayment = { ...CARD, amountPence: 30000 }
+        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+
+        const { result } = await server.inject({
+          method: 'GET',
+          url: DETAIL_URL
+        })
+
+        const $ = cheerio.load(result)
+        const charge = $('[data-testid="case-header-charge"]')
+        expect(squash(charge.text())).toBe('£300.00')
+        expect(squash(charge.parent().text())).toContain('Paid by card')
       })
     })
   })

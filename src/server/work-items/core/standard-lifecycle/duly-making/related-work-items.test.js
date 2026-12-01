@@ -72,7 +72,7 @@ describe('loadDulyMakeDetails', () => {
     })
   })
 
-  test('RA-834: passes on the card payment management-be confirmed', async () => {
+  test('RA-720: passes on the card payment management-be confirmed', async () => {
     const cardPayment = {
       amountPence: 32800,
       totalPaidPence: 32800,

@@ -53,7 +53,7 @@
       {# add (`takesPaymentDate`, management-be's when it has said).        #}
       <p class="govuk-body" data-testid="duly-making-lead">
         {% if cardPayment %}
-          {# RA-834 (Figma: Case Management service Duly Make - Payment date, card payment received). #}
+          {# RA-720 (Figma: Case Management service Duly Make - Payment date, card payment received). #}
           Card payment has been received for this application. Confirm that all documents have been submitted to duly make the application.
         {% elif takesPaymentDate %}
           Add the date the payment was received to duly make this application.
@@ -142,9 +142,6 @@
             data-testid="duly-making-form">
         <input type="hidden" name="crumb" value="{{ crumb }}" />
 
-        {# The three boxes are named `payment-date-day|month|year`, which  #}
-        {# is what the controller reads. The error summary anchors to      #}
-        {# `#payment-date-day` so focus lands on the first box.            #}
         {% if cardPayment %}
         {{ govukCheckboxes({
           idPrefix: "documentsSubmitted",
@@ -160,6 +157,9 @@
           ]
         }) }}
         {% endif %}
+        {# The three boxes are named `payment-date-day|month|year`, which  #}
+        {# is what the controller reads. The error summary anchors to      #}
+        {# `#payment-date-day` so focus lands on the first box.            #}
         {% if takesPaymentDate %}
         {{ govukDateInput({
           id: dateInputId,

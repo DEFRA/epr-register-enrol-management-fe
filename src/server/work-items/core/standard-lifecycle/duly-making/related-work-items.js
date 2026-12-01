@@ -31,8 +31,10 @@ const logger = createLogger()
  * @param {string} args.typeId the type whose Duly make page is rendering
  * @param {string} args.workItemId
  * @param {object|null} args.user
- * @returns {Promise<{ relatedWorkItems: null | { unavailable: true } | { rows: object[] }, takesPaymentDate: boolean }>}
- *   `relatedWorkItems` is null when the type does not list related work items
+ * @returns {Promise<{ relatedWorkItems: null | { unavailable: true } | { rows: object[] }, takesPaymentDate: boolean, cardPayment?: object | null }>}
+ *   `relatedWorkItems` is null when the type does not list related work items.
+ *   `cardPayment` is the card payment GOV.UK Pay confirmed (RA-720), null when
+ *   there is none; it is absent when management-be was not asked or did not answer
  */
 export async function loadDulyMakeDetails({ typeId, workItemId, user }) {
   const fallback = takesPaymentDate(typeId)
@@ -59,7 +61,7 @@ export async function loadDulyMakeDetails({ typeId, workItemId, user }) {
       typeof details.takesPaymentDate === 'boolean'
         ? details.takesPaymentDate
         : fallback,
-    // RA-834: a card payment GOV.UK Pay confirmed, when there is one.
+    // RA-720: a card payment GOV.UK Pay confirmed, when there is one.
     cardPayment: details.cardPayment ?? null
   }
 }

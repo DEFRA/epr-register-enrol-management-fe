@@ -8,11 +8,13 @@
  *    the work item so the payment details can be pre-populated and so an
  *    application that is no longer duly-makeable bounces before the user
  *    types a date they cannot submit.
- *  - POST same path — validates the date, hands off to
+ *  - POST same path — validates the date (or, for a card-paid work item,
+ *    that the documents are confirmed), hands off to
  *    {@link createDulyMakingService} and PRG-redirects to the detail page.
  *
  * Validation failures re-render in place with `.code(400)` and a GOV.UK
- * error summary anchored to the date input. Structural failures (409, 404,
+ * error summary anchored to the field at fault: the date input, or the
+ * documents checkbox for a card-paid work item. Structural failures (409, 404,
  * a wiring fault) redirect with a flash banner instead: a field error would
  * be actively misleading when the problem is not the field.
  *
@@ -336,7 +338,7 @@ export function makeSubmitDulyMakingController({
 }
 
 /**
- * RA-834: a card-paid work item only needs the documents confirmed; one that
+ * RA-720: a card-paid work item only needs the documents confirmed; one that
  * takes a payment date needs a valid date; any other needs nothing.
  */
 function validateSubmission(dulyMakeDetails, values, payload) {
@@ -349,10 +351,8 @@ function validateSubmission(dulyMakeDetails, values, payload) {
 }
 
 function successBanner(paidByCard, withDate) {
-  if (paidByCard) {
-    return SUCCESS_BANNER_CARD
-  }
-  return withDate ? SUCCESS_BANNER : SUCCESS_BANNER_WITHOUT_PAYMENT
+  // RA-720: a card-paid work item records no payment date at duly making.
+  return withDate && !paidByCard ? SUCCESS_BANNER : SUCCESS_BANNER_DULY_MADE
 }
 
 /** A refused duly making: log it, then bind it to the field or the page. */
@@ -448,18 +448,14 @@ const SUCCESS_BANNER = {
 }
 
 // RA-782: nothing was paid, so no payment date was recorded.
-// Provisional copy: not in the design, pending content design review.
-const SUCCESS_BANNER_WITHOUT_PAYMENT = {
+// A duly make that records no payment date: an uncharged work item (RA-782),
+// or one paid by card (RA-720). The card path's text is Figma's (Case
+// Management service Duly Make - Payment date, the duly-made summary after a
+// card payment); the uncharged path reuses it.
+const SUCCESS_BANNER_DULY_MADE = {
   type: 'success',
   title: DULY_MADE_TITLE,
   text: 'The application is now duly made.'
-}
-
-// RA-834 (Figma: Case Management service Duly Make - Payment date, card payment received).
-const SUCCESS_BANNER_CARD = {
-  type: 'success',
-  title: DULY_MADE_TITLE,
-  text: 'The card payment has been confirmed and the application is now duly made.'
 }
 
 const DOCUMENTS_NOT_CONFIRMED = 'documents-not-confirmed'
@@ -467,7 +463,7 @@ const DOCUMENTS_ERROR_TEXT =
   'Confirm that all required documents have been submitted with this application'
 
 /**
- * RA-834: the payment details GOV.UK Pay confirmed: this work item's charge, the
+ * RA-720: the payment details GOV.UK Pay confirmed: this work item's charge, the
  * payment reference and the date it was paid. Null when there is no card payment.
  */
 function cardPaymentDetails(dulyMakeDetails) {
