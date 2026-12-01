@@ -56,6 +56,7 @@ import {
 } from './payment-date.js'
 import { createDulyMakingService } from './service.js'
 import { loadDulyMakeDetails } from './related-work-items.js'
+import { formatDateShortGds } from '#/config/nunjucks/filters/format-date.js'
 
 const VIEW_PATH = 'standard-lifecycle/duly-making/index'
 const NOT_FOUND_VIEW = 'work-items/not-found'
@@ -155,7 +156,8 @@ function renderForm(
     statusCode = 200
   }
 ) {
-  const errorMessage = messageForErrorCode(errorCode)
+  const documentsError = errorCode === DOCUMENTS_NOT_CONFIRMED
+  const errorMessage = documentsError ? null : messageForErrorCode(errorCode)
   return h
     .view(VIEW_PATH, {
       pageTitle: errorMessage ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
@@ -170,7 +172,14 @@ function renderForm(
       cancelHref: detailHref(id),
       values,
       errorMessage,
-      errorSummary: buildPaymentDateErrorSummary(errorCode)
+      errorSummary: documentsError
+        ? {
+            titleText: 'There is a problem',
+            items: [{ text: DOCUMENTS_ERROR_TEXT, href: '#documentsSubmitted' }]
+          }
+        : buildPaymentDateErrorSummary(errorCode),
+      cardPayment: Boolean(dulyMakeDetails.cardPayment),
+      documentsError: documentsError ? DOCUMENTS_ERROR_TEXT : null
     })
     .code(statusCode)
 }
@@ -248,11 +257,13 @@ export function makeShowDulyMakingController({ typeId }) {
         typeId,
         id,
         applicationRef: applicationRefOf(workItem),
-        paymentDetails: buildPaymentDetails(
-          workItem,
-          typeId,
-          dulyMakeDetails.takesPaymentDate
-        ),
+        paymentDetails:
+          cardPaymentDetails(dulyMakeDetails) ??
+          buildPaymentDetails(
+            workItem,
+            typeId,
+            dulyMakeDetails.takesPaymentDate
+          ),
         dulyMakeDetails
       })
     }
@@ -278,6 +289,18 @@ export function makeSubmitDulyMakingController({
         user
       })
       const withDate = dulyMakeDetails.takesPaymentDate
+      const paidByCard = Boolean(dulyMakeDetails.cardPayment)
+      // RA-834: card-paid, so the caseworker only confirms the documents.
+      if (paidByCard && request.payload?.documentsSubmitted !== 'yes') {
+        return renderInvalid(h, {
+          typeId,
+          id,
+          user,
+          dulyMakeDetails,
+          values,
+          errorCode: DOCUMENTS_NOT_CONFIRMED
+        })
+      }
       const validation = withDate
         ? validatePaymentDate(values)
         : { ok: true, value: null }
@@ -306,7 +329,11 @@ export function makeSubmitDulyMakingController({
       if (result.ok) {
         flashBanner(
           request,
-          withDate ? SUCCESS_BANNER : SUCCESS_BANNER_WITHOUT_PAYMENT
+          paidByCard
+            ? SUCCESS_BANNER_CARD
+            : withDate
+              ? SUCCESS_BANNER
+              : SUCCESS_BANNER_WITHOUT_PAYMENT
         )
         return h.redirect(detailHref(id))
       }
@@ -371,9 +398,11 @@ async function renderInvalid(
     typeId,
     id,
     applicationRef: item.ok ? applicationRefOf(item.workItem) : null,
-    paymentDetails: item.ok
-      ? buildPaymentDetails(item.workItem, typeId, withDate)
-      : unreadPaymentDetails(withDate),
+    paymentDetails:
+      cardPaymentDetails(dulyMakeDetails) ??
+      (item.ok
+        ? buildPaymentDetails(item.workItem, typeId, withDate)
+        : unreadPaymentDetails(withDate)),
     dulyMakeDetails,
     values,
     errorCode,
@@ -400,6 +429,33 @@ const SUCCESS_BANNER_WITHOUT_PAYMENT = {
   type: 'success',
   title: 'Application duly made',
   text: 'The application is now duly made.'
+}
+
+// RA-834 (Figma: Case Management service Duly Make - Payment date, card payment received).
+const SUCCESS_BANNER_CARD = {
+  type: 'success',
+  title: 'Application duly made',
+  text: 'The card payment has been confirmed and the application is now duly made.'
+}
+
+const DOCUMENTS_NOT_CONFIRMED = 'documents-not-confirmed'
+const DOCUMENTS_ERROR_TEXT =
+  'Confirm that all required documents have been submitted with this application'
+
+/**
+ * RA-834: the payment details GOV.UK Pay confirmed: this work item's charge, the
+ * payment reference and the date it was paid. Null when there is no card payment.
+ */
+function cardPaymentDetails(dulyMakeDetails) {
+  const card = dulyMakeDetails?.cardPayment
+  if (!card) {
+    return null
+  }
+  return {
+    chargeAmount: formatChargeAmount(card.amountPence) ?? NOT_PROVIDED,
+    paymentReference: card.paymentReference ?? NOT_PROVIDED,
+    paymentDate: formatDateShortGds(card.paymentDate) || card.paymentDate
+  }
 }
 
 const FAILURE_TITLE = 'Could not complete duly making'

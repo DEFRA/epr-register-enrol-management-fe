@@ -123,11 +123,20 @@ function meta({ workItem, assignment, payload, withLocation, charged }) {
     referenceEntry(payload),
     ...(withLocation ? [locationEntry(payload.site)] : []),
     materialEntry(payload),
-    noPaymentUnless(charged, chargeEntry(payload.site?.chargePence)),
+    noPaymentUnless(charged, chargeOrPaidByCard(payload)),
     noPaymentUnless(charged, paymentDateEntry(payload)),
     submittedByEntry(payload),
     submittedOnEntry(workItem)
   ]
+}
+
+/**
+ * RA-834 (Figma: Case Management service Duly Make - Payment date): once GOV.UK Pay has confirmed a
+ * card payment, the charge reads as what was paid by card for this site.
+ */
+function chargeOrPaidByCard(payload) {
+  const entry = chargeEntry(payload.site?.chargePence)
+  return payload.cardPayment ? { ...entry, label: 'Paid by card' } : entry
 }
 
 /** An uncharged type's charge and payment date read as the "no payment" marker. */

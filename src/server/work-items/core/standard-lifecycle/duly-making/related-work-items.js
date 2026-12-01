@@ -58,7 +58,9 @@ export async function loadDulyMakeDetails({ typeId, workItemId, user }) {
     takesPaymentDate:
       typeof details.takesPaymentDate === 'boolean'
         ? details.takesPaymentDate
-        : fallback
+        : fallback,
+    // RA-834: a card payment GOV.UK Pay confirmed, when there is one.
+    cardPayment: details.cardPayment ?? null
   }
 }
 
