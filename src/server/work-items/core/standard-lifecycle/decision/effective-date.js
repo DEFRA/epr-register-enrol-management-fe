@@ -45,23 +45,19 @@ const MAX_FOUR_DIGIT_YEAR = 9999
 const DECEMBER_INDEX = 11
 const LAST_DAY_OF_DECEMBER = 31
 
-// RA-813: `label` is the type's name for the date ("Valid from date" unless
-// it declares another).
-const EFFECTIVE_DATE_MESSAGES = {
-  [ERROR_REQUIRED]: (year, label) => `Enter the ${lowerCaseLabel(label)}`,
-  [ERROR_INVALID]: (year, label) => `${label} must be a real date`,
-  [ERROR_BEFORE_YEAR_START]: (year, label) =>
-    year == null ? null : `${label} must be on or after 1 January ${year}`,
-  [ERROR_AFTER_YEAR_END]: (year, label) =>
-    year == null ? null : `${label} must be on or before 31 December ${year}`
-}
+const EFFECTIVE_DATE_ERROR_CODES = new Set([
+  ERROR_REQUIRED,
+  ERROR_INVALID,
+  ERROR_BEFORE_YEAR_START,
+  ERROR_AFTER_YEAR_END
+])
 
 /**
  * Is this an effective-date rejection from management-be (bind it to the
  * field), or something else (a banner)?
  */
 export function isEffectiveDateErrorCode(code) {
-  return typeof code === 'string' && code in EFFECTIVE_DATE_MESSAGES
+  return typeof code === 'string' && EFFECTIVE_DATE_ERROR_CODES.has(code)
 }
 
 /**
@@ -77,7 +73,24 @@ export function effectiveDateMessage(
   accreditationYear,
   label = DEFAULT_EFFECTIVE_DATE_LABEL
 ) {
-  return EFFECTIVE_DATE_MESSAGES[code]?.(accreditationYear, label) ?? null
+  // RA-813: `label` is the type's name for the date ("Valid from date"
+  // unless it declares another).
+  switch (code) {
+    case ERROR_REQUIRED:
+      return `Enter the ${lowerCaseLabel(label)}`
+    case ERROR_INVALID:
+      return `${label} must be a real date`
+    case ERROR_BEFORE_YEAR_START:
+      return accreditationYear == null
+        ? null
+        : `${label} must be on or after 1 January ${accreditationYear}`
+    case ERROR_AFTER_YEAR_END:
+      return accreditationYear == null
+        ? null
+        : `${label} must be on or before 31 December ${accreditationYear}`
+    default:
+      return null
+  }
 }
 
 /**

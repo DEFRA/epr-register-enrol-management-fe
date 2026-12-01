@@ -73,10 +73,25 @@ export function decorateAuditLog(
     summary: summariseAuditEntry(entry),
     isFailure: isFailureAuditEntry(entry),
     detailRows: [
-      ...detailRowsForAuditEntry(entry, { payload, typeId }),
+      ...detailRowsFor(entry, { payload, typeId }),
       ...buildSnapshotRows(workItemSnapshot, entry, resolveStateDisplayName)
     ]
   }))
+}
+
+/**
+ * RA-813: the detail rows for an entry. The two effective-date actions name
+ * the date as the work item's type does ("Valid from date" unless it
+ * declares another); every other action is `detailRowsForAuditEntry`'s.
+ */
+function detailRowsFor(entry, { payload, typeId }) {
+  if (entry?.action === DETERMINATION_MADE_ACTION) {
+    return determinationMadeRows(entry, effectiveDateLabel(typeId))
+  }
+  if (entry?.action === VALID_FROM_CHANGED_ACTION) {
+    return validFromChangedRows(entry, effectiveDateLabel(typeId))
+  }
+  return detailRowsForAuditEntry(entry, { payload })
 }
 
 /**
@@ -510,7 +525,7 @@ export function summariseAuditEntry(entry) {
  * verbatim (used for the JSON payload row). Otherwise the value renders
  * inline.
  */
-export function detailRowsForAuditEntry(entry, { payload, typeId } = {}) {
+export function detailRowsForAuditEntry(entry, { payload } = {}) {
   if (entry == null || typeof entry !== 'object') {
     return []
   }
@@ -555,9 +570,9 @@ export function detailRowsForAuditEntry(entry, { payload, typeId } = {}) {
     case PAYMENT_DATE_CHANGED_ACTION:
       return paymentDateChangedRows(entry)
     case DETERMINATION_MADE_ACTION:
-      return determinationMadeRows(entry, effectiveDateLabel(typeId))
+      return determinationMadeRows(entry)
     case VALID_FROM_CHANGED_ACTION:
-      return validFromChangedRows(entry, effectiveDateLabel(typeId))
+      return validFromChangedRows(entry)
     case ACTION_ASSIGNED: {
       const rows = []
       const previous =
