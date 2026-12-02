@@ -50,6 +50,7 @@ import {
 import { evaluateDulyMakeEligibility } from './eligibility.js'
 import {
   PAYMENT_DATE_ID,
+  buildDocumentsErrorSummary,
   buildPaymentDateErrorSummary,
   isPaymentDateErrorCode,
   messageForErrorCode,
@@ -176,10 +177,7 @@ function renderForm(
       values,
       errorMessage,
       errorSummary: documentsError
-        ? {
-            titleText: 'There is a problem',
-            items: [{ text: DOCUMENTS_ERROR_TEXT, href: '#documentsSubmitted' }]
-          }
+        ? buildDocumentsErrorSummary(DOCUMENTS_ERROR_TEXT)
         : buildPaymentDateErrorSummary(errorCode),
       cardPayment: Boolean(dulyMakeDetails.cardPayment),
       documentsError: documentsError ? DOCUMENTS_ERROR_TEXT : null
@@ -447,7 +445,6 @@ const SUCCESS_BANNER = {
   text: 'The payment date has been recorded and the application is now duly made.'
 }
 
-// RA-782: nothing was paid, so no payment date was recorded.
 // A duly make that records no payment date: an uncharged work item (RA-782),
 // or one paid by card (RA-720). The card path's text is Figma's (Case
 // Management service Duly Make - Payment date, the duly-made summary after a

@@ -137,14 +137,29 @@ export function validatePaymentDate(values, now = new Date()) {
  * The anchor targets the DAY box: GDS links a date-input error to the
  * first field of the group so focus lands somewhere sensible.
  */
+export const ERROR_SUMMARY_TITLE = 'There is a problem'
+
 export function buildPaymentDateErrorSummary(errorCode) {
   const message = messageForErrorCode(errorCode)
   if (!message) {
     return null
   }
   return {
-    titleText: 'There is a problem',
+    titleText: ERROR_SUMMARY_TITLE,
     items: [{ text: message, href: PAYMENT_DATE_ANCHOR }]
+  }
+}
+
+const DOCUMENTS_ANCHOR = '#documentsSubmitted'
+
+/**
+ * RA-720: the error summary for a duly make submitted without confirming the
+ * documents, linking to the documents checkbox.
+ */
+export function buildDocumentsErrorSummary(text) {
+  return {
+    titleText: ERROR_SUMMARY_TITLE,
+    items: [{ text, href: DOCUMENTS_ANCHOR }]
   }
 }
 
