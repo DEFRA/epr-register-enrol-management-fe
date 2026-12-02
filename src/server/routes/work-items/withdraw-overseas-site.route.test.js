@@ -293,7 +293,8 @@ describe('RA-813: ORS withdrawal applications', () => {
               applicationReference: 'IYC-ORS-2026-00006',
               stateId: 'submitted',
               siteName: 'Belgium PR',
-              orsId: '010'
+              orsId: '010',
+              selected: true
             }
           ]
         }
@@ -322,7 +323,7 @@ describe('RA-813: ORS withdrawal applications', () => {
         $('[data-testid="duly-making-related-type"]')
           .map((_, el) => squash($(el).text()))
           .get()
-      ).toEqual(['Withdraw approved ORS', 'Update ORS Accreditation'])
+      ).toEqual(['Withdraw approved ORS', 'Update approved ORS'])
     })
 
     test('sends the payment date entered', async () => {
