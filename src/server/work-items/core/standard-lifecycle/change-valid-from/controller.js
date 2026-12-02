@@ -155,7 +155,7 @@ function renderForm(
     accreditationYearOf(workItem),
     label
   )
-  const reasonErrorMessage = messageForReasonErrorCode(reasonErrorCode)
+  const reasonErrorMessage = messageForReasonErrorCode(reasonErrorCode, lower)
   const errorItems = [
     dateErrorMessage && { text: dateErrorMessage, href: EFFECTIVE_DATE_ANCHOR },
     reasonErrorMessage && { text: reasonErrorMessage, href: REASON_ANCHOR }
