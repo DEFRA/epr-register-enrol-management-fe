@@ -715,7 +715,7 @@ export async function dulyMakeWorkItem({
  * RA-495. What the Duly make page needs that management-be works out: the
  * work item's charge and every work item from the same submission, this one
  * included, by application reference (`relatedWorkItems`, each `{ id, typeId, stateId, applicationReference,
- * siteName, orsId, chargePence }`).
+ * siteName, orsId, selected, chargePence }`).
  *
  * Wraps the type-less `GET /work-items/{id}/duly-make`.
  *
@@ -1356,7 +1356,7 @@ export async function getAccreditationSummary({
  * RA-770. One page of the work items submitted with this one, for the
  * Related change requests tab: `{ totalCount, page, pageSize, items }`, with
  * this work item first on page 1. Each item is `{ id, typeId, stateId,
- * applicationReference, siteName, orsId, chargePence }`. management-be
+ * applicationReference, siteName, orsId, selected, chargePence }`. management-be
  * answers any page value with a page: past the end is the last page. A body
  * without whole-number paging values (a page size of at least 1) is
  * unusable, so the tab never builds pagination from them.
