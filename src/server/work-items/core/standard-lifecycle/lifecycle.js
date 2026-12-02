@@ -8,9 +8,9 @@
  * `register(server)`:
  *
  *   standardLifecycle: {
- *     // Required unless `paymentDate` is false. The raw payment values the
- *     // Duly make page shows; the shared page formats them and says "Not
- *     // provided" for a missing one.
+ *     // Optional; left out by a type that is never charged (an ORS
+ *     // update). The raw payment values the Duly make page shows; the
+ *     // shared page formats them and says "Not provided" for a missing one.
  *     readPaymentDetails: (workItem) => ({ chargePence, paymentReference }),
  *     // Optional. The management-be calls. Each defaults to the type-less
  *     // Standard-lifecycle endpoint (`/work-items/{id}/duly-make` etc.).
@@ -29,14 +29,14 @@
  *     // (see `decision/effective-date.js`), and (RA-800) it can be
  *     // corrected while the approval awaits applicant contact.
  *     effectiveDate: true,
- *     // Optional. RA-782: false for a type that is never charged (an ORS
- *     // update): its Duly make page asks for no payment date, shows the
- *     // charge and payment reference as "-", and sends management-be no
- *     // date (management-be refuses one for such a type). Default true.
- *     // management-be's `takesPaymentDate` decides instead when the Duly
- *     // make page has read it (with `relatedWorkItems`).
- *     paymentDate: false
  *   }
+ *
+ * RA-659. Whether the Duly make page asks for a payment date is not a type
+ * setting: it follows the work item's charge, as management-be's
+ * `takesPaymentDate` (on `GET /work-items/{id}/duly-make`) says, for every
+ * type. A work item with no charge gets no payment date field, shows the
+ * charge and payment reference as "-", and sends management-be no date
+ * (management-be refuses one).
  *
  * The pages live under `/work-items/{typeId}/{id}/…`, so re-accreditation's
  * keep their existing URLs. Their copy, status labels and badges are the
@@ -96,15 +96,22 @@ export function takesEffectiveDate(typeId) {
 }
 
 /**
- * RA-782: does the type's Duly make page take a payment date? Every type does
- * unless it declares `standardLifecycle.paymentDate: false`, so an unknown
- * type keeps the date (and management-be's own check decides).
+ * RA-659: the fallback for whether the Duly make page takes a payment date,
+ * used only when management-be's `takesPaymentDate` is not to hand (its
+ * read failed). A type that has payment details to read
+ * (`standardLifecycle.readPaymentDetails`) can be charged, so it keeps the
+ * date and management-be's own check decides; a type with none (an ORS
+ * update) is never charged, so it takes none. A type that has not opted in
+ * keeps the date (and management-be's own check decides).
  *
  * @param {string | null | undefined} typeId
  * @returns {boolean}
  */
 export function takesPaymentDate(typeId) {
-  return getStandardLifecycle(typeId)?.paymentDate !== false
+  const lifecycle = getStandardLifecycle(typeId)
+  return (
+    lifecycle === null || typeof lifecycle.readPaymentDetails === 'function'
+  )
 }
 
 /**

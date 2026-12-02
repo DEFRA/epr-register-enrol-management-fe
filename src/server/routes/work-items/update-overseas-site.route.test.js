@@ -799,8 +799,8 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       ).toEqual(['Update approved ORS', 'Update registered ORS'])
     })
 
-    // management-be's `takesPaymentDate` decides; the module's
-    // `paymentDate: false` is only the fallback.
+    // management-be's `takesPaymentDate` decides; the module
+    // having no payment details to read is only the fallback.
     test('asks for the payment date when management-be says the work item takes one', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: anUpdateItem() })
       getDulyMakeDetails.mockResolvedValue(

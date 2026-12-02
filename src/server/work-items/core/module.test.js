@@ -285,9 +285,8 @@ describe('assertValidWorkItemModule', () => {
     ).toThrow(/duplicate transition `actionId` "finish"/)
   })
 
-  // RA-495. A type opting into the shared Standard-lifecycle pages must say
-  // where its payment details live; a missing hook would render "Not
-  // provided" on every Duly make page with nothing logged.
+  // RA-495. A type opting into the shared Standard-lifecycle pages that says
+  // where its payment details live must give a function.
   test('accepts a Standard-lifecycle opt-in with its payment details', () => {
     expect(() =>
       assertValidWorkItemModule(
@@ -300,17 +299,13 @@ describe('assertValidWorkItemModule', () => {
     ).not.toThrow()
   })
 
-  test.each([
-    ['no payment details', {}],
-    ['a non-function payment details hook', { readPaymentDetails: 'payload' }],
-    ['a payment date and no payment details', { paymentDate: true }],
-    [
-      'no payment date and a non-function payment details hook',
-      { paymentDate: false, readPaymentDetails: 'payload' }
-    ]
-  ])('rejects a Standard-lifecycle opt-in with %s', (_, standardLifecycle) => {
+  test('rejects a Standard-lifecycle opt-in with a non-function payment details hook', () => {
     expect(() =>
-      assertValidWorkItemModule(validModule({ type: { standardLifecycle } }))
+      assertValidWorkItemModule(
+        validModule({
+          type: { standardLifecycle: { readPaymentDetails: 'payload' } }
+        })
+      )
     ).toThrow(/`standardLifecycle.readPaymentDetails` must be a function/)
   })
 
@@ -367,9 +362,19 @@ describe('assertValidWorkItemModule', () => {
     )
   })
 
-  // RA-782. An uncharged type opts out of the Duly make payment date.
-  test.each([true, false])(
-    'accepts a Standard-lifecycle paymentDate of %s',
+  // RA-659. A type that is never charged has no payment details to read.
+  test('accepts a Standard-lifecycle opt-in with no payment details', () => {
+    expect(() =>
+      assertValidWorkItemModule(
+        validModule({ type: { standardLifecycle: {} } })
+      )
+    ).not.toThrow()
+  })
+
+  // RA-659. Whether a payment date is taken follows the work item's charge,
+  // so the retired per-type flag is refused rather than silently ignored.
+  test.each([true, false, 'false'])(
+    'rejects a Standard-lifecycle paymentDate flag of %s',
     (paymentDate) => {
       expect(() =>
         assertValidWorkItemModule(
@@ -379,35 +384,9 @@ describe('assertValidWorkItemModule', () => {
             }
           })
         )
-      ).not.toThrow()
+      ).toThrow(/`standardLifecycle.paymentDate` is no longer supported/)
     }
   )
-
-  // RA-782. With no payment date there are no payment details to read.
-  test('accepts a Standard-lifecycle opt-in with no payment date and no payment details', () => {
-    expect(() =>
-      assertValidWorkItemModule(
-        validModule({
-          type: { standardLifecycle: { paymentDate: false } }
-        })
-      )
-    ).not.toThrow()
-  })
-
-  test('rejects a Standard-lifecycle paymentDate that is not a boolean', () => {
-    expect(() =>
-      assertValidWorkItemModule(
-        validModule({
-          type: {
-            standardLifecycle: {
-              readPaymentDetails: () => ({}),
-              paymentDate: 'false'
-            }
-          }
-        })
-      )
-    ).toThrow(/`standardLifecycle.paymentDate` must be a boolean/)
-  })
 
   // RA-410. `getTasksForState` is no longer part of the type contract, so
   // there is nothing left to validate — the two suites that asserted the

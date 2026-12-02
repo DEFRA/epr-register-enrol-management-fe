@@ -67,12 +67,10 @@ export const updateOverseasSiteType = {
     relatedWorkItems: true,
     // No valid from date: the ORS keeps the date it was accredited from.
     effectiveDate: false,
-    // RA-782 AC4 / RA-682 AC05: nothing is paid, so Duly make asks for no
-    // payment date and shows the charge and payment reference as "-", with
-    // no payment details to read (no `readPaymentDetails`). management-be's
-    // own `takesPaymentDate` decides when the page can read it; this is the
-    // fallback.
-    paymentDate: false,
+    // RA-782 AC4 / RA-682 AC05: nothing is paid, so there are no payment
+    // details to read (no `readPaymentDetails`). Duly make asks for no
+    // payment date and shows the charge and payment reference as "-" because
+    // the charge is 0 (RA-659: management-be's `takesPaymentDate`).
     // Provisional copy: not in the design, pending content design review.
     contactConfirmedBanners: {
       approved: {

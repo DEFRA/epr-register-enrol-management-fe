@@ -12,10 +12,11 @@
  * built as on the Related change requests tab (RA-770). A failed read
  * never blocks duly making; the page says the list could not be loaded.
  *
- * RA-782. The same read says whether the work item takes a payment date
- * (`takesPaymentDate`), so management-be, which refuses a date it does not
- * take, decides it once. The type's own `standardLifecycle.paymentDate` is
- * only the fallback, for when management-be's answer is not to hand.
+ * RA-782 / RA-659. The same read says whether the work item takes a payment
+ * date (`takesPaymentDate`, from its charge), so management-be, which
+ * refuses a date it does not take, decides it once. It is read for every
+ * type, whether or not it lists related work items. `takesPaymentDate(typeId)`
+ * is only the fallback, for when management-be's answer is not to hand.
  */
 
 import { getDulyMakeDetails } from '#/server/common/helpers/backend-api/backend-api.js'
@@ -36,25 +37,25 @@ const logger = createLogger()
  */
 export async function loadDulyMakeDetails({ typeId, workItemId, user }) {
   const fallback = takesPaymentDate(typeId)
-  if (getStandardLifecycle(typeId)?.relatedWorkItems !== true) {
-    return { relatedWorkItems: null, takesPaymentDate: fallback }
-  }
+  const listsRelated = getStandardLifecycle(typeId)?.relatedWorkItems === true
 
   const result = await getDulyMakeDetails({ workItemId, user })
   if (!result?.ok) {
     logger.warn(
       { workItemId, typeId, status: result?.status, error: result?.error },
-      'Related change requests could not be loaded for duly making'
+      'Duly make details could not be loaded for duly making'
     )
     return {
-      relatedWorkItems: { unavailable: true },
+      relatedWorkItems: listsRelated ? { unavailable: true } : null,
       takesPaymentDate: fallback
     }
   }
 
   const details = result.details ?? {}
   return {
-    relatedWorkItems: relatedRows(details.relatedWorkItems ?? [], workItemId),
+    relatedWorkItems: listsRelated
+      ? relatedRows(details.relatedWorkItems ?? [], workItemId)
+      : null,
     takesPaymentDate:
       typeof details.takesPaymentDate === 'boolean'
         ? details.takesPaymentDate
