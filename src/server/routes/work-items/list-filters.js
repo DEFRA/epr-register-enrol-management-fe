@@ -87,9 +87,9 @@ const APPLICATION_TYPE_CATEGORIES = new Set(
 // lists the work item typeIds it stands for, so it is sent as `typeIds`, not
 // as the `in-year-change` category. Types case management doesn't have yet
 // are given placeholder typeIds, which match nothing until they exist:
-// `withdraw-overseas-site` (an ORS withdrawal, RA-813),
-// `upgrade-tonnage-band` (the operator's change type value) and
-// `add-new-overseas-site` (a brand-new ORS).
+// `withdraw-overseas-site` (an ORS withdrawal, RA-813) and
+// `upgrade-tonnage-band` (the operator's change type value).
+// `add-new-overseas-site` (a brand-new ORS) exists since RA-659.
 // SIP is phase 2. The ORS option's typeIds are every ORS management option's,
 // so the two sections can't drift apart.
 const IN_YEAR_CHANGE_ORS = 'ors'
@@ -98,7 +98,7 @@ const IN_YEAR_CHANGE_ORS = 'ors'
 // change results to kinds of ORS change (see resolveTypeFilter). Option text
 // is Figma's; `chip` is prefixed so it can't be confused with the page
 // heading "Applications" or the "Withdrawn" status chip. Applications covers
-// a brand-new ORS (`add-new-overseas-site`, not built yet) and adding an
+// a brand-new ORS (`add-new-overseas-site`, RA-659) and adding an
 // existing registered ORS (`add-overseas-site`).
 const ORS_MANAGEMENT_FILTER_OPTIONS = [
   {

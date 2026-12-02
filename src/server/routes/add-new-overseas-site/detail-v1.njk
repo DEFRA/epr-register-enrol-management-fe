@@ -1,0 +1,20 @@
+{# ------------------------------------------------------------------- #}
+{# New registered ORS detail template (v1) - RA-659 / RA-796.          #}
+{#                                                                      #}
+{# The ORS detail layout, as add-ORS's and the ORS update's. Its        #}
+{# Application summary (the requested ORS details) comes with the       #}
+{# caseworker's review (RA-797, RA-659 task 006); until then it shows   #}
+{# none, rather than the generic application details.                  #}
+{#                                                                      #}
+{# `data-state-id` carries the raw state id for the journey tests.      #}
+{# ------------------------------------------------------------------- #}
+{% extends 'work-items/ors-detail-layout.njk' %}
+
+{% block content %}
+  <div data-testid="add-new-overseas-site-detail"
+       data-state-id="{{ workItem.stateId }}">
+    {{ super() }}
+  </div>
+{% endblock %}
+
+{% block applicationSummary %}{% endblock %}

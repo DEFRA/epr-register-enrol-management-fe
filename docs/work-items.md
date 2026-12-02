@@ -245,6 +245,15 @@ ORS" when it is true, and otherwise, the flag's absence included, "Update
 registered ORS". Add-ORS is always "Add registered ORS to
 accreditation".
 
+RA-659. The New registered ORS type (`add-new-overseas-site/module.js`,
+management-be's `add-new-overseas-site`) labels each item "New registered
+ORS", or "New approved ORS" when its site's `selected` is true (RA-667).
+Its card is the ORS card; its header is the ORS case header with the
+reference and location and "-" for the charge and payment date; its tabs
+are Related change requests and Application history until its Application
+and Accreditation summaries come with RA-797. It is never charged and belongs
+to no accreditation.
+
 ### Standard lifecycle pages (RA-495)
 
 The Duly make, Make determination, Confirm applicant contact and Change valid

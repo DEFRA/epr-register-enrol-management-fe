@@ -10,6 +10,7 @@
  * No other core code needs to change.
  */
 
+import { addNewOverseasSiteModule } from './add-new-overseas-site/module.js'
 import { addOverseasSiteModule } from './add-overseas-site/module.js'
 import { reAccreditationModule } from './re-accreditation/module.js'
 import { updateOverseasSiteModule } from './update-overseas-site/module.js'
@@ -17,5 +18,6 @@ import { updateOverseasSiteModule } from './update-overseas-site/module.js'
 export const workItemModules = [
   reAccreditationModule,
   addOverseasSiteModule,
-  updateOverseasSiteModule
+  updateOverseasSiteModule,
+  addNewOverseasSiteModule
 ]
