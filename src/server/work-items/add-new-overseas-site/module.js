@@ -4,13 +4,14 @@ import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
 import { describeCardSite } from '../core/ors-card-site.js'
 import { buildOrsCaseHeader } from '#/server/routes/work-items/ors-case-header.js'
+import { buildAddNewOverseasSiteSummary } from '#/server/routes/add-new-overseas-site/application-summary.js'
 import {
+  ACCREDITATION_SUMMARY_TAB_KEY,
   APPLICATION_HISTORY_TAB_KEY,
+  APPLICATION_SUMMARY_TAB_KEY,
   RELATED_REQUESTS_TAB_KEY
 } from '#/server/routes/work-items/case-header.js'
 
-// The ORS detail layout with no Application summary yet: RA-659 task 006
-// fills it with the requested ORS details.
 const DETAIL_TEMPLATE_V1 = 'add-new-overseas-site/detail-v1'
 
 /**
@@ -23,9 +24,10 @@ const DETAIL_TEMPLATE_V1 = 'add-new-overseas-site/detail-v1'
  * The Applications list card is the ORS card (RA-796 AC4): the site name and
  * ORS id as its site line and "Submitted on" in every state. Its detail page
  * has the ORS case header (reference, site and location; "-" for the charge
- * and payment date), and the Related change requests and Application history
- * tabs. Its Application summary and Accreditation summary come with the
- * caseworker's review (RA-797, task 006).
+ * and payment date, the Registration number in place of the Accreditation
+ * number), and the four ORS tabs (RA-797): the Application summary lists the
+ * requested details only, and the Accreditation summary shows no
+ * accreditation (`hasAccreditation` false), only its registration-only text.
  */
 export const addNewOverseasSiteType = {
   id: 'add-new-overseas-site',
@@ -45,17 +47,35 @@ export const addNewOverseasSiteType = {
       withReferenceAndLocation: true,
       charged: false
     }),
-  caseTabs: [RELATED_REQUESTS_TAB_KEY, APPLICATION_HISTORY_TAB_KEY],
+  caseTabs: [
+    APPLICATION_SUMMARY_TAB_KEY,
+    ACCREDITATION_SUMMARY_TAB_KEY,
+    RELATED_REQUESTS_TAB_KEY,
+    APPLICATION_HISTORY_TAB_KEY
+  ],
   // A new registered ORS belongs to no accreditation.
   hasAccreditation: () => false,
+  buildApplicationSummary: buildAddNewOverseasSiteSummary,
   describeCardSite,
   cardAlwaysShowsSubmittedOn: true,
   standardLifecycle: {
     // The Duly make page lists every work item from the same submission.
     relatedWorkItems: true,
-    // A grant takes effect from the date it was determined; the caseworker
-    // enters no date. Nothing is paid, so there are no payment details.
-    effectiveDate: false
+    // A grant takes effect from the grant date (contact confirmed); the
+    // caseworker enters no date. Nothing is paid, so there are no payment
+    // details: Duly make asks for no payment date because the charge is 0.
+    effectiveDate: false,
+    // Provisional copy: not in the design, pending content design review.
+    contactConfirmedBanners: {
+      approved: {
+        title: 'Applicant contacted',
+        text: 'The applicant has been contacted and the overseas reprocessing site has been added to their registration.'
+      },
+      rejected: {
+        title: 'Applicant contacted',
+        text: 'The applicant has been contacted and the overseas reprocessing site has not been added to their registration.'
+      }
+    }
   }
 }
 

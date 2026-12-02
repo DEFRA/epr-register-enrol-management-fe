@@ -1,10 +1,11 @@
 {# ------------------------------------------------------------------- #}
-{# New registered ORS detail template (v1) - RA-659 / RA-796.          #}
+{# New registered ORS detail template (v1) - RA-659 / RA-797.          #}
 {#                                                                      #}
-{# The ORS detail layout, as add-ORS's and the ORS update's. Its        #}
-{# Application summary (the requested ORS details) comes with the       #}
-{# caseworker's review (RA-797, RA-659 task 006); until then it shows   #}
-{# none, rather than the generic application details.                  #}
+{# The ORS detail layout, as add-ORS's and the ORS update's, with the   #}
+{# Application summary as the "Requested details" of Figma's Case      #}
+{# Management service summary frame (`applicationSummary`, built by    #}
+{# the type's own summary builder). A new site has nothing to compare, #}
+{# so there are no previous details.                                    #}
 {#                                                                      #}
 {# `data-state-id` carries the raw state id for the journey tests.      #}
 {# ------------------------------------------------------------------- #}
@@ -17,4 +18,16 @@
   </div>
 {% endblock %}
 
-{% block applicationSummary %}{% endblock %}
+{% block applicationSummary %}
+  <h2 class="govuk-heading-m" data-testid="requested-details-heading">Requested details</h2>
+  <dl class="govuk-summary-list" data-testid="requested-details">
+    {% for row in applicationSummary.rows %}
+      <div class="govuk-summary-list__row">
+        <dt class="govuk-summary-list__key">{{ row.label }}</dt>
+        <dd class="govuk-summary-list__value" data-testid="requested-details-{{ row.key }}">
+          {% for line in row.values %}<p class="govuk-body govuk-!-margin-bottom-0">{{ line }}</p>{% endfor %}
+        </dd>
+      </div>
+    {% endfor %}
+  </dl>
+{% endblock %}

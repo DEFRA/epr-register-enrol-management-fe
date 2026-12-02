@@ -249,10 +249,15 @@ RA-659. The New registered ORS type (`add-new-overseas-site/module.js`,
 management-be's `add-new-overseas-site`) labels each item "New registered
 ORS", or "New approved ORS" when its site's `selected` is true (RA-667).
 Its card is the ORS card; its header is the ORS case header with the
-reference and location and "-" for the charge and payment date; its tabs
-are Related change requests and Application history until its Application
-and Accreditation summaries come with RA-797. It is never charged and belongs
-to no accreditation.
+reference and location, the Registration number and "-" for the charge and
+payment date. Its tabs are the four ORS tabs (RA-797): the Application summary
+lists the requested details only (`routes/add-new-overseas-site/application-summary.js`,
+"Requested details", no previous details), and the Accreditation summary shows
+only the registration-only text (`hasAccreditation` false, so management-be is
+not asked). It is never charged and belongs to no accreditation, so Duly make
+asks for no payment date; a grant takes effect from the grant date
+(management-be pushes the date contact is confirmed). Its contact-confirmed
+banners name what happened to the site (provisional copy).
 
 ### Standard lifecycle pages (RA-495)
 

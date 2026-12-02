@@ -12,6 +12,8 @@ import * as cheerio from 'cheerio'
 
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
+import { injectWithCrumb } from '#/test-helpers/csrf.js'
+import { ACCREDITATION_SUMMARY_REGISTRATION_ONLY } from '#/server/routes/work-items/accreditation-summary.js'
 
 vi.mock(
   '#/server/common/helpers/backend-api/backend-api.js',
@@ -19,14 +21,38 @@ vi.mock(
     ...(await importOriginal()),
     getWorkItem: vi.fn(),
     getWorkItems: vi.fn(),
-    getRelatedWorkItems: vi.fn()
+    getRelatedWorkItems: vi.fn(),
+    getAccreditationSummary: vi.fn(),
+    applyWorkItemAction: vi.fn(),
+    addWorkItemNote: vi.fn(),
+    dulyMakeWorkItem: vi.fn(),
+    getDulyMakeDetails: vi.fn(),
+    recordWorkItemDecision: vi.fn(),
+    confirmWorkItemApplicantContact: vi.fn()
   })
 )
 
-const { getWorkItem, getWorkItems } =
-  await import('#/server/common/helpers/backend-api/backend-api.js')
+const {
+  getWorkItem,
+  getWorkItems,
+  getRelatedWorkItems,
+  getAccreditationSummary,
+  applyWorkItemAction,
+  addWorkItemNote,
+  dulyMakeWorkItem,
+  getDulyMakeDetails,
+  recordWorkItemDecision,
+  confirmWorkItemApplicantContact
+} = await import('#/server/common/helpers/backend-api/backend-api.js')
 
 const ID = '65900001-0000-4000-8000-000000000001'
+const SIBLING_ID = '65900001-0000-4000-8000-000000000002'
+const DETAIL_URL = `/work-items/${ID}`
+const DULY_MAKE_URL = `/work-items/add-new-overseas-site/${ID}/duly-make`
+const DECISION_URL = `/work-items/add-new-overseas-site/${ID}/decision`
+const CONFIRM_URL = `/work-items/add-new-overseas-site/${ID}/confirm-contact`
+const FORM = { 'content-type': 'application/x-www-form-urlencoded' }
+const EM_DASH = '—'
 const squash = (text) => text.replace(/\s+/g, ' ').trim()
 
 /** A new ORS as the operator backend sends it (RA-659 task 005). */
@@ -61,11 +87,14 @@ function aNewOrsItem({ stateId = 'submitted', assignedToName = null } = {}) {
         siteName: 'Lisbon Plastics',
         addressLine1: '1 Rua Nova',
         townOrCity: 'Lisbon',
+        stateOrRegion: 'Lisboa',
+        postcode: '1100-148',
         country: 'Portugal',
         coordinates: '38.7223, -9.1393',
         contactName: 'Ana Silva',
         contactEmail: 'ana@example.com',
-        operationCodes: ['R3'],
+        contactPhone: '+351 21 000 0000',
+        operationCodes: ['R3', 'R13'],
         chargePence: 0
       }
     },
@@ -168,5 +197,381 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     )
     // Not the generic application details: its own summary is RA-797's.
     expect($('main').text()).not.toContain('Sampling and inspection plan')
+  })
+
+  async function detailPage(workItem = aNewOrsItem(), url = DETAIL_URL) {
+    getWorkItem.mockResolvedValue({ ok: true, workItem })
+    const { result, statusCode } = await server.inject({ method: 'GET', url })
+    expect(statusCode).toBe(statusCodes.ok)
+    return cheerio.load(result)
+  }
+
+  function postForm(url, payload) {
+    return injectWithCrumb(server, {
+      method: 'POST',
+      url,
+      payload,
+      headers: FORM
+    })
+  }
+
+  async function followRedirect(posted) {
+    expect(posted.statusCode).toBe(statusCodes.redirect)
+    expect(posted.headers.location).toBe(DETAIL_URL)
+    const cookie = []
+      .concat(posted.headers['set-cookie'] ?? [])
+      .map((header) => header.split(';')[0])
+      .join('; ')
+    const followed = await server.inject({
+      method: 'GET',
+      url: DETAIL_URL,
+      headers: { cookie }
+    })
+    return cheerio.load(followed.result)
+  }
+
+  // RA-797 AC1.
+  test('the header has the Registration number and "-" for the charge and payment date', async () => {
+    const $ = await detailPage()
+
+    const meta = $(
+      '[data-testid="case-header-meta"] .app-case-header__meta-item'
+    )
+      .map((_, el) => squash($(el).text()))
+      .get()
+    expect(meta).toEqual([
+      'Application type: New registered ORS',
+      'Status: Not started',
+      'Assigned to: Unassigned',
+      `Due date: ${EM_DASH}`,
+      'Registration number: R26EX0500030001PL',
+      'Location: 1 Rua Nova, Lisbon, Portugal',
+      'Material: Plastic',
+      'Charge: -',
+      'Payment date: -',
+      'Submitted by: Jane Smith',
+      'Submitted on: 02 Dec 2026'
+    ])
+  })
+
+  test('has the four ORS tabs, with Application summary active', async () => {
+    const $ = await detailPage()
+
+    const tabs = $('[data-testid="case-tabs"] [data-testid^="tab-"]')
+      .map((_, el) => ({
+        key: $(el).attr('data-testid').replace(/^tab-/, ''),
+        href: $(el).attr('href') ?? null
+      }))
+      .get()
+    expect(tabs).toEqual([
+      { key: 'application-summary', href: null },
+      {
+        key: 'accreditation-summary',
+        href: `${DETAIL_URL}/accreditation-summary`
+      },
+      { key: 'related-requests', href: `${DETAIL_URL}/related-requests` },
+      { key: 'application-history', href: `${DETAIL_URL}/audit-log` }
+    ])
+  })
+
+  // RA-797 AC2: the requested details only, with nothing to compare.
+  test('the Application summary lists the requested ORS details only', async () => {
+    const $ = await detailPage()
+
+    expect(squash($('[data-testid="requested-details-heading"]').text())).toBe(
+      'Requested details'
+    )
+    const rows = $('[data-testid="requested-details"] .govuk-summary-list__row')
+      .map((_, el) => [
+        [
+          squash($(el).find('dt').text()),
+          $(el)
+            .find('dd p')
+            .map((__, line) => squash($(line).text()))
+            .get()
+        ]
+      ])
+      .get()
+    expect(rows).toEqual([
+      ['ORS ID', ['016']],
+      ['Site name', ['Lisbon Plastics']],
+      ['Location', ['1 Rua Nova', 'Lisbon', 'Lisboa', '1100-148', 'Portugal']],
+      ['Coordinates', ['38.7223, -9.1393']],
+      ['Contact name', ['Ana Silva']],
+      ['Contact email', ['ana@example.com']],
+      ['Contact phone number', ['+351 21 000 0000']],
+      ['Operation code', ['R3, R13']]
+    ])
+    expect($('main').text()).not.toContain('Previous details')
+    expect($('main').text()).not.toContain('Current version')
+  })
+
+  test('an optional detail the operator left out shows the dash', async () => {
+    const item = aNewOrsItem()
+    delete item.payload.site.contactPhone
+    const $ = await detailPage(item)
+
+    expect(
+      squash($('[data-testid="requested-details-contact-phone"]').text())
+    ).toBe(EM_DASH)
+  })
+
+  // The tab stays for a registration-only case, with no accreditation
+  // details. The explanatory text is pending Billy (RA-659 spec).
+  test('the Accreditation summary shows no accreditation, without asking the backend', async () => {
+    const $ = await detailPage(
+      aNewOrsItem(),
+      `${DETAIL_URL}/accreditation-summary`
+    )
+
+    expect(
+      squash($('[data-testid="accreditation-summary-unavailable"]').text())
+    ).toBe(ACCREDITATION_SUMMARY_REGISTRATION_ONLY)
+    expect($('[data-testid="accreditation-summary-details"]')).toHaveLength(0)
+    expect(getAccreditationSummary).not.toHaveBeenCalled()
+  })
+
+  test('the Related applications tab lists the sibling new ORSs', async () => {
+    getRelatedWorkItems.mockResolvedValue({
+      ok: true,
+      related: {
+        totalCount: 2,
+        page: 1,
+        pageSize: 10,
+        items: [
+          {
+            id: SIBLING_ID,
+            typeId: 'add-new-overseas-site',
+            stateId: 'submitted',
+            applicationReference: 'IYC-ORS-2026-00017',
+            siteName: 'Porto Polymers',
+            orsId: '017',
+            selected: false,
+            chargePence: 0
+          }
+        ]
+      }
+    })
+
+    const $ = await detailPage(aNewOrsItem(), `${DETAIL_URL}/related-requests`)
+
+    expect(squash($('[data-testid="related-requests-type"]').text())).toBe(
+      'New registered ORS'
+    )
+    expect($('main').text()).toContain('IYC-ORS-2026-00017')
+    expect(getAccreditationSummary).not.toHaveBeenCalled()
+  })
+
+  // RA-797 AC3: assignment and due date changes are in the history.
+  test('the Application history shows assignment and due date changes', async () => {
+    const item = aNewOrsItem({ assignedToName: 'Casey Worker' })
+    item.auditLog = [
+      {
+        id: 'a1',
+        action: 'assigned',
+        actionDisplayName: 'Assigned',
+        createdAt: '2026-12-02T11:00:00Z',
+        createdByName: 'Casey Worker',
+        details: { assigneeName: 'Casey Worker' }
+      },
+      {
+        id: 'a2',
+        action: 'sla-extended',
+        actionDisplayName: 'Due date changed',
+        createdAt: '2026-12-02T12:00:00Z',
+        createdByName: 'Casey Worker',
+        details: { reason: 'Waiting for the site' }
+      }
+    ]
+    const $ = await detailPage(item, `${DETAIL_URL}/audit-log`)
+
+    expect(
+      $('[data-testid="work-item-audit-log"] li')
+        .map((_, el) => $(el).attr('data-action'))
+        .get()
+    ).toEqual(expect.arrayContaining(['assigned', 'sla-extended']))
+  })
+
+  // RA-797 AC4.
+  describe('duly making', () => {
+    test('asks for no payment date, shows "-" for the charge and payment reference and lists the sibling new ORSs', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: aNewOrsItem() })
+      const related = (id, ref, name, orsId) => ({
+        id,
+        typeId: 'add-new-overseas-site',
+        stateId: 'submitted',
+        applicationReference: ref,
+        siteName: name,
+        orsId,
+        selected: false,
+        chargePence: 0
+      })
+      getDulyMakeDetails.mockResolvedValue({
+        ok: true,
+        details: {
+          workItemId: ID,
+          chargePence: 0,
+          takesPaymentDate: false,
+          relatedWorkItems: [
+            related(ID, 'IYC-ORS-2026-00016', 'Lisbon Plastics', '016'),
+            related(SIBLING_ID, 'IYC-ORS-2026-00017', 'Porto Polymers', '017')
+          ]
+        }
+      })
+
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: DULY_MAKE_URL
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect(
+        squash($('[data-testid="duly-making-charge-amount"]').text())
+      ).toBe('-')
+      expect(
+        squash($('[data-testid="duly-making-payment-reference"]').text())
+      ).toBe('-')
+      expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(0)
+      expect(
+        $('[data-testid="duly-making-related-type"]')
+          .map((_, el) => squash($(el).text()))
+          .get()
+      ).toEqual(['New registered ORS', 'New registered ORS'])
+      expect($('main').text()).toContain('IYC-ORS-2026-00017')
+    })
+
+    test('duly makes without a payment date', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: aNewOrsItem() })
+      getDulyMakeDetails.mockResolvedValue({
+        ok: true,
+        details: {
+          workItemId: ID,
+          chargePence: 0,
+          takesPaymentDate: false,
+          relatedWorkItems: []
+        }
+      })
+      dulyMakeWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: aNewOrsItem({ stateId: 'duly-made' })
+      })
+
+      const posted = await postForm(DULY_MAKE_URL, '')
+
+      expect(dulyMakeWorkItem).toHaveBeenCalledTimes(1)
+      expect(dulyMakeWorkItem.mock.calls[0][0].paymentDate).toBeNull()
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: aNewOrsItem({ stateId: 'duly-made' })
+      })
+      const $ = await followRedirect(posted)
+      expect(
+        squash($('[data-testid="work-item-flash-banner"]').text())
+      ).toContain('The application is now duly made.')
+    })
+  })
+
+  // RA-797 AC5 - AC8.
+  describe('determination and applicant contact', () => {
+    const anItemIn = (stateId) =>
+      aNewOrsItem({ stateId, assignedToName: 'Test Standard User' })
+
+    test('the Make determination page asks for no valid from date', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('duly-made')
+      })
+
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: DECISION_URL
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="log-decision-form"]').attr('action')).toBe(
+        DECISION_URL
+      )
+      expect(
+        $('[data-testid="log-decision-effective-date-group"]')
+      ).toHaveLength(0)
+    })
+
+    test.each([
+      ['approved', 'Looks fine'],
+      ['approved', ''],
+      ['rejected', 'Coordinates are wrong'],
+      ['rejected', '']
+    ])(
+      'records a %s decision with optional notes "%s" and no valid from date',
+      async (outcome, note) => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anItemIn('assessment-started')
+        })
+        addWorkItemNote.mockResolvedValue({ ok: true })
+        recordWorkItemDecision.mockResolvedValue({
+          ok: true,
+          workItem: anItemIn(`${outcome}-pending-contact`)
+        })
+
+        const { statusCode } = await postForm(
+          DECISION_URL,
+          `decision=${outcome}&decisionNote=${encodeURIComponent(note)}`
+        )
+
+        expect(statusCode).toBe(statusCodes.redirect)
+        const [args] = recordWorkItemDecision.mock.calls[0]
+        expect(args).toMatchObject({ workItemId: ID, outcome })
+        expect(args.effectiveDate ?? null).toBeNull()
+        expect(addWorkItemNote).toHaveBeenCalledTimes(note ? 1 : 0)
+        expect(applyWorkItemAction).not.toHaveBeenCalled()
+      }
+    )
+
+    test('a decision awaiting contact is locked: only Confirm applicant contact is offered', async () => {
+      const $ = await detailPage(anItemIn('approved-pending-contact'))
+
+      expect(
+        $('[data-testid="confirm-applicant-contact-cta"]').attr('href')
+      ).toBe(CONFIRM_URL)
+      expect($('[data-testid="change-valid-from-link"]')).toHaveLength(0)
+      expect($(`a[href="${DECISION_URL}"]`)).toHaveLength(0)
+    })
+
+    test.each([
+      [
+        'approved-pending-contact',
+        'approved',
+        'The applicant has been contacted and the overseas reprocessing site has been added to their registration.'
+      ],
+      [
+        'rejected-pending-contact',
+        'rejected',
+        'The applicant has been contacted and the overseas reprocessing site has not been added to their registration.'
+      ]
+    ])(
+      'confirming contact on a %s new ORS says what happened to the site',
+      async (stateId, closedStateId, text) => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anItemIn(stateId) })
+        confirmWorkItemApplicantContact.mockResolvedValue({
+          ok: true,
+          workItem: anItemIn(closedStateId)
+        })
+
+        const posted = await postForm(CONFIRM_URL, 'applicantContacted=yes')
+
+        expect(confirmWorkItemApplicantContact).toHaveBeenCalledTimes(1)
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anItemIn(closedStateId)
+        })
+        const $ = await followRedirect(posted)
+        expect(
+          squash($('[data-testid="work-item-flash-banner"]').text())
+        ).toContain(text)
+      }
+    )
   })
 })
