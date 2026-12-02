@@ -36,8 +36,12 @@ const DETAIL_TEMPLATE_V1 = 'update-overseas-site/detail-v1'
  */
 export const updateOverseasSiteType = {
   id: 'update-overseas-site',
-  // RA-767's case-type table (user, 2026-11-27).
-  displayName: 'Update ORS Accreditation',
+  // The type's own name, kept in step with management-be. Each item is
+  // labelled by `describeRequestType`.
+  displayName: 'Update ORS',
+  // RA-681. Names the ORS "approved" or "registered", the operator site's
+  // own status tags, from the site's `selected` flag.
+  describeRequestType,
   category: IN_YEAR_CHANGE_CATEGORY,
   // management-be's `UpdateOverseasSiteType` keeps the default template
   // version. Keep the two in lock-step.
@@ -81,6 +85,21 @@ export const updateOverseasSiteType = {
       }
     }
   }
+}
+
+/**
+ * The request type label for an update's site. Only an explicit `selected`
+ * true says the ORS is approved: without the flag (an item submitted before
+ * the operator backend sent it) it reads as registered, the safer of the two
+ * when it isn't known (user decision 2026-11-30).
+ *
+ * @param {object} payload work item payload
+ * @returns {string}
+ */
+function describeRequestType(payload) {
+  return payload?.site?.selected === true
+    ? 'Update approved ORS'
+    : 'Update registered ORS'
 }
 
 export const updateOverseasSiteModule = {

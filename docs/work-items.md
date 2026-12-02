@@ -30,6 +30,17 @@ export const myTypeModule = {
   type: {
     id: 'my-type', // unique stable id
     displayName: 'My type',
+    // Optional (RA-681): the request type label for one work item, worked
+    // out from its payload (e.g. "Update approved ORS" / "Update registered
+    // ORS" from an ORS's `selected` flag). Return null to use
+    // `displayName`. The card, case header, Related change applications,
+    // Duly make page and audit log show it (see
+    // `core/request-type-label.js`). A related row carries no payload, only
+    // its site's `selected` flag, so there the hook gets
+    // `{ site: { selected } }` and can read nothing else.
+    describeRequestType(payload) {
+      return null
+    },
     initialState: { id: 'submitted', displayName: 'Submitted' },
     states: [
       { id: 'submitted', displayName: 'Submitted' },
@@ -188,10 +199,10 @@ from its own hooks, never from a check on its category:
   has no `NEW:` marker and no "Registered, now seeking accreditation" detail; when there is no accreditation to
   show, or it cannot be read, the tab says so under the heading and keeps the
   case header and tabs. Related change requests (RA-770,
-  `related-requests.controller.js`, labelled "Related change requests (n)" on
+  `related-requests.controller.js`, labelled "Related change applications (n)" on
   every add-ORS tab from the work item's `payload.submissionSize`)
   shows an "Accreditation" block (Accreditation number, Status, start date and
-  year, from the same read as Accreditation summary), then "Related requests
+  year, from the same read as Accreditation summary), then "Related change applications
   (n)": every request in the same submission from management-be's
   `GET /work-items/{id}/related-work-items?page=`, ten to a page
   (`govukPagination` only past ten), this request first, each row's reference
@@ -227,6 +238,12 @@ templates import their summary macros from
 `work-items/summary-macros.njk`. The file download route also finds BES
 files under `payload.site.besEvidence.files`.
 `add-overseas-site/module.js` is the example.
+
+RA-681. The ORS update type (`update-overseas-site/module.js`) labels each
+item from its site's `selected` with `describeRequestType`: "Update approved
+ORS" when it is true, and otherwise, the flag's absence included, "Update
+registered ORS". Add-ORS is always "Add registered ORS to
+accreditation".
 
 ### Standard lifecycle pages (RA-495)
 
@@ -340,7 +357,7 @@ Query action.
 
 ### ORS update (RA-767 / RA-782)
 
-`update-overseas-site/module.js` ("Update ORS Accreditation") is add-ORS's
+`update-overseas-site/module.js` ("Update ORS") is add-ORS's
 card, tabs and header (`routes/update-overseas-site/case-header.js`: the
 shared ORS case header plus the application reference and the site's location,
 with "-" for the charge and payment date, the `NO_PAYMENT` marker its Duly
@@ -374,12 +391,16 @@ The cross-type work item list lives outside any module — it shows every
 submitted item regardless of type and is mounted at `/work-items` by
 `src/server/routes/work-items/`. It calls `getWorkItems()` in
 `src/server/common/helpers/backend-api/backend-api.js` and decorates each row
-with the registered type's display name (falling back to the raw id if no
-module is registered for that type).
+with its request type label (`core/request-type-label.js`): the registered
+type's `describeRequestType` for the item's payload, or its display name
+(falling back to the raw id if no module is registered for that type).
 
 The page supports filter, search and pagination (RA-93):
 
 - Type filter — checkbox per registered module.
+- In-year change and ORS management filters (RA-681) — checkboxes that narrow
+  the in-year change part of the list. They are sent as `typeIds` (see
+  `list-filters.js`).
 - State filter — checkbox per state surfaced by any registered module.
 - Free-text search — matched on work item id and submitter.
 - Pagination — `govuk-pagination`, default page size of 20.

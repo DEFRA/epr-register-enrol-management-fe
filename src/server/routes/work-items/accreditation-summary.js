@@ -44,7 +44,7 @@ import {
  */
 
 /** Wording of the tab. */
-export const ACCREDITATION_SUMMARY_HEADING = 'Accreditation Summary'
+export const ACCREDITATION_SUMMARY_HEADING = 'Accreditation summary'
 export const ACCREDITATION_SUMMARY_INTRO =
   'A summary of the accreditation as it stands today. The changes in this request are not included until the request is granted.'
 export const ACCREDITATION_SUMMARY_UNAVAILABLE =

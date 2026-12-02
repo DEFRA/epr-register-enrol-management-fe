@@ -2,15 +2,13 @@ import { describe, test, expect } from 'vitest'
 
 import {
   MATERIAL_FILTER_OPTIONS,
-  MATERIAL_TOKENS,
   materialLabel,
-  materialFilterLabel,
   toBackendMaterialTokens
 } from './materials.js'
 
 describe('materials', () => {
   test('exposes the canonical filter token list in prototype order', () => {
-    expect(MATERIAL_TOKENS).toEqual([
+    expect(MATERIAL_FILTER_OPTIONS.map((o) => o.value)).toEqual([
       'aluminium',
       'fibre',
       'glass-other',
@@ -86,21 +84,6 @@ describe('materials', () => {
       expect(materialLabel(null)).toBeNull()
       expect(materialLabel(undefined)).toBeNull()
       expect(materialLabel('')).toBeNull()
-    })
-  })
-
-  describe('#materialFilterLabel (UI filter value)', () => {
-    test('labels the split glass filter values distinctly', () => {
-      expect(materialFilterLabel('glass-remelt')).toBe('Glass- remelt')
-      expect(materialFilterLabel('glass-other')).toBe('Glass- other')
-    })
-
-    test('labels a non-split value the same as its filter option text', () => {
-      expect(materialFilterLabel('plastic')).toBe('Plastic')
-    })
-
-    test('returns the original value for an unrecognised filter value', () => {
-      expect(materialFilterLabel('unobtanium')).toBe('unobtanium')
     })
   })
 
