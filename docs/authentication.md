@@ -35,6 +35,23 @@ session and lands on `/auth/logged-out`.
 
 All routes are protected by `server.auth.default('session')`. Public routes (health, static assets, login pages) opt out with `auth: false`.
 
+## Session lifetime (RA-857)
+
+A session ends at whichever comes first: the absolute `SESSION_CACHE_TTL` /
+`SESSION_COOKIE_TTL` (4 hours), or `SESSION_IDLE_TIMEOUT` (default 20
+minutes) without an authenticated request. The idle check lives in
+`src/server/common/helpers/auth/session-idle-timeout.js` and is shared by the
+production and local stub `yar-session` schemes; the test bypass scheme
+skips it.
+
+When a session goes idle it is reset, `reauthRequiredAt` is stored in the
+fresh server-side session, and the caller is sent to login. The next Entra ID
+sign-in then sends `prompt=login`, and the callback refuses an id_token whose
+`auth_time` is before `reauthRequiredAt`, so the caller must enter their
+credentials again rather than being signed back in by the Entra ID SSO
+session. If the id_token has no `auth_time`, the sign-in is allowed and a
+warning logged. The Entra ID session itself is not ended on timeout.
+
 ## Roles
 
 RA-323: every caseworker holds the same role — `standard` — with no
