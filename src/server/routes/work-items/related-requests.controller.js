@@ -74,7 +74,7 @@ export const workItemRelatedRequestsController = {
           unusable: read.unusable === true,
           error: read.error
         },
-        'Related requests not available'
+        'Related change applications not available'
       )
     }
 

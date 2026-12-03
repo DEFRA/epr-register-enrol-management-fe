@@ -54,7 +54,7 @@ describe('loadDulyMakeDetails', () => {
   test("uses management-be's takesPaymentDate over the fallback", async () => {
     getDulyMakeDetails.mockResolvedValue({
       ok: true,
-      details: { takesPaymentDate: true, relatedWorkItems: [{ id: ID }] }
+      details: { takesPaymentDate: true, relatedWorkItems: [] }
     })
     await expect(load('listed')).resolves.toEqual({
       relatedWorkItems: { rows: [] },

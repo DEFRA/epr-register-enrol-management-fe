@@ -1,15 +1,15 @@
 /**
- * RA-495. The "Related change requests" on the Duly make page: every work
- * item from the same submission, the one being duly made included, in
+ * RA-495. The "Related change applications" on the Duly make page: every
+ * work item from the same submission, the one being duly made included, in
  * management-be's order (application reference), so the caseworker can see
  * the whole payment (user decision 2026-11-18). management-be matches them
- * on the submission reference. Shown only for a type that declares
- * `standardLifecycle.relatedWorkItems`, and only when the submission has
- * more than one site: a lone row for the current work item tells the
- * caseworker nothing the page does not already.
+ * on the submission reference. Shown for a type that declares
+ * `standardLifecycle.relatedWorkItems`, a submission of one included, as
+ * the Related change applications tab lists it (user, 2026-12-03, RA-797
+ * AC4).
  *
  * Read-only: reference, site, type, charge and current status, each row
- * built as on the Related change requests tab (RA-770). A failed read
+ * built as on the Related change applications tab (RA-770). A failed read
  * never blocks duly making; the page says the list could not be loaded.
  *
  * RA-782 / RA-659. The same read says whether the work item takes a payment
@@ -54,7 +54,7 @@ export async function loadDulyMakeDetails({ typeId, workItemId, user }) {
   const details = result.details ?? {}
   return {
     relatedWorkItems: listsRelated
-      ? relatedRows(details.relatedWorkItems ?? [], workItemId)
+      ? relatedRows(details.relatedWorkItems ?? [])
       : null,
     takesPaymentDate:
       typeof details.takesPaymentDate === 'boolean'
@@ -63,11 +63,6 @@ export async function loadDulyMakeDetails({ typeId, workItemId, user }) {
   }
 }
 
-function relatedRows(related, workItemId) {
-  // "Anything besides this one" rather than a row count, so a backend that
-  // still leaves the current work item out lists the same submissions.
-  if (!related.some(({ id }) => id !== workItemId)) {
-    return { rows: [] }
-  }
+function relatedRows(related) {
   return { rows: related.map(relatedWorkItemRow) }
 }

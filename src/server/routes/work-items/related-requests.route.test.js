@@ -378,7 +378,7 @@ describe('RA-770: the Related change requests tab', () => {
       expect($('[data-testid="related-requests-row"]')).toHaveLength(0)
       expect(warn).toHaveBeenCalledWith(
         expect.objectContaining({ workItemId: ID }),
-        'Related requests not available'
+        'Related change applications not available'
       )
       warn.mockRestore()
     }

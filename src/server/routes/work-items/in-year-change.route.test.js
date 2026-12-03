@@ -1430,7 +1430,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       ).toHaveLength(0)
     })
 
-    test('the page has no related change requests section for a single-site submission', async () => {
+    test('the page lists a single-site submission as one related change application', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anAddOrsItem({ submissionSize: 1 })
@@ -1440,11 +1440,12 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
       const $ = await dulyMakePage()
 
-      expect($('[data-testid="duly-making-related"]')).toHaveLength(0)
+      expect($('[data-testid="duly-making-related"]')).toHaveLength(1)
+      expect($('[data-testid="duly-making-related-row"]')).toHaveLength(1)
       expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(1)
     })
 
-    test('the page has no related change requests section when management-be lists none', async () => {
+    test('the page has no related change applications section when management-be lists none', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anAddOrsItem({ submissionSize: 1 })
