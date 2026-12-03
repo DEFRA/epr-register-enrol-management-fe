@@ -13,8 +13,7 @@ import {
   SITE_FIELDS,
   besFileViewModel,
   buildOrsInterimSite,
-  orDash,
-  withShortAddressOnlyForRepeatedNames
+  orDash
 } from '#/server/routes/work-items/ors-summary-rows.js'
 
 /**
@@ -78,6 +77,22 @@ function validFromEntry(workItem) {
   return value === EM_DASH
     ? null
     : { key: 'valid-from', label: 'Valid from date', value }
+}
+
+/**
+ * As re-accreditation's overseas sites: the collapsed heading shows the short
+ * address only to tell apart interim sites that share a name.
+ */
+function withShortAddressOnlyForRepeatedNames(interimSites) {
+  const nameCounts = new Map()
+  for (const { siteName } of interimSites) {
+    nameCounts.set(siteName, (nameCounts.get(siteName) ?? 0) + 1)
+  }
+  return interimSites.map((interimSite) =>
+    nameCounts.get(interimSite.siteName) > 1
+      ? interimSite
+      : { ...interimSite, shortAddress: '' }
+  )
 }
 
 function siteRows(site, workItemId, supplied) {

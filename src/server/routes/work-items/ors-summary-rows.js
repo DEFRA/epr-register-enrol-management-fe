@@ -142,19 +142,3 @@ export function buildOrsInterimSite(site) {
     }))
   }
 }
-
-/**
- * As re-accreditation's overseas sites: the collapsed heading shows the short
- * address only to tell apart interim sites that share a name.
- */
-export function withShortAddressOnlyForRepeatedNames(interimSites) {
-  const nameCounts = new Map()
-  for (const { siteName } of interimSites) {
-    nameCounts.set(siteName, (nameCounts.get(siteName) ?? 0) + 1)
-  }
-  return interimSites.map((interimSite) =>
-    nameCounts.get(interimSite.siteName) > 1
-      ? interimSite
-      : { ...interimSite, shortAddress: '' }
-  )
-}
