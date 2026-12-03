@@ -56,6 +56,45 @@ function logWarn(request, msg, data) {
   request.logger?.warn?.(data ?? {}, msg)
 }
 
+// RA-857: after an idle timeout the sign-in must be a fresh one. An ID token
+// authenticated before the timeout means Entra ID ignored prompt=login, so
+// refuse it with a page rather than a redirect to login, which would loop; the
+// flag stays set. auth_time is an optional claim that each environment's app
+// registration must add (Token configuration); until it does, the check logs
+// a warning and lets the sign-in through. Returns the refusal, or null.
+// https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference
+function refuseStaleSignIn(request, h, claims, reauthRequiredAt) {
+  if (!reauthRequiredAt) {
+    return null
+  }
+
+  if (typeof claims.auth_time !== 'number') {
+    logWarn(
+      request,
+      'oauth callback: re-authentication required but id_token has no auth_time; allowing sign-in'
+    )
+    return null
+  }
+
+  if (claims.auth_time * 1000 >= reauthRequiredAt - AUTH_TIME_CLOCK_SKEW_MS) {
+    return null
+  }
+
+  logWarn(
+    request,
+    'oauth callback: id_token auth_time predates the idle timeout; refusing sign-in',
+    { authTime: claims.auth_time, reauthRequiredAt }
+  )
+  return h
+    .view('error/index', {
+      pageTitle: 'You need to sign in again',
+      heading: 'You need to sign in again',
+      message:
+        'You were signed out because you were inactive. Sign in again, entering your password when asked.'
+    })
+    .code(statusCodes.unauthorized)
+}
+
 /**
  * RA-446: best-effort assignable-users directory write. A failure here must
  * never affect the auth outcome (login success/failure, access-denied
@@ -241,40 +280,9 @@ export function createAuthControllers({
       return h.redirect(LOGIN_PATH)
     }
 
-    // RA-857: after an idle timeout the sign-in must be a fresh one. An ID
-    // token authenticated before the timeout means Entra ID ignored
-    // prompt=login, so refuse it with a page rather than a redirect to login,
-    // which would loop; the flag stays set. auth_time is an optional claim
-    // that each environment's app registration must add (Token configuration);
-    // until it does, the check logs a warning and lets the sign-in through.
-    // https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference
-    const hasAuthTime = typeof claims.auth_time === 'number'
-
-    if (reauthRequiredAt && !hasAuthTime) {
-      logWarn(
-        request,
-        'oauth callback: re-authentication required but id_token has no auth_time; allowing sign-in'
-      )
-    }
-
-    if (
-      reauthRequiredAt &&
-      hasAuthTime &&
-      claims.auth_time * 1000 < reauthRequiredAt - AUTH_TIME_CLOCK_SKEW_MS
-    ) {
-      logWarn(
-        request,
-        'oauth callback: id_token auth_time predates the idle timeout; refusing sign-in',
-        { authTime: claims.auth_time, reauthRequiredAt }
-      )
-      return h
-        .view('error/index', {
-          pageTitle: 'You need to sign in again',
-          heading: 'You need to sign in again',
-          message:
-            'You were signed out because you were inactive. Sign in again, entering your password when asked.'
-        })
-        .code(statusCodes.unauthorized)
+    const staleSignIn = refuseStaleSignIn(request, h, claims, reauthRequiredAt)
+    if (staleSignIn) {
+      return staleSignIn
     }
 
     // RA-323 / RA-335: a caseworker holds the regulator Entra ID app role;
