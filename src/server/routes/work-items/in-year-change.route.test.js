@@ -1009,7 +1009,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect($('[data-testid="work-item-actions"]')).toHaveLength(0)
       expect($('[data-testid="work-item-no-actions"]')).toHaveLength(0)
       expect($('[data-testid="action-duly-make"]')).toHaveLength(0)
-      // RA-698: the Raise a query link is the one extra action, in a state
+      // RA-698: the Query link is the one extra action, in a state
       // that can be queried.
       expect($('[data-testid="action-query"]')).toHaveLength(1)
     })
@@ -1755,7 +1755,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         // under the CTA.
         expect($('[data-testid="work-item-actions"]')).toHaveLength(0)
         expect($('[data-testid="work-item-no-actions"]')).toHaveLength(0)
-        // RA-698: only the Raise a query link rides beside it.
+        // RA-698: only the Query link rides beside it.
         expect($('[data-testid="action-query"]')).toHaveLength(1)
       }
     )
@@ -2093,6 +2093,67 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect($('[data-testid="assignment-closed"]')).toHaveLength(1)
       }
     )
+  })
+
+  // RA-848. The add-ORS query link reads "Query", as on re-accreditation.
+  describe('the add-ORS Query link', () => {
+    const DETAIL_URL = `/work-items/${ADD_ORS_ID}`
+    const QUERY_URL = `/work-items/${ADD_ORS_ID}/query`
+
+    async function detailPage(stateId, headers = {}) {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: {
+          ...anAddOrsItem({ assignedToName: 'Test Standard User' }),
+          assignedToId: 'test-standard-id',
+          stateId
+        }
+      })
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: DETAIL_URL,
+        headers
+      })
+      expect(statusCode).toBe(statusCodes.ok)
+      return cheerio.load(result)
+    }
+
+    test.each(['submitted', 'duly-made', 'assessment-started'])(
+      'reads Query in a %s application',
+      async (stateId) => {
+        const $ = await detailPage(stateId)
+
+        const link = $('[data-testid="action-query"]')
+        expect(link).toHaveLength(1)
+        expect(squash(link.text())).toBe('Query')
+        expect(link.attr('href')).toBe(QUERY_URL)
+        expect($('[data-testid="add-overseas-site-query-cta"]')).toHaveLength(1)
+        expect($('body').text()).not.toContain('Raise a query')
+      }
+    )
+
+    test.each(['queried', 'updated', 'approved', 'rejected'])(
+      'is not offered in a %s application',
+      async (stateId) => {
+        const $ = await detailPage(stateId)
+
+        expect($('[data-testid="action-query"]')).toHaveLength(0)
+        expect($('[data-testid="add-overseas-site-query-cta"]')).toHaveLength(0)
+      }
+    )
+
+    test('is inert for a read-only user', async () => {
+      const $ = await detailPage('submitted', {
+        'x-test-user-role': 'support-readonly'
+      })
+
+      const link = $('[data-testid="action-query"]')
+      expect(link).toHaveLength(1)
+      expect(squash(link.text())).toBe('Query')
+      expect(link.is('a')).toBe(false)
+      expect(link.attr('href')).toBeUndefined()
+      expect(link.hasClass('app-action-link--disabled')).toBe(true)
+    })
   })
 
   // RA-800. Correcting the valid from date of an approved add-ORS while it

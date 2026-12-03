@@ -26,8 +26,8 @@
 {% endblock %}
 
 {# RA-698. "Continue review", the way out of `updated` once the operator    #}
-{# has answered a query, and "Raise a query" (submitted, duly made and      #}
-{# assessment). The `data-testid` hooks are an external contract.          #}
+{# has answered a query, and "Query" (submitted, duly made and assessment). #}
+{# The `data-testid` hooks are an external contract.                      #}
 {% block lifecycleActionsExtra %}
   {% if workItem.canContinueReview %}
     <div data-testid="add-overseas-site-continue-review-cta">
@@ -45,7 +45,7 @@
   {% if workItem.canQuery %}
     <div class="app-case-panel__action-links" data-testid="add-overseas-site-query-cta">
       {{ appActionLink({
-        text: "Raise a query",
+        text: "Query",
         href: workItem.queryHref,
         classes: "govuk-link",
         disabled: user.isReadOnly,
