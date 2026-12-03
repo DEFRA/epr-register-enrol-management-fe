@@ -10,6 +10,7 @@
 
 import { formatChargeAmount } from '#/server/common/helpers/format/charge-amount.js'
 import { getWorkItemType } from '#/server/work-items/core/registry.js'
+import { getStandardLifecycle } from '#/server/work-items/core/standard-lifecycle/lifecycle.js'
 import { requestTypeLabel } from '#/server/work-items/core/request-type-label.js'
 import { stateTagClass } from '#/server/work-items/core/state-badge.js'
 import { EM_DASH } from './application-summary.js'
@@ -36,10 +37,25 @@ export function relatedWorkItemRow(related) {
       requestTypeLabel(type, { site: { selected: related.selected } }) ??
       related.typeId ??
       EM_DASH,
-    charge: formatChargeAmount(related.chargePence) ?? EM_DASH,
+    charge: isNeverCharged(related.typeId)
+      ? EM_DASH
+      : (formatChargeAmount(related.chargePence) ?? EM_DASH),
     status: stateDisplayName(type, related.stateId),
     statusTagClass: stateTagClass(related.stateId)
   }
+}
+
+/**
+ * RA-813: a standard-lifecycle type that is never charged (an ORS update or
+ * withdrawal) shows no charge, as its Payment details do, not "£0.00".
+ */
+function isNeverCharged(typeId) {
+  const lifecycle = getStandardLifecycle(typeId)
+  return (
+    lifecycle !== null &&
+    (lifecycle.readPaymentDetails === undefined ||
+      lifecycle.readPaymentDetails({}) === null)
+  )
 }
 
 /** "Site name (ORS id)", as in the add-ORS case header title. */

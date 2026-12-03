@@ -11,6 +11,7 @@ import {
 } from '#/server/work-items/core/registry.js'
 import { addOverseasSiteType } from '#/server/work-items/add-overseas-site/module.js'
 import { updateOverseasSiteType } from '#/server/work-items/update-overseas-site/module.js'
+import { withdrawOverseasSiteType } from '#/server/work-items/withdraw-overseas-site/module.js'
 
 import {
   buildRelatedRequests,
@@ -114,6 +115,28 @@ describe('RA-770: relatedWorkItemRow', () => {
         .charge
     ).toBe('£0.00')
   })
+})
+
+describe('RA-813: never-charged types', () => {
+  beforeAll(() => {
+    registerWorkItemType(updateOverseasSiteType)
+    registerWorkItemType(withdrawOverseasSiteType)
+  })
+  afterAll(() => clearWorkItemRegistry())
+
+  test.each(['update-overseas-site', 'withdraw-overseas-site'])(
+    'shows "—" for a %s charge of £0',
+    (typeId) => {
+      expect(
+        relatedWorkItemRow({
+          id: 'wi-5',
+          typeId,
+          stateId: 'submitted',
+          chargePence: 0
+        }).charge
+      ).toBe(EM_DASH)
+    }
+  )
 })
 
 describe('RA-770: buildRelatedRequests', () => {
