@@ -1636,22 +1636,44 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         )
       })
 
-      test('the case header says it was paid by card', async () => {
-        const item = anAddOrsItem()
-        item.payload.cardPayment = CARD
-        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
-
-        const { result } = await server.inject({
-          method: 'GET',
-          url: DETAIL_URL
+      test('duly making it shows the duly made banner on the summary', async () => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+        getDulyMakeDetails.mockResolvedValue(cardDetails())
+        dulyMakeWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: { ...anAddOrsItem(), stateId: 'duly-made' }
         })
 
-        expect(squash(cheerio.load(result).text())).toContain('Paid by card')
+        const posted = await postDulyMake('documentsSubmitted=yes')
+        expect(posted.statusCode).toBe(statusCodes.redirect)
+        const cookie = []
+          .concat(posted.headers['set-cookie'] ?? [])
+          .map((header) => header.split(';')[0])
+          .join('; ')
+        const followed = await server.inject({
+          method: 'GET',
+          url: DETAIL_URL,
+          headers: { cookie }
+        })
+
+        const banner = cheerio.load(followed.result)(
+          '[data-testid="work-item-flash-banner"]'
+        )
+        expect(squash(banner.text())).toContain('Application duly made')
+        expect(squash(banner.text())).toContain(
+          'The application is now duly made.'
+        )
+        expect(squash(banner.text())).not.toContain(
+          'The payment date has been recorded'
+        )
       })
 
-      test('the case header shows what GOV.UK Pay took, not the charge from submission', async () => {
+      // Team decision: the header keeps the site's charge, labelled Charge,
+      // with the card payment's date, rather than Figma's "Paid by card".
+      test('the case header shows the charge and the card payment date', async () => {
         const item = anAddOrsItem()
-        item.payload.cardPayment = { ...CARD, amountPence: 30000 }
+        item.payload.cardPayment = CARD
+        item.payload.paymentDate = '2026-11-30'
         getWorkItem.mockResolvedValue({ ok: true, workItem: item })
 
         const { result } = await server.inject({
@@ -1661,8 +1683,28 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
         const $ = cheerio.load(result)
         const charge = $('[data-testid="case-header-charge"]')
-        expect(squash(charge.text())).toBe('£300.00')
-        expect(squash(charge.parent().text())).toContain('Paid by card')
+        expect(squash(charge.text())).toBe('£328.00')
+        expect(squash(charge.parent().text())).toContain('Charge')
+        expect(
+          squash($('[data-testid="case-header-payment-date"]').text())
+        ).toBe('30 Nov 2026')
+        expect(squash($.text())).not.toContain('Paid by card')
+      })
+
+      test('the case header shows the site charge, not what GOV.UK Pay took', async () => {
+        const item = anAddOrsItem()
+        item.payload.cardPayment = { ...CARD, amountPence: 30000 }
+        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+
+        const { result } = await server.inject({
+          method: 'GET',
+          url: DETAIL_URL
+        })
+
+        const charge = cheerio.load(result)(
+          '[data-testid="case-header-charge"]'
+        )
+        expect(squash(charge.text())).toBe('£328.00')
       })
     })
   })

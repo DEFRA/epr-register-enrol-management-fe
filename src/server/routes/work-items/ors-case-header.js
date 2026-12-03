@@ -110,7 +110,8 @@ function siteTitle(site) {
  * when shown, follows the reference.
  *
  * The charge is the site's own (`site.chargePence`), always with pence
- * ("£328.00"). Submitted by and Submitted on end the header, as in
+ * ("£328.00"), even once a GOV.UK Pay card payment is recorded: the Payment
+ * date row says it has been paid (team decision, RA-720). Submitted by and Submitted on end the header, as in
  * re-accreditation's. No Valid from date: the Application summary shows it
  * once the determination records one.
  */
@@ -123,22 +124,11 @@ function meta({ workItem, assignment, payload, withLocation, charged }) {
     referenceEntry(payload),
     ...(withLocation ? [locationEntry(payload.site)] : []),
     materialEntry(payload),
-    noPaymentUnless(charged, chargeOrPaidByCard(payload)),
+    noPaymentUnless(charged, chargeEntry(payload.site?.chargePence)),
     noPaymentUnless(charged, paymentDateEntry(payload)),
     submittedByEntry(payload),
     submittedOnEntry(workItem)
   ]
-}
-
-/**
- * RA-720 (Figma: Case Management service Duly Make - Payment date): once GOV.UK Pay has confirmed a
- * card payment, the row reads as what was paid by card for this site: the amount GOV.UK Pay took
- * (`cardPayment.amountPence`), as on the Duly make page, not the charge from submission.
- */
-function chargeOrPaidByCard(payload) {
-  return payload.cardPayment
-    ? { ...chargeEntry(payload.cardPayment.amountPence), label: 'Paid by card' }
-    : chargeEntry(payload.site?.chargePence)
 }
 
 /** An uncharged type's charge and payment date read as the "no payment" marker. */

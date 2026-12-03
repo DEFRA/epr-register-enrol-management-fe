@@ -131,14 +131,14 @@ export function validatePaymentDate(values, now = new Date()) {
   return { ok: true, value: read.value }
 }
 
+export const ERROR_SUMMARY_TITLE = 'There is a problem'
+
 /**
  * Build a `govukErrorSummary` model for a payment-date failure.
  *
  * The anchor targets the DAY box: GDS links a date-input error to the
  * first field of the group so focus lands somewhere sensible.
  */
-export const ERROR_SUMMARY_TITLE = 'There is a problem'
-
 export function buildPaymentDateErrorSummary(errorCode) {
   const message = messageForErrorCode(errorCode)
   if (!message) {
