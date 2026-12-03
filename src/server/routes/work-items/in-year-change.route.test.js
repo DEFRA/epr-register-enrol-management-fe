@@ -243,6 +243,25 @@ function addOrsTabs(active) {
 
 let server
 
+const ADD_ORS_DETAIL_URL = `/work-items/${ADD_ORS_ID}`
+
+// A POST that redirects back to the add-ORS application, followed with its
+// flash cookie so the page shows the banner it set.
+async function followRedirect(posted) {
+  expect(posted.statusCode).toBe(statusCodes.redirect)
+  expect(posted.headers.location).toBe(ADD_ORS_DETAIL_URL)
+  const cookie = []
+    .concat(posted.headers['set-cookie'] ?? [])
+    .map((header) => header.split(';')[0])
+    .join('; ')
+  const followed = await server.inject({
+    method: 'GET',
+    url: ADD_ORS_DETAIL_URL,
+    headers: { cookie }
+  })
+  return cheerio.load(followed.result)
+}
+
 describe('RA-739 / RA-495: in-year change applications', () => {
   beforeAll(async () => {
     server = await createServer()
@@ -1097,21 +1116,6 @@ describe('RA-739 / RA-495: in-year change applications', () => {
     const DETAIL_URL = `/work-items/${ADD_ORS_ID}`
     const FORM = { 'content-type': 'application/x-www-form-urlencoded' }
 
-    async function followRedirect(posted) {
-      expect(posted.statusCode).toBe(statusCodes.redirect)
-      expect(posted.headers.location).toBe(DETAIL_URL)
-      const cookie = []
-        .concat(posted.headers['set-cookie'] ?? [])
-        .map((header) => header.split(';')[0])
-        .join('; ')
-      const followed = await server.inject({
-        method: 'GET',
-        url: DETAIL_URL,
-        headers: { cookie }
-      })
-      return cheerio.load(followed.result)
-    }
-
     test('reassigning sends the chosen caseworker to the backend and returns to the application', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
       assignWorkItem.mockResolvedValue({
@@ -1644,21 +1648,11 @@ describe('RA-739 / RA-495: in-year change applications', () => {
           workItem: { ...anAddOrsItem(), stateId: 'duly-made' }
         })
 
-        const posted = await postDulyMake('documentsSubmitted=yes')
-        expect(posted.statusCode).toBe(statusCodes.redirect)
-        const cookie = []
-          .concat(posted.headers['set-cookie'] ?? [])
-          .map((header) => header.split(';')[0])
-          .join('; ')
-        const followed = await server.inject({
-          method: 'GET',
-          url: DETAIL_URL,
-          headers: { cookie }
-        })
-
-        const banner = cheerio.load(followed.result)(
-          '[data-testid="work-item-flash-banner"]'
+        const $ = await followRedirect(
+          await postDulyMake('documentsSubmitted=yes')
         )
+
+        const banner = $('[data-testid="work-item-flash-banner"]')
         expect(squash(banner.text())).toContain('Application duly made')
         expect(squash(banner.text())).toContain(
           'The application is now duly made.'
@@ -2163,21 +2157,6 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         'effective-date-year': year,
         reason
       }).toString()
-    }
-
-    async function followRedirect(posted) {
-      expect(posted.statusCode).toBe(statusCodes.redirect)
-      expect(posted.headers.location).toBe(DETAIL_URL)
-      const cookie = []
-        .concat(posted.headers['set-cookie'] ?? [])
-        .map((header) => header.split(';')[0])
-        .join('; ')
-      const followed = await server.inject({
-        method: 'GET',
-        url: DETAIL_URL,
-        headers: { cookie }
-      })
-      return cheerio.load(followed.result)
     }
 
     beforeEach(() => {

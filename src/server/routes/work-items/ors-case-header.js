@@ -111,9 +111,9 @@ function siteTitle(site) {
  *
  * The charge is the site's own (`site.chargePence`), always with pence
  * ("£328.00"), even once a GOV.UK Pay card payment is recorded: the Payment
- * date row says it has been paid (team decision, RA-720). Submitted by and Submitted on end the header, as in
- * re-accreditation's. No Valid from date: the Application summary shows it
- * once the determination records one.
+ * date row says it has been paid (team decision, RA-720). Submitted by and
+ * Submitted on end the header, as in re-accreditation's. No Valid from date:
+ * the Application summary shows it once the determination records one.
  */
 function meta({ workItem, assignment, payload, withLocation, charged }) {
   return [
