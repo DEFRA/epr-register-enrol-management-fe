@@ -8,11 +8,15 @@
  * requests (RA-495), so both lists describe a request the same way.
  */
 
-import { formatChargeAmount } from '#/server/common/helpers/format/charge-amount.js'
+import {
+  NO_PAYMENT,
+  formatChargeAmount
+} from '#/server/common/helpers/format/charge-amount.js'
+import { takesPaymentDate } from '#/server/work-items/core/standard-lifecycle/lifecycle.js'
 import { getWorkItemType } from '#/server/work-items/core/registry.js'
 import { requestTypeLabel } from '#/server/work-items/core/request-type-label.js'
 import { stateTagClass } from '#/server/work-items/core/state-badge.js'
-import { EM_DASH } from './application-summary.js'
+import { NO_VALUE } from './application-summary.js'
 import { stateDisplayName } from './case-header.js'
 
 export const RELATED_REQUESTS_UNAVAILABLE =
@@ -21,22 +25,26 @@ export const ACCREDITATION_HEADING = 'Accreditation'
 
 /**
  * One request from the same submission: its reference, site ("Name (ORS id)"),
- * type, charge and status. The charge is the dash when the request carries
- * none; £0 is a real charge and shows as "£0.00", as in the case header.
+ * type, charge and status. A type that is never charged (a new registered
+ * ORS, an ORS update) shows no charge, as its case header and Duly make
+ * page do, never "£0.00" (user, 2026-12-03). A charged type's missing
+ * charge is the empty value.
  */
 export function relatedWorkItemRow(related) {
   const type = getWorkItemType(related.typeId)
   return {
     id: related.id,
-    reference: related.applicationReference || EM_DASH,
+    reference: related.applicationReference || NO_VALUE,
     site: siteLabel(related),
     // RA-681. management-be's related item carries no payload, only its site's
     // `selected` flag, which is all a type's per-item label reads.
     type:
       requestTypeLabel(type, { site: { selected: related.selected } }) ??
       related.typeId ??
-      EM_DASH,
-    charge: formatChargeAmount(related.chargePence) ?? EM_DASH,
+      NO_VALUE,
+    charge: takesPaymentDate(related.typeId)
+      ? (formatChargeAmount(related.chargePence) ?? NO_VALUE)
+      : NO_PAYMENT,
     status: stateDisplayName(type, related.stateId),
     statusTagClass: stateTagClass(related.stateId)
   }
@@ -44,7 +52,7 @@ export function relatedWorkItemRow(related) {
 
 /** "Site name (ORS id)", as in the add-ORS case header title. */
 function siteLabel({ siteName, orsId }) {
-  const name = siteName || EM_DASH
+  const name = siteName || NO_VALUE
   return orsId ? `${name} (${orsId})` : name
 }
 

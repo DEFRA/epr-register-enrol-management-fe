@@ -10,7 +10,7 @@ import {
   submittedByEntry,
   submittedOnEntry
 } from './case-header.js'
-import { EM_DASH } from './application-summary.js'
+import { NO_VALUE } from './application-summary.js'
 import { siteLocation } from './ors-summary-rows.js'
 
 /**
@@ -82,7 +82,7 @@ function locationEntry(site) {
   return {
     key: 'location',
     label: 'Location',
-    value: siteLocation(site)[0] ?? EM_DASH
+    value: siteLocation(site)[0] ?? NO_VALUE
   }
 }
 
@@ -101,13 +101,13 @@ function referenceEntry(payload, registrationOnly) {
   return {
     key: 'accreditation-number',
     label: 'Accreditation number',
-    value: payload.accreditationReference || EM_DASH
+    value: payload.accreditationReference || NO_VALUE
   }
 }
 
 /** "Site name (ORS id)", as on the in-year change list card. */
 function siteTitle(site) {
-  const name = site?.siteName || EM_DASH
+  const name = site?.siteName || NO_VALUE
   return site?.orsId ? `${name} (${site.orsId})` : name
 }
 

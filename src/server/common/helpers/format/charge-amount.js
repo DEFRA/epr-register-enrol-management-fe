@@ -6,8 +6,8 @@
  * RA-782 AC4: what a charge, payment reference or payment date reads for a
  * type that is never charged (an ORS update), on the case header and the
  * Duly make page alike. A hyphen, as the AC has it: not "Not provided" or
- * "Not received" (nothing is missing, there is nothing to pay), and not the
- * em dash the pages use for a missing value.
+ * "Not received" (nothing is missing, there is nothing to pay). The same
+ * hyphen as every other empty value in case management (user, 2026-12-03).
  */
 export const NO_PAYMENT = '-'
 

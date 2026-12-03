@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { buildAddOverseasSiteSummary } from './application-summary.js'
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 const ROW_LABELS = [
   ['site-name', 'Site name'],
@@ -230,7 +230,7 @@ describe('RA-739: #buildAddOverseasSiteSummary', () => {
 
     expect(rows.map((row) => [row.key, row.label])).toEqual(ROW_LABELS)
     for (const values of Object.values(valuesByKey(rows))) {
-      expect(values).toEqual([EM_DASH])
+      expect(values).toEqual([NO_VALUE])
     }
     expect(rows.find((row) => row.key === 'bes-evidence').files).toEqual([])
   })
@@ -260,8 +260,8 @@ describe('RA-739: #buildAddOverseasSiteSummary', () => {
         filename: 'bes-pending.pdf',
         href: null,
         scanStatus: 'Pending',
-        validFrom: EM_DASH,
-        expiryDate: EM_DASH
+        validFrom: NO_VALUE,
+        expiryDate: NO_VALUE
       })
     ])
   })
@@ -314,10 +314,10 @@ describe('RA-739: #buildAddOverseasSiteSummary', () => {
         aSite({ interimSites: [{ siteId: 1 }] })
       ).interimSites
 
-      expect(interim.siteName).toBe(EM_DASH)
+      expect(interim.siteName).toBe(NO_VALUE)
       expect(interim.shortAddress).toBe('')
       for (const detail of interim.details) {
-        expect(detail.values).toEqual([EM_DASH])
+        expect(detail.values).toEqual([NO_VALUE])
       }
     })
 

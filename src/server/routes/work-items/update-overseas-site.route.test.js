@@ -52,7 +52,7 @@ const DULY_MAKE_URL = `/work-items/update-overseas-site/${ID}/duly-make`
 const DECISION_URL = `/work-items/update-overseas-site/${ID}/decision`
 const CONFIRM_URL = `/work-items/update-overseas-site/${ID}/confirm-contact`
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' }
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 const squash = (text) => text.replace(/\s+/g, ' ').trim()
 
@@ -422,7 +422,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         'Application type: Update registered ORS',
         'Status: Not started',
         'Assigned to: Unassigned',
-        `Due date: ${EM_DASH}`,
+        `Due date: ${NO_VALUE}`,
         'Accreditation number: ACC-REP-PL-0007',
         'Location: Ejbyvvej 12, Industrial Park, Copenhagen, Denmark',
         'Material: Plastic',
@@ -684,7 +684,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
 
       expect(
         squash($('[data-testid="update-ors-requested-contact-phone"]').text())
-      ).toBe(EM_DASH)
+      ).toBe(NO_VALUE)
       expect(
         $('[data-testid="update-ors-row-contact-phone"]').attr('data-changed')
       ).toBe('true')

@@ -6,7 +6,7 @@ import {
   orDash
 } from '#/server/routes/work-items/ors-summary-rows.js'
 import {
-  EM_DASH,
+  NO_VALUE,
   buildInterimSites,
   filesIn,
   firstLineOr
@@ -54,7 +54,7 @@ export function buildUpdateOverseasSiteSummary({ workItem }) {
 }
 
 function introFor(site, year) {
-  const orsId = firstLineOr(site.orsId, EM_DASH)
+  const orsId = firstLineOr(site.orsId, NO_VALUE)
   const accreditation = year
     ? `their ${year} accreditation`
     : 'their accreditation'
@@ -327,5 +327,5 @@ function listSection(number, details, section) {
 }
 
 function nameOf(details) {
-  return firstLineOr(details?.siteName, EM_DASH)
+  return firstLineOr(details?.siteName, NO_VALUE)
 }

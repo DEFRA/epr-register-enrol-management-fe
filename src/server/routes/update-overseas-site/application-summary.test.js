@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { buildUpdateOverseasSiteSummary } from './application-summary.js'
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 function anInterimSite(overrides = {}) {
   return {
@@ -110,7 +110,7 @@ describe('buildUpdateOverseasSiteSummary (RA-782)', () => {
       workItem: { payload: { site: { orsId: ' ' } } }
     })
     expect(summary.intro).toBe(
-      `The operator wants to change the details of ORS ${EM_DASH}, which is on their accreditation. Each changed detail is marked.`
+      `The operator wants to change the details of ORS ${NO_VALUE}, which is on their accreditation. Each changed detail is marked.`
     )
   })
 
@@ -176,7 +176,7 @@ describe('buildUpdateOverseasSiteSummary (RA-782)', () => {
     expect(Object.hasOwn(proposed, 'contactPhone')).toBe(false)
     expect(rows['contact-phone']).toMatchObject({
       current: ['+23 2489 2862'],
-      requested: [EM_DASH],
+      requested: [NO_VALUE],
       changed: true
     })
   })
@@ -224,8 +224,8 @@ describe('buildUpdateOverseasSiteSummary (RA-782)', () => {
       changed: false
     })
     expect(rows['contact-phone']).toMatchObject({
-      current: [EM_DASH],
-      requested: [EM_DASH],
+      current: [NO_VALUE],
+      requested: [NO_VALUE],
       changed: false
     })
   })
@@ -515,7 +515,7 @@ describe('buildUpdateOverseasSiteSummary (RA-782)', () => {
       expect(added.details[0]).toEqual({
         key: 'site-number',
         label: 'Site number',
-        values: [EM_DASH]
+        values: [NO_VALUE]
       })
     })
 
@@ -541,7 +541,7 @@ describe('buildUpdateOverseasSiteSummary (RA-782)', () => {
         summary.interimSites.map(({ siteName, kind }) => [siteName, kind])
       ).toEqual([
         ['Gone Yard', 'removed'],
-        [EM_DASH, 'added']
+        [NO_VALUE, 'added']
       ])
     })
 

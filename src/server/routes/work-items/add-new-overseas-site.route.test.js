@@ -52,7 +52,7 @@ const DULY_MAKE_URL = `/work-items/add-new-overseas-site/${ID}/duly-make`
 const DECISION_URL = `/work-items/add-new-overseas-site/${ID}/decision`
 const CONFIRM_URL = `/work-items/add-new-overseas-site/${ID}/confirm-contact`
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' }
-const EM_DASH = '—'
+const NO_VALUE = '-'
 const squash = (text) => text.replace(/\s+/g, ' ').trim()
 
 /** A new ORS as the operator backend sends it (RA-659 task 005). */
@@ -243,7 +243,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       'Application type: New registered ORS',
       'Status: Not started',
       'Assigned to: Unassigned',
-      `Due date: ${EM_DASH}`,
+      `Due date: ${NO_VALUE}`,
       'Registration number: R26EX0500030001PL',
       'Location: 1 Rua Nova, Lisbon, Portugal',
       'Material: Plastic',
@@ -325,7 +325,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
 
     expect(
       squash($('[data-testid="requested-details-contact-phone"]').text())
-    ).toBe(EM_DASH)
+    ).toBe(NO_VALUE)
   })
 
   // The tab stays for a registration-only case, with no accreditation

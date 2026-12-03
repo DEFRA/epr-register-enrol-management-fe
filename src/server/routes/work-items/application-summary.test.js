@@ -19,7 +19,7 @@ import {
   tonnageBandLabel
 } from './application-summary.js'
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 function row(rows, key) {
   return rows.find((r) => r.key === key)
@@ -124,9 +124,9 @@ describe('#tonnageBandLabel', () => {
     expect(tonnageBandLabel('some_future_band')).toBe('some_future_band')
   })
 
-  test('renders an em dash when absent', () => {
-    expect(tonnageBandLabel(null)).toBe(EM_DASH)
-    expect(tonnageBandLabel(undefined)).toBe(EM_DASH)
+  test('renders a hyphen when absent', () => {
+    expect(tonnageBandLabel(null)).toBe(NO_VALUE)
+    expect(tonnageBandLabel(undefined)).toBe(NO_VALUE)
   })
 })
 
@@ -362,7 +362,7 @@ describe('#buildApplicationSummary (RA-295 AC02)', () => {
     ])
   })
 
-  // RA-447 CM2. Previously this row silently rendered an em dash for an
+  // RA-447 CM2. Previously this row silently rendered a hyphen for an
   // exporter, because `payload.siteAddress` only ever exists for a
   // reprocessor — see `deriveSiteAddressLines`.
   test('falls back to the registered address for an exporter, matching the Additional information tab', () => {
@@ -420,7 +420,7 @@ describe('#buildApplicationSummary (RA-295 AC02)', () => {
         buildApplicationSummary({ workItem: { payload: {} } }).rows,
         'material'
       ).value
-    ).toBe(EM_DASH)
+    ).toBe(NO_VALUE)
   })
 
   test('appends the glass recycling type suffix to the material row', () => {
@@ -449,7 +449,7 @@ describe('#buildApplicationSummary (RA-295 AC02)', () => {
     ])
   })
 
-  test('falls back to the email, then an em dash, for a nameless authoriser', () => {
+  test('falls back to the email, then a hyphen, for a nameless authoriser', () => {
     const { rows } = buildApplicationSummary({
       workItem: {
         payload: { prns: { authorisers: [{ email: 'x@example.com' }, {}] } }
@@ -457,9 +457,9 @@ describe('#buildApplicationSummary (RA-295 AC02)', () => {
     })
     expect(row(rows, 'prn-authorisers').values).toEqual([
       'x@example.com',
-      EM_DASH
+      NO_VALUE
     ])
-    expect(authorityLines(rows)).toEqual(['x@example.com', EM_DASH])
+    expect(authorityLines(rows)).toEqual(['x@example.com', NO_VALUE])
   })
 
   // The producer emits no separate authority-to-issue field, so the row is
@@ -534,7 +534,7 @@ describe('#buildApplicationSummary (RA-295 AC02)', () => {
       workItem: { id: 'w-1', payload: { samplingPlan: { files: [{}] } } }
     })
     expect(row(rows, 'sampling-inspection-plan').files[0]).toMatchObject({
-      filename: EM_DASH,
+      filename: NO_VALUE,
       href: null,
       scanStatus: 'Pending',
       uploadedAt: null,
@@ -548,10 +548,10 @@ describe('#buildApplicationSummary (RA-295 AC02)', () => {
     expect(row(rows, 'prn-authorisers').values).toEqual([])
     expect(row(rows, 'sampling-inspection-plan').files).toEqual([])
     expect(row(rows, 'business-plan').pairs).toEqual([])
-    expect(row(rows, 'prn-tonnage').value).toBe(EM_DASH)
+    expect(row(rows, 'prn-tonnage').value).toBe(NO_VALUE)
   })
 
-  test('names an overseas site with an em dash when it has none', () => {
+  test('names an overseas site with a hyphen when it has none', () => {
     const { rows } = buildApplicationSummary({
       workItem: {
         payload: {
@@ -561,7 +561,7 @@ describe('#buildApplicationSummary (RA-295 AC02)', () => {
       }
     })
     expect(row(rows, 'ors').sites[0]).toMatchObject({
-      siteName: EM_DASH,
+      siteName: NO_VALUE,
       isNew: false,
       addressLines: [],
       details: [],
@@ -648,17 +648,17 @@ describe('real operator submission payload contract', () => {
     expect(rows.map((r) => r.key)).not.toContain('ors')
   })
 
-  test('no AC02 row silently degrades to an em dash against the real payload', () => {
+  test('no AC02 row silently degrades to a hyphen against the real payload', () => {
     const { rows } = buildApplicationSummary({ workItem })
     for (const r of rows) {
       if (r.kind === 'text') {
-        expect(r.value).not.toBe(EM_DASH)
+        expect(r.value).not.toBe(NO_VALUE)
       }
       if (r.kind === 'lines') {
-        // Length alone is not enough: `authoriserName` returns the em dash
-        // PER ENTRY, so a producer rename yields `['—']` — length 1, green.
+        // Length alone is not enough: `authoriserName` returns the hyphen
+        // PER ENTRY, so a producer rename yields `['-']` — length 1, green.
         expect(r.values.length).toBeGreaterThan(0)
-        expect(r.values).not.toContain(EM_DASH)
+        expect(r.values).not.toContain(NO_VALUE)
       }
     }
   })
@@ -870,7 +870,7 @@ describe('#buildOverseasSite (RA-292 AC01 + AC04)', () => {
     expect(orsDetail(site, 'oecd-country')).toEqual(['No'])
   })
 
-  test('omits fields the site does not carry rather than padding with em dashes', () => {
+  test('omits fields the site does not carry rather than padding with hyphenes', () => {
     // The seed's near-minimal "Bilbao" site.
     const site = buildOverseasSite({
       siteId: 3,
@@ -887,9 +887,9 @@ describe('#buildOverseasSite (RA-292 AC01 + AC04)', () => {
     expect(site.interimSites).toEqual([])
   })
 
-  test('names an unnamed site with an em dash and leaves country null', () => {
+  test('names an unnamed site with a hyphen and leaves country null', () => {
     expect(buildOverseasSite({})).toEqual({
-      siteName: EM_DASH,
+      siteName: NO_VALUE,
       isNew: false,
       summaryAddress: '',
       // RA-603: an ORS now also reports its interim sites as a list, empty here.
@@ -900,7 +900,7 @@ describe('#buildOverseasSite (RA-292 AC01 + AC04)', () => {
   })
 
   test('survives a null entry in the sites array', () => {
-    expect(buildOverseasSite(null).siteName).toBe(EM_DASH)
+    expect(buildOverseasSite(null).siteName).toBe(NO_VALUE)
     expect(buildOverseasSite(undefined).details).toEqual([])
   })
 
@@ -1156,9 +1156,9 @@ describe('#buildInterimSite (RA-292 AC02 + AC04)', () => {
     expect(buildInterimSite(value)).toBeNull()
   })
 
-  test('names an unnamed interim site with an em dash', () => {
+  test('names an unnamed interim site with a hyphen', () => {
     expect(buildInterimSite({})).toEqual({
-      siteName: EM_DASH,
+      siteName: NO_VALUE,
       isNew: false,
       addressLines: [],
       details: []
@@ -1221,9 +1221,9 @@ describe('#buildAuthorityToIssueContacts (RA-292 AC03)', () => {
     ).toEqual([{ name: 'x@e.com', email: null, isNew: false }])
   })
 
-  test('falls back to an em dash for an authoriser with neither name nor email', () => {
+  test('falls back to a hyphen for an authoriser with neither name nor email', () => {
     expect(buildAuthorityToIssueContacts({ authorisers: [{}] })).toEqual([
-      { name: EM_DASH, email: null, isNew: false }
+      { name: NO_VALUE, email: null, isNew: false }
     ])
   })
 

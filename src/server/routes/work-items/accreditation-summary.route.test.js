@@ -436,7 +436,7 @@ describe('RA-769: Accreditation summary tab', () => {
 
         expect(
           rows($).find((r) => r.key === 'sampling-inspection-plan').value
-        ).toBe('—')
+        ).toBe('-')
       })
 
       test('an exporter with no sites shows the empty value for BES', async () => {
@@ -446,7 +446,7 @@ describe('RA-769: Accreditation summary tab', () => {
 
         const { $ } = await get()
 
-        expect(rows($).find((r) => r.key === 'bes').value).toBe('—')
+        expect(rows($).find((r) => r.key === 'bes').value).toBe('-')
       })
 
       test('never renders the S3 key or bucket of any file', async () => {
@@ -644,7 +644,7 @@ describe('RA-769: Accreditation summary tab', () => {
           const { $ } = await get()
 
           expect(sitesOf($)).toHaveLength(0)
-          expect(rows($).find((r) => r.key === 'ors').value).toBe('—')
+          expect(rows($).find((r) => r.key === 'ors').value).toBe('-')
         }
       )
 
@@ -888,10 +888,10 @@ describe('RA-769: Accreditation summary tab', () => {
         const { $ } = await get()
 
         const byKey = Object.fromEntries(rows($).map((r) => [r.key, r.value]))
-        expect(byKey['prn-tonnage']).toBe('—')
-        expect(byKey['prn-authorisers']).toBe('—')
-        expect(byKey['authority-to-issue']).toBe('—')
-        expect(byKey['business-plan']).toBe('—')
+        expect(byKey['prn-tonnage']).toBe('-')
+        expect(byKey['prn-authorisers']).toBe('-')
+        expect(byKey['authority-to-issue']).toBe('-')
+        expect(byKey['business-plan']).toBe('-')
         expect($('body').text()).not.toContain('undefined')
       })
 
@@ -909,10 +909,10 @@ describe('RA-769: Accreditation summary tab', () => {
 
         expect(statusCode).toBe(statusCodes.ok)
         const byKey = Object.fromEntries(rows($).map((r) => [r.key, r.value]))
-        expect(byKey['prn-tonnage']).toBe('—')
-        expect(byKey['prn-authorisers']).toBe('—')
-        expect(byKey['authority-to-issue']).toBe('—')
-        expect(byKey['business-plan']).toBe('—')
+        expect(byKey['prn-tonnage']).toBe('-')
+        expect(byKey['prn-authorisers']).toBe('-')
+        expect(byKey['authority-to-issue']).toBe('-')
+        expect(byKey['business-plan']).toBe('-')
       })
     })
 
@@ -966,7 +966,7 @@ describe('RA-769: Accreditation summary tab', () => {
 
       const { $ } = await get()
 
-      expect(rows($).find((r) => r.key === 'location').value).toBe('—')
+      expect(rows($).find((r) => r.key === 'location').value).toBe('-')
     })
 
     test('a value the accreditation lacks reads as the empty value, never as undefined', async () => {
@@ -984,9 +984,9 @@ describe('RA-769: Accreditation summary tab', () => {
       const { $ } = await get()
 
       const byKey = Object.fromEntries(rows($).map((r) => [r.key, r.value]))
-      expect(byKey.organisation).toBe('—')
-      expect(byKey['accreditation-number']).toBe('—')
-      expect(byKey['registration-number']).toBe('—')
+      expect(byKey.organisation).toBe('-')
+      expect(byKey['accreditation-number']).toBe('-')
+      expect(byKey['registration-number']).toBe('-')
       expect($('body').text()).not.toContain('undefined')
     })
 

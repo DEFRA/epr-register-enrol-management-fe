@@ -29,7 +29,9 @@ import { overseasSitesOf } from './overseas-sites.js'
  * for its `data-testid`) and a `kind` the template switches on.
  */
 
-export const EM_DASH = '—'
+// Every empty value in case management is a hyphen, as the tickets and
+// Figma have it (user, 2026-12-03).
+export const NO_VALUE = '-'
 
 const TONNAGE_BAND_LABELS = {
   UpTo500: 'Up to 500 tonnes',
@@ -141,7 +143,7 @@ export function deriveSiteAddress(payload, registeredAddress) {
 
 export function tonnageBandLabel(band) {
   if (!band) {
-    return EM_DASH
+    return NO_VALUE
   }
   return TONNAGE_BAND_LABELS[band] ?? band
 }
@@ -184,7 +186,7 @@ export function fileViewModel(file, workItemId) {
   const scanStatus = file?.scanStatus ?? null
   const isClean = scanStatus === 'Clean'
   return {
-    filename: file?.filename || EM_DASH,
+    filename: file?.filename || NO_VALUE,
     // Only a clean file is downloadable — the backend refuses the rest, and
     // offering a link that always fails is worse than showing why it is not
     // available.
@@ -222,7 +224,7 @@ function scanTagClass(scanStatus) {
 }
 
 export function authoriserName(authoriser) {
-  return authoriser?.fullName || authoriser?.email || EM_DASH
+  return authoriser?.fullName || authoriser?.email || NO_VALUE
 }
 
 /**
@@ -314,8 +316,8 @@ export function isFlaggedNew(value) {
  *
  * Returning an ARRAY rather than a string-or-null is what lets the caller
  * drop empty fields entirely: a detail row with no lines is not rendered, so
- * the page shows the data that exists instead of a column of em-dashes. The
- * em-dash fallback is kept for the things that must always be on the page —
+ * the page shows the data that exists instead of a column of hyphenes. The
+ * hyphen fallback is kept for the things that must always be on the page —
  * the site name and an empty site/contact list — where silence would read as
  * "no site" rather than "no value".
  *
@@ -585,7 +587,7 @@ export function buildInterimSite(site) {
     return null
   }
   return {
-    siteName: firstLineOr(site.siteName, EM_DASH),
+    siteName: firstLineOr(site.siteName, NO_VALUE),
     isNew: isFlaggedNew(site.isNewSite),
     addressLines: interimSiteAddressLines(site),
     details: buildDetails(INTERIM_DETAIL_FIELDS, site)
@@ -638,7 +640,7 @@ export function buildOverseasSite(site) {
   const source = site ?? {}
 
   return {
-    siteName: firstLineOr(source.siteName, EM_DASH),
+    siteName: firstLineOr(source.siteName, NO_VALUE),
     isNew: isFlaggedNew(source.isNewSite),
     summaryAddress: overseasSiteAddressLines(source, true).join(', '),
     // Separate from `details` because the design gives the address its own
@@ -726,7 +728,7 @@ function buildCoreSummaryRows({
       kind: 'text',
       value: payload.material
         ? materialLabel(payload.material, payload.glassRecyclingProcess)
-        : EM_DASH
+        : NO_VALUE
     },
     {
       key: 'prn-tonnage',
@@ -838,7 +840,7 @@ export function buildApplicationSummary({ workItem }) {
         // 2N blocks and could not tell an ORS from its BES evidence.
         kind: 'bes-sites',
         sites: overseasSites.map((site) => ({
-          siteName: site?.siteName || EM_DASH,
+          siteName: site?.siteName || NO_VALUE,
           country: site?.country || null,
           files: (Array.isArray(site?.besEvidence?.files)
             ? site.besEvidence.files

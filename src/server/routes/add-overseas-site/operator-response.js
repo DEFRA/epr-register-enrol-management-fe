@@ -1,6 +1,6 @@
 import { formatDateTimeGds } from '#/config/nunjucks/filters/format-date.js'
 import {
-  EM_DASH,
+  NO_VALUE,
   fileViewModel,
   toDisplayLines
 } from '#/server/routes/work-items/application-summary.js'
@@ -49,7 +49,7 @@ export function operatorResponseBesFiles(workItem) {
 
 const text = (value) => {
   const lines = toDisplayLines(value)
-  return lines.length > 0 ? lines.join(', ') : EM_DASH
+  return lines.length > 0 ? lines.join(', ') : NO_VALUE
 }
 
 const isPair = (value) =>
@@ -86,7 +86,7 @@ function interimSiteName(site, response) {
 
 function submitterOf(response) {
   const { fullName, role } = response.responderContactDetails ?? {}
-  return [fullName, role].filter(Boolean).join(', ') || EM_DASH
+  return [fullName, role].filter(Boolean).join(', ') || NO_VALUE
 }
 
 /**
@@ -115,7 +115,7 @@ export function buildOperatorResponse({ workItem }) {
     submittedBy: submitterOf(response),
     submittedAt:
       formatDateTimeGds(response.submittedAt ?? response.respondedAt) ||
-      EM_DASH,
+      NO_VALUE,
     changes: siteChanges,
     interimSites: interimSites.filter((i) => i.changes.length > 0),
     besFiles: operatorResponseBesFiles(workItem).map((file) =>

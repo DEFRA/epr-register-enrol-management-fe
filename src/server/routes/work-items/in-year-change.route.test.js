@@ -201,7 +201,7 @@ function squash(text) {
   return text.replace(/\s+/g, ' ').trim()
 }
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 /** The case tabs as rendered; the active tab has no link. */
 function tabs($) {
@@ -572,7 +572,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         'Application type: Add registered ORS to accreditation',
         'Status: Not started',
         'Assigned to: Unassigned',
-        `Due date: ${EM_DASH}`,
+        `Due date: ${NO_VALUE}`,
         'Accreditation number: ACC-REP-PL-0007',
         'Material: Plastic',
         'Charge: £328.00',
@@ -613,7 +613,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       )
 
       expect(squash($('[data-testid="case-header-due-on"]').text())).toBe(
-        EM_DASH
+        NO_VALUE
       )
     })
 
@@ -628,7 +628,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(
           squash($(`[data-testid="case-header-${key}"]`).text()),
           key
-        ).toBe(EM_DASH)
+        ).toBe(NO_VALUE)
       }
     })
 
@@ -825,7 +825,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(rows).toHaveLength(12)
       expect(rows[0].value).toBe('Denmark PR')
       for (const row of rows.slice(1, -1)) {
-        expect(row.value, row.label).toBe(EM_DASH)
+        expect(row.value, row.label).toBe(NO_VALUE)
       }
       // As re-accreditation words an empty file row.
       expect(rows.at(-1).value).toBe('No documents uploaded.')
@@ -1418,7 +1418,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
           reference: 'IYC-ORS-2026-00003',
           site: 'Berlin Steel GmbH (003)',
           type: 'Add registered ORS to accreditation',
-          charge: EM_DASH,
+          charge: NO_VALUE,
           status: 'Not started'
         }
       ])

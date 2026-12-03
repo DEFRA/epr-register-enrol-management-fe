@@ -7,7 +7,7 @@ import { stateTagClass } from '#/server/work-items/core/state-badge.js'
 import { requestTypeLabel } from '#/server/work-items/core/request-type-label.js'
 // Single definition of the "no value" glyph, shared with the application
 // summary rather than redeclared here.
-import { EM_DASH } from './application-summary.js'
+import { NO_VALUE } from './application-summary.js'
 
 /**
  * Case header view model (RA-295 AC01).
@@ -59,13 +59,13 @@ export function formatPaymentDate(payload) {
 
 /**
  * The amount owed, from submission. `0` is a legitimate charge and formats
- * as "£0.00"; an absent or malformed one is the em dash.
+ * as "£0.00"; an absent or malformed one is the hyphen.
  */
 export function chargeEntry(pence) {
   return {
     key: 'charge',
     label: 'Charge',
-    value: formatChargeAmount(pence) ?? EM_DASH
+    value: formatChargeAmount(pence) ?? NO_VALUE
   }
 }
 
@@ -78,17 +78,17 @@ export function paymentDateEntry(payload) {
 }
 
 /**
- * A date for the case header ("12 Feb 2027"), or the em dash when it is
+ * A date for the case header ("12 Feb 2027"), or the hyphen when it is
  * absent or cannot be parsed: add-ORS's Date added (RA-495), and the SLA due
  * date, which management-be leaves null until the SLA clock starts (RA-295).
  */
 export function formatHeaderDate(value) {
   const iso = unwrapMongoDate(value)
   if (!iso) {
-    return EM_DASH
+    return NO_VALUE
   }
   const formatted = formatDateShortGds(iso)
-  return formatted === '' ? EM_DASH : formatted
+  return formatted === '' ? NO_VALUE : formatted
 }
 
 // RA-503: operatorOrganisationId means two different things depending on how the work item was
@@ -135,7 +135,7 @@ export function buildCaseHeader({ workItem, assignment = null }) {
     backText: BACK_TEXT,
     // RA-249. The header's reference line is navigational, so it may fall
     // back to the work item id when the human RA-* reference is absent.
-    applicationRef: payload.applicationReference ?? workItem?.id ?? EM_DASH
+    applicationRef: payload.applicationReference ?? workItem?.id ?? NO_VALUE
   }
 
   const type = getWorkItemType(workItem?.typeId)
@@ -145,7 +145,7 @@ export function buildCaseHeader({ workItem, assignment = null }) {
 
   return {
     ...header,
-    organisationName: payload.organisationName || EM_DASH,
+    organisationName: payload.organisationName || NO_VALUE,
     organisationId: resolveOrganisationId(payload),
     meta: reAccreditationMeta({ workItem, assignment, payload })
   }
@@ -160,7 +160,7 @@ export function requestTypeEntry(workItem) {
   return {
     key: 'request-type',
     label: 'Application type',
-    value: workItem?.typeDisplayName || EM_DASH
+    value: workItem?.typeDisplayName || NO_VALUE
   }
 }
 
@@ -183,7 +183,7 @@ export function submittedByEntry(payload) {
   return {
     key: 'submitted-by',
     label: 'Submitted by',
-    value: typeof name === 'string' && name.trim() ? name.trim() : EM_DASH
+    value: typeof name === 'string' && name.trim() ? name.trim() : NO_VALUE
   }
 }
 
@@ -193,7 +193,7 @@ export function materialEntry(payload) {
     label: 'Material',
     value: payload.material
       ? materialLabel(payload.material, payload.glassRecyclingProcess)
-      : EM_DASH
+      : NO_VALUE
   }
 }
 
@@ -201,7 +201,7 @@ export function statusEntry(workItem) {
   return {
     key: 'status',
     label: 'Status',
-    value: workItem?.stateDisplayName || workItem?.stateId || EM_DASH,
+    value: workItem?.stateDisplayName || workItem?.stateId || NO_VALUE,
     // RA-324 (AC08). Status keeps the shared state-badge colour so the
     // case header and the Applications list colour a given status
     // identically. `stateTagClass` is set by `decorateForCaseHeader` (or
@@ -230,11 +230,11 @@ export function dueOnEntry(workItem) {
     // RA-359 part 2. A `Cancelled` SLA (terminal/withdrawn item) is a
     // stopped clock: management-be keeps `slaDueDate`, but showing it here
     // would imply a live deadline the caseworker must still meet. Suppress
-    // it to the em dash, matching a work item whose clock never started.
+    // it to the hyphen, matching a work item whose clock never started.
     // OnTrack/AtRisk/Breached keep the date.
     value:
       workItem?.slaState === 'Cancelled'
-        ? EM_DASH
+        ? NO_VALUE
         : formatHeaderDate(workItem?.slaDueDate)
   }
 }
@@ -257,7 +257,7 @@ function reAccreditationMeta({ workItem, assignment, payload }) {
     {
       key: 'registration-number',
       label: 'Registration number',
-      value: payload.registrationNumber || EM_DASH
+      value: payload.registrationNumber || NO_VALUE
     },
     materialEntry(payload),
     chargeEntry(payload.chargeAmountPence),

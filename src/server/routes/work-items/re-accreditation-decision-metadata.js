@@ -60,7 +60,7 @@ export function buildDecisionMetadata(workItem) {
     return null
   }
 
-  let accreditationStartDateFormatted = '—'
+  let accreditationStartDateFormatted = '-'
   if (accreditationStartDate) {
     try {
       accreditationStartDateFormatted = formatDate(
@@ -81,7 +81,7 @@ export function buildDecisionMetadata(workItem) {
 
   return {
     showIssuedDetails: workItem.stateId !== STATE_APPROVED_PENDING_CONTACT,
-    accreditationId: accreditationId ?? '—',
+    accreditationId: accreditationId ?? '-',
     accreditationStartDate,
     accreditationStartDateFormatted,
     accreditationYear

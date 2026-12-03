@@ -329,9 +329,9 @@ describe('#workItemRecyclingOperationsController', () => {
 })
 
 describe('buildRecyclingOperationsSite', () => {
-  test('falls back to an em dash for a missing site name', () => {
+  test('falls back to a hyphen for a missing site name', () => {
     const view = buildRecyclingOperationsSite({ siteId: 's1' }, ID)
-    expect(view.siteName).toBe('—')
+    expect(view.siteName).toBe('-')
   })
 
   test('omits the interim site when the ORS has none, even with R12/R13', () => {
