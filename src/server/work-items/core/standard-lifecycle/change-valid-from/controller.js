@@ -33,7 +33,12 @@ import {
   isEffectiveDateErrorCode,
   validateEffectiveDate
 } from '../decision/effective-date.js'
-import { CHANGE_VALID_FROM_PAGE, lifecyclePageHref } from '../lifecycle.js'
+import {
+  CHANGE_VALID_FROM_PAGE,
+  effectiveDateLabel,
+  lifecyclePageHref,
+  lowerCaseLabel
+} from '../lifecycle.js'
 import {
   evaluateChangeValidFromEligibility,
   readValidFromDate
@@ -52,10 +57,23 @@ const VIEW_PATH = 'standard-lifecycle/change-valid-from/index'
 const NOT_FOUND_VIEW = 'work-items/not-found'
 const UNAVAILABLE_VIEW = 'work-items/detail-error'
 
-const PAGE_TITLE = 'Change valid from date'
 const WORK_ITEMS_LABEL = 'Work items'
 const WORK_ITEMS_HREF = '/work-items'
-const FAILURE_TITLE = 'Could not change the valid from date'
+
+/**
+ * RA-813: the page's copy, which names the date as the type does ("Valid from
+ * date" unless it declares another).
+ */
+function copyFor(typeId) {
+  const label = effectiveDateLabel(typeId)
+  const lower = lowerCaseLabel(label)
+  return {
+    label,
+    lower,
+    pageTitle: `Change ${lower}`,
+    failureTitle: `Could not change the ${lower}`
+  }
+}
 
 const EMPTY_VALUES = Object.freeze({
   day: '',
@@ -74,11 +92,11 @@ function changeValidFromHref(typeId, id) {
   return lifecyclePageHref(typeId, id, CHANGE_VALID_FROM_PAGE)
 }
 
-function breadcrumbs(id, ref) {
+function breadcrumbs(id, ref, pageTitle) {
   return [
     { text: WORK_ITEMS_LABEL, href: WORK_ITEMS_HREF },
     { text: ref ?? 'Work item', href: detailHref(id) },
-    { text: PAGE_TITLE }
+    { text: pageTitle }
   ]
 }
 
@@ -131,11 +149,13 @@ function renderForm(
   }
 ) {
   const id = workItem.id
+  const { label, lower, pageTitle } = copyFor(typeId)
   const dateErrorMessage = effectiveDateMessage(
     dateErrorCode,
-    accreditationYearOf(workItem)
+    accreditationYearOf(workItem),
+    label
   )
-  const reasonErrorMessage = messageForReasonErrorCode(reasonErrorCode)
+  const reasonErrorMessage = messageForReasonErrorCode(reasonErrorCode, lower)
   const errorItems = [
     dateErrorMessage && { text: dateErrorMessage, href: EFFECTIVE_DATE_ANCHOR },
     reasonErrorMessage && { text: reasonErrorMessage, href: REASON_ANCHOR }
@@ -144,9 +164,11 @@ function renderForm(
 
   return h
     .view(VIEW_PATH, {
-      pageTitle: errorItems.length > 0 ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
-      heading: PAGE_TITLE,
-      breadcrumbs: breadcrumbs(id, applicationRef),
+      pageTitle: errorItems.length > 0 ? `Error: ${pageTitle}` : pageTitle,
+      heading: pageTitle,
+      dateLabel: label,
+      dateLabelLower: lower,
+      breadcrumbs: breadcrumbs(id, applicationRef, pageTitle),
       workItem: { id, applicationRef },
       currentValidFromDate: readValidFromDate(workItem)?.display ?? null,
       dateInputId: EFFECTIVE_DATE_ID,
@@ -164,31 +186,33 @@ function renderForm(
     .code(statusCode)
 }
 
-function ineligibleBanner() {
+function ineligibleBanner(typeId) {
+  const { failureTitle, lower } = copyFor(typeId)
   return {
     type: 'error',
-    title: FAILURE_TITLE,
-    text: 'The valid from date of this application cannot be changed.'
+    title: failureTitle,
+    text: `The ${lower} of this application cannot be changed.`
   }
 }
 
-function successBanner(isoDate) {
+function successBanner(typeId, isoDate) {
   return {
     type: 'success',
     title: 'Updated',
-    text: `Valid from date updated to ${formatIsoDate(isoDate)}. You now need to contact the applicant about the decision.`,
+    text: `${effectiveDateLabel(typeId)} updated to ${formatIsoDate(isoDate)}. You now need to contact the applicant about the decision.`,
     // It already says the applicant needs contacting, so it stands in for
     // the pending-contact banner on the render that shows it.
     replacesPendingContactBanner: true
   }
 }
 
-function bannerForFailure(result) {
+function bannerForFailure(typeId, result) {
+  const { failureTitle: FAILURE_TITLE, lower } = copyFor(typeId)
   if (result.outcome === 'conflict') {
     return {
       type: 'error',
       title: FAILURE_TITLE,
-      text: 'This application has changed and its valid from date can no longer be changed. Refresh and try again.'
+      text: `This application has changed and its ${lower} can no longer be changed. Refresh and try again.`
     }
   }
   if (result.outcome === 'not-found') {
@@ -201,7 +225,7 @@ function bannerForFailure(result) {
   return {
     type: 'error',
     title: FAILURE_TITLE,
-    text: 'There was a problem changing the valid from date. Try again.'
+    text: `There was a problem changing the ${lower}. Try again.`
   }
 }
 
@@ -257,7 +281,7 @@ export function makeShowChangeValidFromController({ typeId }) {
           { workItemId: id, reason: eligibility.reason },
           'Change valid from date form refused'
         )
-        flashBanner(request, ineligibleBanner())
+        flashBanner(request, ineligibleBanner(typeId))
         return h.redirect(detailHref(id))
       }
 
@@ -282,7 +306,7 @@ async function loadEligibleWorkItem(request, h, { typeId, id, user }) {
       { workItemId: id, status: current.status },
       'Could not verify valid from date change eligibility'
     )
-    flashBanner(request, bannerForFailure({ outcome: 'server' }))
+    flashBanner(request, bannerForFailure(typeId, { outcome: 'server' }))
     return { response: h.redirect(detailHref(id)) }
   }
 
@@ -294,7 +318,7 @@ async function loadEligibleWorkItem(request, h, { typeId, id, user }) {
       { workItemId: id, reason: eligibility.reason },
       'Blocked valid from date change: work item is not eligible'
     )
-    flashBanner(request, ineligibleBanner())
+    flashBanner(request, ineligibleBanner(typeId))
     return { response: h.redirect(detailHref(id)) }
   }
 
@@ -334,7 +358,7 @@ function respondToFailedChange(
     })
   }
 
-  flashBanner(request, bannerForFailure(result))
+  flashBanner(request, bannerForFailure(typeId, result))
   return h.redirect(detailHref(id))
 }
 
@@ -389,7 +413,7 @@ export function makeSubmitChangeValidFromController({
         })
       }
 
-      flashBanner(request, successBanner(date.value))
+      flashBanner(request, successBanner(typeId, date.value))
       return h.redirect(detailHref(id))
     }
   }

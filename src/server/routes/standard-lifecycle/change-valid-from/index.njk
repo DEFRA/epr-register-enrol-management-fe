@@ -40,7 +40,7 @@
 
       {% if currentValidFromDate %}
         <p class="govuk-body" data-testid="change-valid-from-current">
-          The current valid from date is {{ currentValidFromDate }}
+          The current {{ dateLabelLower }} is {{ currentValidFromDate }}
         </p>
       {% endif %}
 
@@ -55,7 +55,7 @@
           namePrefix: dateInputId,
           fieldset: {
             legend: {
-              text: "Valid from date",
+              text: dateLabel,
               classes: "govuk-fieldset__legend--m"
             }
           },

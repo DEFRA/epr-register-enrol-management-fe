@@ -12,6 +12,7 @@ import {
 import { addOverseasSiteType } from '#/server/work-items/add-overseas-site/module.js'
 import { updateOverseasSiteType } from '#/server/work-items/update-overseas-site/module.js'
 import { addNewOverseasSiteType } from '#/server/work-items/add-new-overseas-site/module.js'
+import { withdrawOverseasSiteType } from '#/server/work-items/withdraw-overseas-site/module.js'
 
 import {
   buildRelatedRequests,
@@ -26,6 +27,7 @@ describe('RA-770: relatedWorkItemRow', () => {
     registerWorkItemType(addOverseasSiteType)
     registerWorkItemType(updateOverseasSiteType)
     registerWorkItemType(addNewOverseasSiteType)
+    registerWorkItemType(withdrawOverseasSiteType)
   })
   afterAll(() => clearWorkItemRegistry())
 
@@ -121,20 +123,22 @@ describe('RA-770: relatedWorkItemRow', () => {
     ).toBe('£0.00')
   })
 
-  // User, 2026-12-03: a never-charged type shows no charge, not "£0.00".
-  test.each(['update-overseas-site', 'add-new-overseas-site'])(
-    'shows "-" for a %s charge',
-    (typeId) => {
-      expect(
-        relatedWorkItemRow({
-          id: 'wi-5',
-          typeId,
-          stateId: 'submitted',
-          chargePence: 0
-        }).charge
-      ).toBe('-')
-    }
-  )
+  // User, 2026-12-03 and RA-813: a never-charged type shows no charge, not
+  // "£0.00".
+  test.each([
+    'update-overseas-site',
+    'add-new-overseas-site',
+    'withdraw-overseas-site'
+  ])('shows "-" for a %s charge', (typeId) => {
+    expect(
+      relatedWorkItemRow({
+        id: 'wi-5',
+        typeId,
+        stateId: 'submitted',
+        chargePence: 0
+      }).charge
+    ).toBe('-')
+  })
 })
 
 describe('RA-770: buildRelatedRequests', () => {

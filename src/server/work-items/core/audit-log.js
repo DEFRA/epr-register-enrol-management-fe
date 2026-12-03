@@ -6,6 +6,7 @@ import {
   paymentDateChangedRows,
   summarisePaymentDateChanged
 } from './audit-log-payment-date.js'
+import { effectiveDateLabel } from './standard-lifecycle/lifecycle.js'
 import {
   DETERMINATION_MADE_ACTION,
   VALID_FROM_CHANGED_ACTION,
@@ -61,7 +62,7 @@ import {
  */
 export function decorateAuditLog(
   entries,
-  { payload, workItemSnapshot, resolveStateDisplayName } = {}
+  { payload, workItemSnapshot, resolveStateDisplayName, typeId } = {}
 ) {
   if (!Array.isArray(entries)) {
     return []
@@ -72,10 +73,25 @@ export function decorateAuditLog(
     summary: summariseAuditEntry(entry),
     isFailure: isFailureAuditEntry(entry),
     detailRows: [
-      ...detailRowsForAuditEntry(entry, { payload }),
+      ...detailRowsFor(entry, { payload, typeId }),
       ...buildSnapshotRows(workItemSnapshot, entry, resolveStateDisplayName)
     ]
   }))
+}
+
+/**
+ * RA-813: the detail rows for an entry. The two effective-date actions name
+ * the date as the work item's type does ("Valid from date" unless it
+ * declares another); every other action is `detailRowsForAuditEntry`'s.
+ */
+function detailRowsFor(entry, { payload, typeId }) {
+  if (entry?.action === DETERMINATION_MADE_ACTION) {
+    return determinationMadeRows(entry, effectiveDateLabel(typeId))
+  }
+  if (entry?.action === VALID_FROM_CHANGED_ACTION) {
+    return validFromChangedRows(entry, effectiveDateLabel(typeId))
+  }
+  return detailRowsForAuditEntry(entry, { payload })
 }
 
 /**

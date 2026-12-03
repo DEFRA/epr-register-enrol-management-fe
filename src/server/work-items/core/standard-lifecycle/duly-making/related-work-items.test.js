@@ -43,7 +43,8 @@ describe('loadDulyMakeDetails', () => {
     })
     await expect(load('unlisted')).resolves.toEqual({
       relatedWorkItems: null,
-      takesPaymentDate: false
+      takesPaymentDate: false,
+      cardPayment: null
     })
     expect(getDulyMakeDetails).toHaveBeenCalledWith({
       workItemId: ID,
@@ -58,7 +59,8 @@ describe('loadDulyMakeDetails', () => {
     })
     await expect(load('listed')).resolves.toEqual({
       relatedWorkItems: { rows: [] },
-      takesPaymentDate: true
+      takesPaymentDate: true,
+      cardPayment: null
     })
   })
 
@@ -66,7 +68,8 @@ describe('loadDulyMakeDetails', () => {
     getDulyMakeDetails.mockResolvedValue({ ok: true, details: null })
     await expect(load('listed')).resolves.toEqual({
       relatedWorkItems: { rows: [] },
-      takesPaymentDate: false
+      takesPaymentDate: false,
+      cardPayment: null
     })
   })
 
@@ -83,6 +86,24 @@ describe('loadDulyMakeDetails', () => {
     await expect(load('unlisted')).resolves.toEqual({
       relatedWorkItems: null,
       takesPaymentDate: true
+    })
+  })
+
+  test('RA-720: passes on the card payment management-be confirmed', async () => {
+    const cardPayment = {
+      amountPence: 32800,
+      totalPaidPence: 32800,
+      paymentReference: 'PR/PK/EXP/50019',
+      paymentDate: '2026-12-01',
+      govUkPayPaymentId: 'abc'
+    }
+    getDulyMakeDetails.mockResolvedValue({
+      ok: true,
+      details: { takesPaymentDate: false, relatedWorkItems: [], cardPayment }
+    })
+    await expect(load('listed')).resolves.toMatchObject({
+      takesPaymentDate: false,
+      cardPayment
     })
   })
 })

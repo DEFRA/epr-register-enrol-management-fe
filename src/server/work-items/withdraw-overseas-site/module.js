@@ -1,0 +1,87 @@
+import { registerModuleDetailTemplates } from '../core/templates.js'
+import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
+import { standardWorkflow } from '../core/standard-workflow.js'
+import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
+import { describeCardSite } from '../core/ors-card-site.js'
+import { buildWithdrawOverseasSiteSummary } from '#/server/routes/withdraw-overseas-site/application-summary.js'
+import { buildWithdrawOverseasSiteHeader } from '#/server/routes/withdraw-overseas-site/case-header.js'
+import {
+  ACCREDITATION_SUMMARY_TAB_KEY,
+  APPLICATION_HISTORY_TAB_KEY,
+  APPLICATION_SUMMARY_TAB_KEY,
+  RELATED_REQUESTS_TAB_KEY
+} from '#/server/routes/work-items/case-header.js'
+
+const DETAIL_TEMPLATE_V1 = 'withdraw-overseas-site/detail-v1'
+
+/**
+ * RA-813. ORS withdrawal work item module: an operator's request to withdraw
+ * an overseas reprocessing site from their accreditation. Mirrors
+ * management-be's `WithdrawOverseasSiteType`: an in-year change on the
+ * Standard workflow, one work item per site, never charged.
+ *
+ * Its card and tabs are add-ORS's; its header is the update-ORS layout
+ * (reference, location) with the charge "-"; its Application summary shows
+ * the ORS and its interim sites read-only.
+ *
+ * It opts into the shared Standard lifecycle. Duly make takes a mandatory
+ * payment date (Q3) and shows the charge and payment reference as "-". An
+ * approval takes the date the ORS leaves the accreditation (Q6). There is no
+ * Query action (Q1).
+ */
+export const withdrawOverseasSiteType = {
+  id: 'withdraw-overseas-site',
+  displayName: 'Withdraw approved ORS',
+  category: IN_YEAR_CHANGE_CATEGORY,
+  // management-be's `WithdrawOverseasSiteType` keeps the default template
+  // version. Keep the two in lock-step.
+  templateVersion: 'v1',
+  initialState: standardWorkflow.initialState,
+  states: standardWorkflow.states,
+  transitions: standardWorkflow.transitions,
+  buildCaseHeader: buildWithdrawOverseasSiteHeader,
+  caseTabs: [
+    APPLICATION_SUMMARY_TAB_KEY,
+    ACCREDITATION_SUMMARY_TAB_KEY,
+    RELATED_REQUESTS_TAB_KEY,
+    APPLICATION_HISTORY_TAB_KEY
+  ],
+  // A withdrawal is of an ORS already on an accreditation.
+  hasAccreditation: () => true,
+  buildApplicationSummary: buildWithdrawOverseasSiteSummary,
+  describeCardSite,
+  cardAlwaysShowsSubmittedOn: true,
+  standardLifecycle: {
+    // AC4a: never charged, so no charge and no payment reference ("-"), while
+    // the payment date is still taken.
+    readPaymentDetails: () => null,
+    // Q2: every item in the same operator request.
+    relatedWorkItems: true,
+    // Q6: an approval names the date the ORS leaves the accreditation.
+    effectiveDate: true,
+    // RA-813: the date is when the ORS leaves the accreditation, not when it
+    // is accredited from. Provisional wording, pending content design.
+    effectiveDateLabel: 'Withdrawal effective date',
+    // Provisional copy: not in the design, pending content design review.
+    contactConfirmedBanners: {
+      approved: {
+        title: 'Applicant contacted',
+        text: 'The applicant has been contacted and the overseas reprocessing site has been withdrawn from their accreditation.'
+      },
+      rejected: {
+        title: 'Applicant contacted',
+        text: 'The applicant has been contacted and the overseas reprocessing site stays on their accreditation.'
+      }
+    }
+  }
+}
+
+export const withdrawOverseasSiteModule = {
+  type: withdrawOverseasSiteType,
+  async register(server) {
+    registerModuleDetailTemplates(withdrawOverseasSiteType.id, {
+      v1: DETAIL_TEMPLATE_V1
+    })
+    server.route(buildStandardLifecycleRoutes(withdrawOverseasSiteType.id))
+  }
+}

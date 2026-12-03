@@ -8,16 +8,20 @@
  *    the work item so the payment details can be pre-populated and so an
  *    application that is no longer duly-makeable bounces before the user
  *    types a date they cannot submit.
- *  - POST same path — validates the date, hands off to
+ *  - POST same path — validates the date (or, for a card-paid work item,
+ *    that the documents are confirmed), hands off to
  *    {@link createDulyMakingService} and PRG-redirects to the detail page.
  *
  * Validation failures re-render in place with `.code(400)` and a GOV.UK
- * error summary anchored to the date input. Structural failures (409, 404,
+ * error summary anchored to the field at fault: the date input, or the
+ * documents checkbox for a card-paid work item. Structural failures (409, 404,
  * a wiring fault) redirect with a flash banner instead: a field error would
  * be actively misleading when the problem is not the field.
  *
- * RA-782 / RA-659. A work item with no charge (an ORS update) has no payment
- * date: the page shows the charge and payment reference as "-", asks for no
+ * RA-782 / RA-659. A work item with no charge (an ORS update, a new
+ * registered ORS) has no payment date (RA-813: an ORS withdrawal is never
+ * charged but does take one): the page shows the charge and payment
+ * reference as "-", asks for no
  * date, and the POST validates and sends none. management-be says which
  * (`takesPaymentDate` on `GET /work-items/{id}/duly-make`, from the work
  * item's charge, RA-659); `takesPaymentDate(typeId)` is only the fallback when that is not to
@@ -48,6 +52,7 @@ import {
 import { evaluateDulyMakeEligibility } from './eligibility.js'
 import {
   PAYMENT_DATE_ID,
+  buildDocumentsErrorSummary,
   buildPaymentDateErrorSummary,
   isPaymentDateErrorCode,
   messageForErrorCode,
@@ -56,6 +61,7 @@ import {
 } from './payment-date.js'
 import { createDulyMakingService } from './service.js'
 import { loadDulyMakeDetails } from './related-work-items.js'
+import { formatDateShortGds } from '#/config/nunjucks/filters/format-date.js'
 
 const VIEW_PATH = 'standard-lifecycle/duly-making/index'
 const NOT_FOUND_VIEW = 'work-items/not-found'
@@ -101,7 +107,11 @@ function flashBanner(request, banner) {
  * (`standardLifecycle.readPaymentDetails`): which payload fields hold the
  * charge and the payment reference differs between types.
  *
- * RA-782. `withPaymentDate` is false for a work item that is never charged.
+ * RA-782. `withPaymentDate` is false for a work item that takes no payment
+ * date (an ORS update, which is never charged).
+ *
+ * RA-813. A type that takes a payment date but is never charged (an ORS
+ * withdrawal) has `readPaymentDetails` return null: both show "-".
  */
 export function buildPaymentDetails(
   workItem,
@@ -111,7 +121,11 @@ export function buildPaymentDetails(
   if (!withPaymentDate) {
     return { chargeAmount: NO_PAYMENT, paymentReference: NO_PAYMENT }
   }
-  const raw = getStandardLifecycle(typeId)?.readPaymentDetails?.(workItem) ?? {}
+  const read = getStandardLifecycle(typeId)?.readPaymentDetails?.(workItem)
+  if (read === null) {
+    return { chargeAmount: NO_PAYMENT, paymentReference: NO_PAYMENT }
+  }
+  const raw = read ?? {}
   // `formatChargeAmount` returns null for absent/non-integer only. A
   // legitimate 0 formats as "£0.00" and must NOT collapse to "Not provided" —
   // `??` rather than `||` is doing real work here.
@@ -155,10 +169,12 @@ function renderForm(
     statusCode = 200
   }
 ) {
-  const errorMessage = messageForErrorCode(errorCode)
+  const documentsError = errorCode === DOCUMENTS_NOT_CONFIRMED
+  const errorMessage = documentsError ? null : messageForErrorCode(errorCode)
   return h
     .view(VIEW_PATH, {
-      pageTitle: errorMessage ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
+      pageTitle:
+        errorMessage || documentsError ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
       heading: HEADING,
       breadcrumbs: breadcrumbs(id, applicationRef),
       workItem: { id, applicationRef },
@@ -170,7 +186,11 @@ function renderForm(
       cancelHref: detailHref(id),
       values,
       errorMessage,
-      errorSummary: buildPaymentDateErrorSummary(errorCode)
+      errorSummary: documentsError
+        ? buildDocumentsErrorSummary(DOCUMENTS_ERROR_TEXT)
+        : buildPaymentDateErrorSummary(errorCode),
+      cardPayment: Boolean(dulyMakeDetails.cardPayment),
+      documentsError: documentsError ? DOCUMENTS_ERROR_TEXT : null
     })
     .code(statusCode)
 }
@@ -248,11 +268,13 @@ export function makeShowDulyMakingController({ typeId }) {
         typeId,
         id,
         applicationRef: applicationRefOf(workItem),
-        paymentDetails: buildPaymentDetails(
-          workItem,
-          typeId,
-          dulyMakeDetails.takesPaymentDate
-        ),
+        paymentDetails:
+          cardPaymentDetails(dulyMakeDetails) ??
+          buildPaymentDetails(
+            workItem,
+            typeId,
+            dulyMakeDetails.takesPaymentDate
+          ),
         dulyMakeDetails
       })
     }
@@ -278,9 +300,12 @@ export function makeSubmitDulyMakingController({
         user
       })
       const withDate = dulyMakeDetails.takesPaymentDate
-      const validation = withDate
-        ? validatePaymentDate(values)
-        : { ok: true, value: null }
+      const paidByCard = Boolean(dulyMakeDetails.cardPayment)
+      const validation = validateSubmission(
+        dulyMakeDetails,
+        values,
+        request.payload
+      )
       if (!validation.ok) {
         return renderInvalid(h, {
           typeId,
@@ -304,45 +329,77 @@ export function makeSubmitDulyMakingController({
       })
 
       if (result.ok) {
-        flashBanner(
-          request,
-          withDate ? SUCCESS_BANNER : SUCCESS_BANNER_WITHOUT_PAYMENT
-        )
+        flashBanner(request, successBanner(paidByCard, withDate))
         return h.redirect(detailHref(id))
       }
 
-      logger.warn(
-        {
-          workItemId: id,
-          typeId,
-          outcome: result.outcome,
-          status: result.status,
-          errorCode: result.errorCode,
-          // The backend's `detail` is developer-facing. Log it; the user
-          // sees our own copy.
-          message: result.message
-        },
-        'Duly making failed'
-      )
-
-      // Only a payment-date rejection binds to the field, and only when the
-      // page has the field. Everything else is a page-level problem and a
-      // field error would point the user at the wrong thing.
-      if (withDate && isPaymentDateErrorCode(result.errorCode)) {
-        return renderInvalid(h, {
-          typeId,
-          id,
-          user,
-          dulyMakeDetails,
-          values,
-          errorCode: result.errorCode
-        })
-      }
-
-      flashBanner(request, bannerForFailure(result, withDate))
-      return h.redirect(detailHref(id))
+      return failed(h, request, {
+        typeId,
+        id,
+        user,
+        dulyMakeDetails,
+        values,
+        result
+      })
     }
   }
+}
+
+/**
+ * RA-720: a card-paid work item only needs the documents confirmed; one that
+ * takes a payment date needs a valid date; any other needs nothing.
+ */
+function validateSubmission(dulyMakeDetails, values, payload) {
+  if (dulyMakeDetails.cardPayment && payload?.documentsSubmitted !== 'yes') {
+    return { ok: false, errorCode: DOCUMENTS_NOT_CONFIRMED }
+  }
+  return dulyMakeDetails.takesPaymentDate
+    ? validatePaymentDate(values)
+    : { ok: true, value: null }
+}
+
+function successBanner(paidByCard, withDate) {
+  // RA-720: a card-paid work item records no payment date at duly making.
+  return withDate && !paidByCard ? SUCCESS_BANNER : SUCCESS_BANNER_DULY_MADE
+}
+
+/** A refused duly making: log it, then bind it to the field or the page. */
+function failed(
+  h,
+  request,
+  { typeId, id, user, dulyMakeDetails, values, result }
+) {
+  const withDate = dulyMakeDetails.takesPaymentDate
+  logger.warn(
+    {
+      workItemId: id,
+      typeId,
+      outcome: result.outcome,
+      status: result.status,
+      errorCode: result.errorCode,
+      // The backend's `detail` is developer-facing. Log it; the user
+      // sees our own copy.
+      message: result.message
+    },
+    'Duly making failed'
+  )
+
+  // Only a payment-date rejection binds to the field, and only when the
+  // page has the field. Everything else is a page-level problem and a
+  // field error would point the user at the wrong thing.
+  if (withDate && isPaymentDateErrorCode(result.errorCode)) {
+    return renderInvalid(h, {
+      typeId,
+      id,
+      user,
+      dulyMakeDetails,
+      values,
+      errorCode: result.errorCode
+    })
+  }
+
+  flashBanner(request, bannerForFailure(result, withDate))
+  return h.redirect(detailHref(id))
 }
 
 /** The three date boxes as posted, each empty when absent. */
@@ -371,9 +428,11 @@ async function renderInvalid(
     typeId,
     id,
     applicationRef: item.ok ? applicationRefOf(item.workItem) : null,
-    paymentDetails: item.ok
-      ? buildPaymentDetails(item.workItem, typeId, withDate)
-      : unreadPaymentDetails(withDate),
+    paymentDetails:
+      cardPaymentDetails(dulyMakeDetails) ??
+      (item.ok
+        ? buildPaymentDetails(item.workItem, typeId, withDate)
+        : unreadPaymentDetails(typeId, withDate)),
     dulyMakeDetails,
     values,
     errorCode,
@@ -381,25 +440,51 @@ async function renderInvalid(
   })
 }
 
-/** The payment details when the work item could not be re-read. */
-function unreadPaymentDetails(withPaymentDate) {
-  return withPaymentDate
-    ? { chargeAmount: NOT_PROVIDED, paymentReference: NOT_PROVIDED }
-    : { chargeAmount: NO_PAYMENT, paymentReference: NO_PAYMENT }
+/**
+ * The payment details when the work item could not be re-read: nothing to
+ * read, so the same rules as `buildPaymentDetails` apply to an empty item
+ * (RA-813: "-" for a type that is never charged, "Not provided" otherwise).
+ */
+function unreadPaymentDetails(typeId, withPaymentDate) {
+  return buildPaymentDetails({}, typeId, withPaymentDate)
 }
+
+const DULY_MADE_TITLE = 'Application duly made'
 
 const SUCCESS_BANNER = {
   type: 'success',
-  title: 'Application duly made',
+  title: DULY_MADE_TITLE,
   text: 'The payment date has been recorded and the application is now duly made.'
 }
 
-// RA-782: nothing was paid, so no payment date was recorded.
-// Provisional copy: not in the design, pending content design review.
-const SUCCESS_BANNER_WITHOUT_PAYMENT = {
+// A duly make that records no payment date: an uncharged work item (RA-782),
+// or one paid by card (RA-720). The card path's text is Figma's (Case
+// Management service Duly Make - Payment date, the duly-made summary after a
+// card payment); the uncharged path reuses it.
+const SUCCESS_BANNER_DULY_MADE = {
   type: 'success',
-  title: 'Application duly made',
+  title: DULY_MADE_TITLE,
   text: 'The application is now duly made.'
+}
+
+const DOCUMENTS_NOT_CONFIRMED = 'documents-not-confirmed'
+const DOCUMENTS_ERROR_TEXT =
+  'Confirm that all required documents have been submitted with this application'
+
+/**
+ * RA-720: the payment details GOV.UK Pay confirmed: this work item's charge, the
+ * payment reference and the date it was paid. Null when there is no card payment.
+ */
+function cardPaymentDetails(dulyMakeDetails) {
+  const card = dulyMakeDetails?.cardPayment
+  if (!card) {
+    return null
+  }
+  return {
+    chargeAmount: formatChargeAmount(card.amountPence) ?? NOT_PROVIDED,
+    paymentReference: card.paymentReference ?? NOT_PROVIDED,
+    paymentDate: formatDateShortGds(card.paymentDate) || card.paymentDate
+  }
 }
 
 const FAILURE_TITLE = 'Could not complete duly making'

@@ -12,8 +12,8 @@ import {
   NO_PAYMENT,
   formatChargeAmount
 } from '#/server/common/helpers/format/charge-amount.js'
-import { takesPaymentDate } from '#/server/work-items/core/standard-lifecycle/lifecycle.js'
 import { getWorkItemType } from '#/server/work-items/core/registry.js'
+import { getStandardLifecycle } from '#/server/work-items/core/standard-lifecycle/lifecycle.js'
 import { requestTypeLabel } from '#/server/work-items/core/request-type-label.js'
 import { stateTagClass } from '#/server/work-items/core/state-badge.js'
 import { NO_VALUE } from './application-summary.js'
@@ -26,9 +26,9 @@ export const ACCREDITATION_HEADING = 'Accreditation'
 /**
  * One request from the same submission: its reference, site ("Name (ORS id)"),
  * type, charge and status. A type that is never charged (a new registered
- * ORS, an ORS update) shows no charge, as its case header and Duly make
- * page do, never "£0.00" (user, 2026-12-03). A charged type's missing
- * charge is the empty value.
+ * ORS, an ORS update, an ORS withdrawal) shows no charge, as its case header
+ * and Duly make page do, never "£0.00" (user, 2026-12-03; RA-813). A charged
+ * type's missing charge is the empty value.
  */
 export function relatedWorkItemRow(related) {
   const type = getWorkItemType(related.typeId)
@@ -42,12 +42,26 @@ export function relatedWorkItemRow(related) {
       requestTypeLabel(type, { site: { selected: related.selected } }) ??
       related.typeId ??
       NO_VALUE,
-    charge: takesPaymentDate(related.typeId)
-      ? (formatChargeAmount(related.chargePence) ?? NO_VALUE)
-      : NO_PAYMENT,
+    charge: isNeverCharged(related.typeId)
+      ? NO_PAYMENT
+      : (formatChargeAmount(related.chargePence) ?? NO_VALUE),
     status: stateDisplayName(type, related.stateId),
     statusTagClass: stateTagClass(related.stateId)
   }
+}
+
+/**
+ * RA-813: a standard-lifecycle type that is never charged: it has no payment
+ * details (an ORS update, a new registered ORS) or reads none (an ORS
+ * withdrawal, which still takes a payment date).
+ */
+function isNeverCharged(typeId) {
+  const lifecycle = getStandardLifecycle(typeId)
+  return (
+    lifecycle !== null &&
+    (lifecycle.readPaymentDetails === undefined ||
+      lifecycle.readPaymentDetails({}) === null)
+  )
 }
 
 /** "Site name (ORS id)", as in the add-ORS case header title. */

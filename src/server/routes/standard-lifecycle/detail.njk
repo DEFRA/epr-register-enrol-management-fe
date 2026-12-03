@@ -64,7 +64,7 @@
   {% if workItem.canChangeValidFrom %}
     <li>
       {{ appActionLink({
-        text: "Change valid from date",
+        text: workItem.changeValidFromLabel or "Change valid from date",
         href: workItem.changeValidFromHref,
         classes: "govuk-link",
         disabled: user.isReadOnly,

@@ -9,16 +9,18 @@
  *
  *   standardLifecycle: {
  *     // Optional; left out by a type that is never charged (an ORS
- *     // update). The raw payment values the Duly make page shows; the
- *     // shared page formats them and says "Not provided" for a missing one.
+ *     // update, a new registered ORS). The raw payment values the Duly make
+ *     // page shows; the shared page formats them and says "Not provided" for
+ *     // a missing one. RA-813: return null for a type that is never charged
+ *     // but still takes a payment date (an ORS withdrawal): both show "-".
  *     readPaymentDetails: (workItem) => ({ chargePence, paymentReference }),
  *     // Optional. The management-be calls. Each defaults to the type-less
  *     // Standard-lifecycle endpoint (`/work-items/{id}/duly-make` etc.).
  *     backend: { dulyMake, recordDecision, confirmContact, changeValidFrom },
  *     // Optional. When true the Duly make page lists every work item from
  *     // the same submission, this one included ("Related change
- *     // requests"), read from management-be's
- *     // `GET /work-items/{id}/duly-make`; none for a one-site submission.
+ *     // applications"), read from management-be's
+ *     // `GET /work-items/{id}/duly-make`, a submission of one included.
  *     relatedWorkItems: true,
  *     // Optional. The "Applicant contacted" success banner's copy by
  *     // outcome, `{ title, text }` each; an outcome left out keeps the
@@ -29,6 +31,11 @@
  *     // (see `decision/effective-date.js`), and (RA-800) it can be
  *     // corrected while the approval awaits applicant contact.
  *     effectiveDate: true,
+ *     // Optional. RA-813: what that date is called, default "Valid from
+ *     // date". An ORS withdrawal's is when the ORS leaves the accreditation,
+ *     // so it says "Withdrawal effective date" on the Make determination
+ *     // page, its errors, the change link and page, and the history rows.
+ *     effectiveDateLabel: 'Withdrawal effective date'
  *   }
  *
  * RA-659. Whether the Duly make page asks for a payment date is not a type
@@ -93,6 +100,33 @@ export function getStandardLifecycle(typeId) {
  */
 export function takesEffectiveDate(typeId) {
   return getStandardLifecycle(typeId)?.effectiveDate === true
+}
+
+export const DEFAULT_EFFECTIVE_DATE_LABEL = 'Valid from date'
+
+/**
+ * RA-813: what the type calls its effective date (the title-case label, e.g.
+ * "Valid from date"). Every type says "Valid from date" unless it declares
+ * `standardLifecycle.effectiveDateLabel`.
+ *
+ * @param {string | null | undefined} typeId
+ * @returns {string}
+ */
+export function effectiveDateLabel(typeId) {
+  return (
+    getStandardLifecycle(typeId)?.effectiveDateLabel ??
+    DEFAULT_EFFECTIVE_DATE_LABEL
+  )
+}
+
+/**
+ * The label in running text: "valid from date", "withdrawal effective date".
+ *
+ * @param {string} label
+ * @returns {string}
+ */
+export function lowerCaseLabel(label) {
+  return label.charAt(0).toLowerCase() + label.slice(1)
 }
 
 /**

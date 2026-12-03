@@ -131,6 +131,8 @@ export function validatePaymentDate(values, now = new Date()) {
   return { ok: true, value: read.value }
 }
 
+export const ERROR_SUMMARY_TITLE = 'There is a problem'
+
 /**
  * Build a `govukErrorSummary` model for a payment-date failure.
  *
@@ -143,8 +145,21 @@ export function buildPaymentDateErrorSummary(errorCode) {
     return null
   }
   return {
-    titleText: 'There is a problem',
+    titleText: ERROR_SUMMARY_TITLE,
     items: [{ text: message, href: PAYMENT_DATE_ANCHOR }]
+  }
+}
+
+const DOCUMENTS_ANCHOR = '#documentsSubmitted'
+
+/**
+ * RA-720: the error summary for a duly make submitted without confirming the
+ * documents, linking to the documents checkbox.
+ */
+export function buildDocumentsErrorSummary(text) {
+  return {
+    titleText: ERROR_SUMMARY_TITLE,
+    items: [{ text, href: DOCUMENTS_ANCHOR }]
   }
 }
 
