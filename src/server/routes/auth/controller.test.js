@@ -182,6 +182,88 @@ describe('regulatorCallbackController re-authentication (RA-857)', () => {
   })
 })
 
+// RA-857: the auth_time backstop after an idle timeout.
+describe('regulatorCallbackController auth_time check (RA-857)', () => {
+  const REAUTH_AT = 1_700_000_000_000
+
+  function signIn(claims) {
+    const { request, yar, logger } = makeRequest({
+      query: { code: 'c', state: 's' },
+      session: {
+        oauthState: 's',
+        oauthNonce: 'n',
+        pkceVerifier: 'v',
+        reauthRequiredAt: REAUTH_AT
+      }
+    })
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return { id_token: 't' }
+      },
+      async text() {
+        return ''
+      }
+    }))
+    const { regulatorCallbackController } = buildOk({
+      fetchImpl,
+      verifyIdToken: vi.fn(async () => ({
+        oid: 'oid-1',
+        roles: [REQUIRED_ROLE],
+        ...claims
+      }))
+    })
+    return { run: () => regulatorCallbackController(request, h), yar, logger }
+  }
+
+  test('refuses an auth_time more than 5 minutes before the timeout with a page, not a redirect', async () => {
+    const { run, yar, logger } = signIn({
+      auth_time: REAUTH_AT / 1000 - 5 * 60 - 1
+    })
+
+    const result = await run()
+
+    expect(result.viewPath).toBe('error/index')
+    expect(result.statusCode).toBe(401)
+    expect(result.redirected).toBeUndefined()
+    expect(yar._store.user).toBeUndefined()
+    expect(yar._store.reauthRequiredAt).toBe(REAUTH_AT)
+    expect(logger.warn).toHaveBeenCalled()
+  })
+
+  test('allows an auth_time a few seconds before the timeout (clock skew)', async () => {
+    const { run, yar } = signIn({ auth_time: REAUTH_AT / 1000 - 5 })
+
+    const result = await run()
+
+    expect(result.redirected).toBe('/work-items')
+    expect(yar._store.user).toMatchObject({ id: 'oid-1' })
+  })
+
+  test('allows a fresh auth_time and clears the flag', async () => {
+    const { run, yar } = signIn({ auth_time: REAUTH_AT / 1000 + 60 })
+
+    const result = await run()
+
+    expect(result.redirected).toBe('/work-items')
+    expect(yar._store.reauthRequiredAt).toBeUndefined()
+  })
+
+  test('allows the sign-in with a warning when the token has no auth_time', async () => {
+    const { run, yar, logger } = signIn({})
+
+    const result = await run()
+
+    expect(result.redirected).toBe('/work-items')
+    expect(yar._store.user).toMatchObject({ id: 'oid-1' })
+    expect(logger.warn).toHaveBeenCalledWith(
+      {},
+      expect.stringContaining('auth_time')
+    )
+  })
+})
+
 describe('regulatorCallbackController', () => {
   test('rejects when state does not match stored state', async () => {
     const { request, logger } = makeRequest({

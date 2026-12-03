@@ -37,24 +37,33 @@ All routes are protected by `server.auth.default('session')`. Public routes (hea
 
 ## Session lifetime (RA-857)
 
-A session ends after `SESSION_IDLE_TIMEOUT` (default 20 minutes) without an
-authenticated request. Each authenticated request records its time in the
-session, and yar re-saves a changed session with a fresh `SESSION_CACHE_TTL` /
-`SESSION_COOKIE_TTL` (4 hours), so those 4 hours run from the last request,
-not from sign-in. A session that stays active has no fixed maximum. The idle check lives in
-`src/server/common/helpers/auth/session-idle-timeout.js` and is shared by the
-production and local stub `yar-session` schemes; the test bypass scheme
-skips it.
+A session ends at whichever comes first:
+
+- `SESSION_IDLE_TIMEOUT` (default 20 minutes) without an authenticated
+  request.
+- `SESSION_CACHE_TTL` (4 hours) after sign-in, however active the session is.
+  Each request re-saves the session, which renews the cookie and cache TTLs,
+  so the maximum is checked against `loginAt`, the sign-in time that
+  `markLoginAndNotifyPrevious` (RA-462) records.
+
+Both checks live in `src/server/common/helpers/auth/session-idle-timeout.js`
+and are shared by the production and local stub `yar-session` schemes; the
+test bypass scheme skips them. Sessions are kept in the server-side cache,
+with only their id in the cookie (`maxCookieSize: 0`).
 
 When a session goes idle it is reset, `reauthRequiredAt` is stored in the
 fresh server-side session, and the caller is sent to login. The next Entra ID
 sign-in then sends `prompt=login`, which forces the caller to enter their
 credentials again rather than being signed back in by the Entra ID SSO
-session. A successful sign-in clears the flag. There is no `auth_time` check
-in the callback: Entra ID id_tokens don't carry that claim, so `prompt=login`
-is the protection
+session
 ([Microsoft docs](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow)).
-The Entra ID session itself is not ended on timeout.
+As a backstop, the callback refuses a sign-in whose `auth_time` is more than 5
+minutes before the timeout. `auth_time` is an
+[optional claim](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference)
+that each environment's app registration must add under **Token
+configuration**. Until it does, the callback logs a warning and allows the
+sign-in. A successful sign-in clears the flag. The Entra ID session itself is
+not ended on timeout.
 
 ## Roles
 

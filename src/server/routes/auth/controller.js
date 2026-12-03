@@ -25,6 +25,12 @@ import { REAUTH_REQUIRED_KEY } from '#/server/common/helpers/auth/session-idle-t
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 
 const LOGIN_PATH = '/auth/regulator/login'
+
+// RA-857: leeway for Entra ID's clock running behind ours when comparing
+// auth_time with reauthRequiredAt. A silent SSO re-sign-in carries an
+// auth_time at least session.idleTimeoutMs old (20 minutes by default), so
+// the leeway can't let one through while the idle timeout is longer than it.
+const AUTH_TIME_CLOCK_SKEW_MS = 300000 // 5 minutes
 const LOGOUT_PATH = '/auth/logout'
 const LOGGED_OUT_PATH = '/auth/logged-out'
 
@@ -124,10 +130,9 @@ export function createAuthControllers({
     })
 
     // RA-857: after an idle timeout, make Entra ID ask for credentials
-    // again rather than silently reusing its SSO session. Entra ID tokens
-    // carry no auth_time claim, so the callback can't check this and
-    // prompt=login is the protection: it "forces the user to enter their
-    // credentials on that request, negating single-sign on".
+    // again rather than silently reusing its SSO session: prompt=login
+    // "forces the user to enter their credentials on that request, negating
+    // single-sign on". The callback checks auth_time as a backstop.
     // https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow
     if (request.yar.get(REAUTH_REQUIRED_KEY)) {
       params.set('prompt', 'login')
@@ -141,6 +146,8 @@ export function createAuthControllers({
     const storedState = request.yar.get('oauthState')
     const storedNonce = request.yar.get('oauthNonce')
     const storedVerifier = request.yar.get('pkceVerifier')
+    // RA-857: read before anything below resets the session.
+    const reauthRequiredAt = request.yar.get(REAUTH_REQUIRED_KEY)
 
     if (!code || !state || state !== storedState) {
       logWarn(request, 'oauth callback: state mismatch or missing code', {
@@ -232,6 +239,42 @@ export function createAuthControllers({
         err
       })
       return h.redirect(LOGIN_PATH)
+    }
+
+    // RA-857: after an idle timeout the sign-in must be a fresh one. An ID
+    // token authenticated before the timeout means Entra ID ignored
+    // prompt=login, so refuse it with a page rather than a redirect to login,
+    // which would loop; the flag stays set. auth_time is an optional claim
+    // that each environment's app registration must add (Token configuration);
+    // until it does, the check logs a warning and lets the sign-in through.
+    // https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference
+    const hasAuthTime = typeof claims.auth_time === 'number'
+
+    if (reauthRequiredAt && !hasAuthTime) {
+      logWarn(
+        request,
+        'oauth callback: re-authentication required but id_token has no auth_time; allowing sign-in'
+      )
+    }
+
+    if (
+      reauthRequiredAt &&
+      hasAuthTime &&
+      claims.auth_time * 1000 < reauthRequiredAt - AUTH_TIME_CLOCK_SKEW_MS
+    ) {
+      logWarn(
+        request,
+        'oauth callback: id_token auth_time predates the idle timeout; refusing sign-in',
+        { authTime: claims.auth_time, reauthRequiredAt }
+      )
+      return h
+        .view('error/index', {
+          pageTitle: 'You need to sign in again',
+          heading: 'You need to sign in again',
+          message:
+            'You were signed out because you were inactive. Sign in again, entering your password when asked.'
+        })
+        .code(statusCodes.unauthorized)
     }
 
     // RA-323 / RA-335: a caseworker holds the regulator Entra ID app role;
