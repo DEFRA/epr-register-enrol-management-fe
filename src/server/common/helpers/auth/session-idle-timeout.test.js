@@ -4,6 +4,7 @@ import { config } from '#/config/config.js'
 import {
   REAUTH_REQUIRED_KEY,
   isSessionIdle,
+  isSessionPastMaxAge,
   touchLastActivity,
   yarSessionAuthenticate
 } from './session-idle-timeout.js'
@@ -119,5 +120,59 @@ describe('yarSessionAuthenticate', () => {
     expect(Object.fromEntries(yar._store)).toEqual({
       [REAUTH_REQUIRED_KEY]: NOW
     })
+  })
+})
+
+// RA-857: a fixed maximum, measured from sign-in, however active the session.
+describe('isSessionPastMaxAge', () => {
+  const FOUR_HOURS_MS = 4 * 60 * 60 * 1000
+
+  test('has no maximum without a recorded sign-in time', () => {
+    expect(isSessionPastMaxAge(fakeYar(), FOUR_HOURS_MS)).toBe(false)
+  })
+
+  test('is within the maximum just before it', () => {
+    const yar = fakeYar({ loginAt: NOW - FOUR_HOURS_MS + 1 })
+    expect(isSessionPastMaxAge(yar, FOUR_HOURS_MS)).toBe(false)
+  })
+
+  test('is past the maximum exactly at it', () => {
+    const yar = fakeYar({ loginAt: NOW - FOUR_HOURS_MS })
+    expect(isSessionPastMaxAge(yar, FOUR_HOURS_MS)).toBe(true)
+  })
+})
+
+describe('yarSessionAuthenticate maximum session age (RA-857)', () => {
+  const user = { id: 'user-1', roles: ['standard'] }
+  const maxAgeMs = config.get('session.cache.ttl')
+
+  test('ends an active session that signed in the maximum age ago, without flagging re-authentication', () => {
+    const yar = fakeYar({
+      user,
+      loginAt: NOW - maxAgeMs,
+      lastActivityAt: NOW - 60000
+    })
+    const h = mockH()
+
+    yarSessionAuthenticate({ yar }, h)
+
+    expect(yar.reset).toHaveBeenCalled()
+    expect(h.authenticated).not.toHaveBeenCalled()
+    expect(h.unauthenticated.mock.calls[0][0].output.statusCode).toBe(401)
+    expect(Object.fromEntries(yar._store)).toEqual({})
+  })
+
+  test('keeps an active session inside the maximum age', () => {
+    const yar = fakeYar({
+      user,
+      loginAt: NOW - maxAgeMs + 60000,
+      lastActivityAt: NOW - 60000
+    })
+    const h = mockH()
+
+    yarSessionAuthenticate({ yar }, h)
+
+    expect(h.authenticated).toHaveBeenCalled()
+    expect(yar.reset).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,7 @@
 import Boom from '@hapi/boom'
 
 import { config } from '#/config/config.js'
+import { LOGIN_AT_KEY } from './concurrent-login.js'
 
 const LAST_ACTIVITY_KEY = 'lastActivityAt'
 
@@ -21,6 +22,19 @@ export function isSessionIdle(yar, idleTimeoutMs) {
   return Date.now() - lastActivityAt >= idleTimeoutMs
 }
 
+// RA-857: a session also ends session.cache.ttl (4 hours) after sign-in,
+// however active it is. Every request re-saves the session, which renews the
+// cookie and cache TTLs, so without this an active session never expires.
+// Measured from loginAt, which markLoginAndNotifyPrevious (RA-462) stamps on
+// every sign-in, real and stub. A session with no loginAt has no maximum.
+export function isSessionPastMaxAge(yar, maxAgeMs) {
+  const loginAt = yar.get(LOGIN_AT_KEY)
+  if (!loginAt) {
+    return false
+  }
+  return Date.now() - loginAt >= maxAgeMs
+}
+
 export function touchLastActivity(yar) {
   yar.set(LAST_ACTIVITY_KEY, Date.now())
 }
@@ -38,6 +52,11 @@ export function yarSessionAuthenticate(request, h) {
   if (isSessionIdle(request.yar, config.get('session.idleTimeoutMs'))) {
     request.yar.reset()
     request.yar.set(REAUTH_REQUIRED_KEY, Date.now())
+    return h.unauthenticated(Boom.unauthorized(null, 'session'))
+  }
+
+  if (isSessionPastMaxAge(request.yar, config.get('session.cache.ttl'))) {
+    request.yar.reset()
     return h.unauthenticated(Boom.unauthorized(null, 'session'))
   }
 
