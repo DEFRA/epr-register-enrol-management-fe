@@ -76,7 +76,7 @@ function effectiveDateEntry(workItem) {
   const value = formatHeaderDate(workItem?.payload?.effectiveDate)
   return value === NO_VALUE
     ? null
-    : { key: 'effective-date', label: 'Withdrawal effective date', value }
+    : { key: 'effective-date', label: 'Valid to date', value }
 }
 
 function siteRows(site, workItemId) {

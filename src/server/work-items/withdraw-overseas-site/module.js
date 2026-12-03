@@ -61,7 +61,7 @@ export const withdrawOverseasSiteType = {
     effectiveDate: true,
     // RA-813: the date is when the ORS leaves the accreditation, not when it
     // is accredited from. Provisional wording, pending content design.
-    effectiveDateLabel: 'Withdrawal effective date',
+    effectiveDateLabel: 'Valid to date',
     // Provisional copy: not in the design, pending content design review.
     contactConfirmedBanners: {
       approved: {

@@ -132,12 +132,10 @@ describe('withdraw-overseas-site module (RA-813)', () => {
     })
   })
 
-  test('names the date "Withdrawal effective date" in every place (RA-813)', () => {
+  test('names the date "Valid to date" in every place (RA-813)', () => {
     registerWorkItemType(withdrawOverseasSiteType)
 
-    expect(effectiveDateLabel('withdraw-overseas-site')).toBe(
-      'Withdrawal effective date'
-    )
+    expect(effectiveDateLabel('withdraw-overseas-site')).toBe('Valid to date')
     expect(effectiveDateLabel('add-overseas-site')).toBe('Valid from date')
     expect(effectiveDateLabel(undefined)).toBe('Valid from date')
   })

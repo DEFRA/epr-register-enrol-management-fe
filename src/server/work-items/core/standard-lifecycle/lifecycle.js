@@ -33,9 +33,9 @@
  *     effectiveDate: true,
  *     // Optional. RA-813: what that date is called, default "Valid from
  *     // date". An ORS withdrawal's is when the ORS leaves the accreditation,
- *     // so it says "Withdrawal effective date" on the Make determination
+ *     // so it says "Valid to date" on the Make determination
  *     // page, its errors, the change link and page, and the history rows.
- *     effectiveDateLabel: 'Withdrawal effective date'
+ *     effectiveDateLabel: 'Valid to date'
  *   }
  *
  * RA-659. Whether the Duly make page asks for a payment date is not a type
@@ -120,7 +120,7 @@ export function effectiveDateLabel(typeId) {
 }
 
 /**
- * The label in running text: "valid from date", "withdrawal effective date".
+ * The label in running text: "valid from date", "valid to date".
  *
  * @param {string} label
  * @returns {string}
