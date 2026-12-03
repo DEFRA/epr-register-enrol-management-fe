@@ -95,6 +95,24 @@ function aNewOrsItem({ stateId = 'submitted', assignedToName = null } = {}) {
         contactEmail: 'ana@example.com',
         contactPhone: '+351 21 000 0000',
         operationCodes: ['R3', 'R13'],
+        code1: 'B3011',
+        code2: 'GC030',
+        code3: null,
+        repatriatedLoads: 'Returned to the UK by sea.',
+        conditionsOfExport: null,
+        interimSites: [
+          {
+            isNewSite: true,
+            country: 'Spain',
+            siteName: 'Vigo Transfer',
+            addressLine1: '1 Quay',
+            townOrCity: 'Vigo',
+            contactName: 'Ana Ruiz',
+            contactEmail: 'ana.ruiz@example.com',
+            contactPhone: '+34 1',
+            operationCodes: ['R13']
+          }
+        ],
         chargePence: 0
       }
     },
@@ -312,10 +330,40 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       ['Contact name', ['Ana Silva']],
       ['Contact email', ['ana@example.com']],
       ['Contact phone number', ['+351 21 000 0000']],
-      ['Operation code', ['R3, R13']]
+      ['Operation code', ['R3, R13']],
+      ['Basel/OECD codes', ['B3011, GC030']],
+      [
+        'Arrangements for rejected or returned loads',
+        ['Returned to the UK by sea.']
+      ]
     ])
     expect($('main').text()).not.toContain('Previous details')
     expect($('main').text()).not.toContain('Current version')
+  })
+
+  // User, 2026-12-03: every detail re-accreditation's add-ORS takes.
+  test('shows conditions of export when the operator answered it', async () => {
+    const item = aNewOrsItem()
+    item.payload.site.conditionsOfExport = true
+    const $ = await detailPage(item)
+
+    expect(
+      squash($('[data-testid="requested-details-conditions-of-export"]').text())
+    ).toBe('Yes')
+  })
+
+  test('lists the new ORS’s interim sites, numbered only once granted', async () => {
+    const $ = await detailPage()
+
+    expect(squash($('[data-testid="interim-sites-heading"]').text())).toBe(
+      'Interim sites (1)'
+    )
+    expect(squash($('[data-testid="interim-site-name"]').text())).toBe(
+      'Vigo Transfer'
+    )
+    expect(squash($('[data-testid="interim-site"]').text())).toContain(
+      'ana.ruiz@example.com'
+    )
   })
 
   test('an optional detail the operator left out shows the dash', async () => {

@@ -10,6 +10,7 @@
 {# `data-state-id` carries the raw state id for the journey tests.      #}
 {# ------------------------------------------------------------------- #}
 {% extends 'work-items/ors-detail-layout.njk' %}
+{% from "work-items/summary-macros.njk" import siteDetails %}
 
 {% block content %}
   <div data-testid="add-new-overseas-site-detail"
@@ -30,4 +31,23 @@
       </div>
     {% endfor %}
   </dl>
+
+  {# User, 2026-12-03: the new ORS's interim sites, as add-ORS lists them. #}
+  {% if applicationSummary.interimSites.length %}
+    <div class="govuk-!-margin-top-8" data-testid="interim-sites">
+      <h2 class="govuk-heading-m" data-testid="interim-sites-heading">Interim sites ({{ applicationSummary.interimSites.length }})</h2>
+      {% for interimSite in applicationSummary.interimSites %}
+        <div class="govuk-!-margin-bottom-4" data-testid="interim-site">
+          <h3 class="govuk-heading-s govuk-!-margin-bottom-2">
+            <span data-testid="interim-site-name">{{ interimSite.siteName }}</span>
+            {% if interimSite.shortAddress %}
+              <br>
+              <span class="govuk-!-font-weight-regular" data-testid="interim-site-summary-address">{{ interimSite.shortAddress }}</span>
+            {% endif %}
+          </h3>
+          {{ siteDetails(interimSite.details, 'interim-site') }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
 {% endblock %}
