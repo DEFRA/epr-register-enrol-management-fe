@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import {
+  determinationMadeRows,
+  validFromChangedRows
+} from './audit-log-valid-from.js'
+import {
   decorateAuditLog,
   detailRowsForAuditEntry,
   notificationFailureDetected,
@@ -2014,5 +2018,38 @@ describe('change-valid-from audit entries (RA-800 AC07)', () => {
   test('is not flagged as a failure', () => {
     const [decorated] = decorateAuditLog([entry])
     expect(decorated.isFailure).toBe(false)
+  })
+})
+
+describe('a type that names its effective date (RA-813)', () => {
+  const label = 'Withdrawal effective date'
+
+  test('the determination row uses the label', () => {
+    expect(
+      determinationMadeRows(
+        {
+          details: { outcome: 'approved', effectiveDate: '2027-06-01' }
+        },
+        label
+      )
+    ).toEqual([{ key: label, value: '01/06/2027' }])
+  })
+
+  test('the change rows use the lower-case label', () => {
+    const rows = validFromChangedRows(
+      {
+        createdBy: 'user-1',
+        details: {
+          previousEffectiveDate: '2027-06-01',
+          effectiveDate: '2027-06-15'
+        }
+      },
+      label
+    )
+    expect(rows.map((r) => r.key)).toEqual([
+      'Previous withdrawal effective date',
+      'New withdrawal effective date',
+      'Changed by'
+    ])
   })
 })

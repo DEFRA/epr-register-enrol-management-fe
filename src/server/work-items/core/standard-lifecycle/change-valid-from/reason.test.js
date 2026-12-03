@@ -57,6 +57,12 @@ describe('reason error codes (shared contract with management-be)', () => {
     expect(messageForReasonErrorCode(ERROR_REASON_REQUIRED)).toBe(
       'Enter a reason for the valid from date change'
     )
+    expect(
+      messageForReasonErrorCode(
+        ERROR_REASON_REQUIRED,
+        'withdrawal effective date'
+      )
+    ).toBe('Enter a reason for the withdrawal effective date change')
     expect(messageForReasonErrorCode(ERROR_REASON_TOO_LONG)).toBe(
       'Reason must be 200 words or fewer'
     )

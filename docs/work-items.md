@@ -259,7 +259,9 @@ export const myType = {
   standardLifecycle: {
     // Required, unless `paymentDate` is false: the raw charge (pence) and
     // payment reference the Duly make page shows. The page formats them and
-    // says "Not provided" for a gap.
+    // says "Not provided" for a gap. RA-813: return `null` for a type that is
+    // never charged but still takes a payment date (an ORS withdrawal): both
+    // show "-".
     readPaymentDetails: (workItem) => ({ chargePence, paymentReference }),
     // Optional: the management-be calls. Each defaults to the type-less
     // Standard-lifecycle endpoint (`POST /work-items/{id}/duly-make`,
@@ -279,7 +281,12 @@ export const myType = {
     // to 31 December inclusive; RA-795), and it can be corrected on the Change
     // valid from date page (RA-800).
     effectiveDate: true,
-    // Optional (RA-782): false for a type that is never charged. Its Duly make
+    // Optional (RA-813): what that date is called, "Valid from date" by
+    // default. The Make determination page, its errors, the change link and
+    // page and the history rows all use it.
+    effectiveDateLabel: 'Withdrawal effective date',
+    // Optional (RA-782): false for a type that takes no payment date (an ORS
+    // update, which is never charged). Its Duly make
     // page shows the charge and payment reference as "-", asks for no payment
     // date and sends management-be none (management-be refuses one), and the
     // type needs no `readPaymentDetails`. With `relatedWorkItems`,
@@ -330,6 +337,23 @@ An add-ORS approval mints nothing: the site joins an accreditation that
 already exists, so the approval banner has no accreditation ID. For the
 same reason it supplies its own `contactConfirmedBanners` (the site has, or
 has not, been added to the accreditation; provisional copy).
+
+### ORS withdrawal (RA-813)
+
+`withdraw-overseas-site/module.js` ("Withdraw approved ORS") is add-ORS's card and
+tabs over management-be's `withdraw-overseas-site` type. Its header
+(`routes/withdraw-overseas-site/case-header.js`) is the update-ORS layout
+(reference, location) with "-" for the charge; the payment date shows as for
+other types, because Duly make takes a mandatory payment date. Its
+`readPaymentDetails` returns `null`, which the shared Duly make page shows as
+"-" for the charge and payment reference. An approval takes the effective
+date the ORS leaves the accreditation (`effectiveDate: true`), called
+"Withdrawal effective date" throughout (`effectiveDateLabel`). Its Application
+summary (`routes/withdraw-overseas-site/application-summary.js` and
+`detail-v1.njk`) shows the ORS and its interim sites read-only, with an inset
+saying approval removes them all (shown only when the ORS has interim sites),
+and each interim site's short address when two share a name. There is no
+Query action.
 
 ### ORS update (RA-767 / RA-782)
 

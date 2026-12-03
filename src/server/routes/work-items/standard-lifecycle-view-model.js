@@ -4,6 +4,8 @@ import { evaluateLogDecisionEligibility } from '#/server/work-items/core/standar
 import { evaluateDulyMakeEligibility } from '#/server/work-items/core/standard-lifecycle/duly-making/eligibility.js'
 import {
   CHANGE_VALID_FROM_PAGE,
+  effectiveDateLabel,
+  lowerCaseLabel,
   CONFIRM_CONTACT_PAGE,
   DECISION_PAGE,
   DULY_MAKE_PAGE,
@@ -91,6 +93,7 @@ export function buildStandardLifecycleFields({
     // guards the page's own route.
     canChangeValidFrom: evaluateChangeValidFromEligibility(source, scope)
       .allowed,
+    changeValidFromLabel: `Change ${lowerCaseLabel(effectiveDateLabel(typeId))}`,
     changeValidFromHref: lifecyclePageHref(
       typeId,
       workItem.id,

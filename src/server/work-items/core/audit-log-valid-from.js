@@ -9,6 +9,10 @@
  */
 
 import { formatIsoDate } from './format-iso-date.js'
+import {
+  DEFAULT_EFFECTIVE_DATE_LABEL,
+  lowerCaseLabel
+} from './standard-lifecycle/lifecycle.js'
 
 export const DETERMINATION_MADE_ACTION = 'determination-made'
 
@@ -17,12 +21,15 @@ export const DETERMINATION_MADE_ACTION = 'determination-made'
  * made the determination and when are already in the entry's own header. No
  * approval or no date, no rows.
  */
-export function determinationMadeRows(entry) {
+export function determinationMadeRows(
+  entry,
+  label = DEFAULT_EFFECTIVE_DATE_LABEL
+) {
   if (entry.details?.outcome !== 'approved') {
     return []
   }
   const validFrom = formatIsoDate(entry.details.effectiveDate)
-  return validFrom ? [{ key: 'Valid from date', value: validFrom }] : []
+  return validFrom ? [{ key: label, value: validFrom }] : []
 }
 
 /**
@@ -40,14 +47,20 @@ export function summariseValidFromChanged(details) {
 }
 
 /** Detail rows: previous / new date, actor and a multiline reason. */
-export function validFromChangedRows(entry) {
+export function validFromChangedRows(
+  entry,
+  label = DEFAULT_EFFECTIVE_DATE_LABEL
+) {
   const details = entry.details ?? {}
   const rows = [
     {
-      key: 'Previous valid from date',
+      key: `Previous ${lowerCaseLabel(label)}`,
       value: formatIsoDate(details.previousEffectiveDate)
     },
-    { key: 'New valid from date', value: formatIsoDate(details.effectiveDate) },
+    {
+      key: `New ${lowerCaseLabel(label)}`,
+      value: formatIsoDate(details.effectiveDate)
+    },
     { key: 'Changed by', value: entry.createdByName ?? entry.createdBy }
   ].filter((row) => row.value)
 

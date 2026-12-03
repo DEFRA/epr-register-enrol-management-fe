@@ -38,7 +38,8 @@ import {
 import {
   DECISION_PAGE,
   lifecyclePageHref,
-  takesEffectiveDate
+  takesEffectiveDate,
+  effectiveDateLabel
 } from '../lifecycle.js'
 import { createDecisionService, DECISION_NOTE_MAX_LENGTH } from './service.js'
 import {
@@ -196,6 +197,7 @@ export function makeShowDecisionController({ typeId }) {
         cancelHref: detailHref(id),
         values: { decision: null, decisionNote: '', effectiveDate: EMPTY_DATE },
         showEffectiveDate: takesEffectiveDate(typeId),
+        effectiveDateLabel: effectiveDateLabel(typeId),
         effectiveDateId: EFFECTIVE_DATE_ID,
         decisionNoteMaxLength: DECISION_NOTE_MAX_LENGTH,
         errorSummary: null,
@@ -338,7 +340,11 @@ export function makeSubmitDecisionController({
       // so this means management-be moved. Bound to the field, like a local
       // error, rather than a banner.
       const message = isEffectiveDateErrorCode(result.errorCode)
-        ? effectiveDateMessage(result.errorCode, accreditationYearOf(workItem))
+        ? effectiveDateMessage(
+            result.errorCode,
+            accreditationYearOf(workItem),
+            effectiveDateLabel(typeId)
+          )
         : null
       if (message) {
         return renderWithErrors(h, {
@@ -404,7 +410,11 @@ function validateDecisionForm({
     if (checked.ok) {
       effectiveDate = checked.value
     } else {
-      const message = effectiveDateMessage(checked.errorCode, accreditationYear)
+      const message = effectiveDateMessage(
+        checked.errorCode,
+        accreditationYear,
+        effectiveDateLabel(typeId)
+      )
       fieldErrors.effectiveDate = message
       errorItems.push({ text: message, href: EFFECTIVE_DATE_ANCHOR })
     }
@@ -464,6 +474,7 @@ function renderWithErrors(
       cancelHref: detailHref(id),
       decisionNoteMaxLength: DECISION_NOTE_MAX_LENGTH,
       showEffectiveDate: takesEffectiveDate(typeId),
+      effectiveDateLabel: effectiveDateLabel(typeId),
       effectiveDateId: EFFECTIVE_DATE_ID,
       // The decision itself is deliberately NOT echoed back unless valid: an
       // invalid value is either a missing choice (nothing to echo) or a

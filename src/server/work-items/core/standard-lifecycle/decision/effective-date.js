@@ -25,6 +25,7 @@
  */
 
 import { readDateInput } from '../date-input.js'
+import { DEFAULT_EFFECTIVE_DATE_LABEL, lowerCaseLabel } from '../lifecycle.js'
 
 export const EFFECTIVE_DATE_FIELD = 'effectiveDate'
 
@@ -44,25 +45,19 @@ const MAX_FOUR_DIGIT_YEAR = 9999
 const DECEMBER_INDEX = 11
 const LAST_DAY_OF_DECEMBER = 31
 
-const EFFECTIVE_DATE_MESSAGES = {
-  [ERROR_REQUIRED]: () => 'Enter the valid from date',
-  [ERROR_INVALID]: () => 'Valid from date must be a real date',
-  [ERROR_BEFORE_YEAR_START]: (year) =>
-    year == null
-      ? null
-      : `Valid from date must be on or after 1 January ${year}`,
-  [ERROR_AFTER_YEAR_END]: (year) =>
-    year == null
-      ? null
-      : `Valid from date must be on or before 31 December ${year}`
-}
+const EFFECTIVE_DATE_ERROR_CODES = new Set([
+  ERROR_REQUIRED,
+  ERROR_INVALID,
+  ERROR_BEFORE_YEAR_START,
+  ERROR_AFTER_YEAR_END
+])
 
 /**
  * Is this an effective-date rejection from management-be (bind it to the
  * field), or something else (a banner)?
  */
 export function isEffectiveDateErrorCode(code) {
-  return typeof code === 'string' && code in EFFECTIVE_DATE_MESSAGES
+  return typeof code === 'string' && EFFECTIVE_DATE_ERROR_CODES.has(code)
 }
 
 /**
@@ -71,9 +66,31 @@ export function isEffectiveDateErrorCode(code) {
  *
  * @param {string} code
  * @param {number | null | undefined} accreditationYear
+ * @param {string} [label] RA-813: the type's name for the date
  */
-export function effectiveDateMessage(code, accreditationYear) {
-  return EFFECTIVE_DATE_MESSAGES[code]?.(accreditationYear) ?? null
+export function effectiveDateMessage(
+  code,
+  accreditationYear,
+  label = DEFAULT_EFFECTIVE_DATE_LABEL
+) {
+  // RA-813: `label` is the type's name for the date ("Valid from date"
+  // unless it declares another).
+  switch (code) {
+    case ERROR_REQUIRED:
+      return `Enter the ${lowerCaseLabel(label)}`
+    case ERROR_INVALID:
+      return `${label} must be a real date`
+    case ERROR_BEFORE_YEAR_START:
+      return accreditationYear == null
+        ? null
+        : `${label} must be on or after 1 January ${accreditationYear}`
+    case ERROR_AFTER_YEAR_END:
+      return accreditationYear == null
+        ? null
+        : `${label} must be on or before 31 December ${accreditationYear}`
+    default:
+      return null
+  }
 }
 
 /**

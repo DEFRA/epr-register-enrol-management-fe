@@ -11,11 +11,13 @@
  */
 
 import { addOverseasSiteModule } from './add-overseas-site/module.js'
+import { withdrawOverseasSiteModule } from './withdraw-overseas-site/module.js'
 import { reAccreditationModule } from './re-accreditation/module.js'
 import { updateOverseasSiteModule } from './update-overseas-site/module.js'
 
 export const workItemModules = [
   reAccreditationModule,
   addOverseasSiteModule,
-  updateOverseasSiteModule
+  updateOverseasSiteModule,
+  withdrawOverseasSiteModule
 ]
