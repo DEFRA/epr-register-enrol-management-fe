@@ -5,12 +5,16 @@ import { config } from '#/config/config.js'
 const sessionConfig = config.get('session')
 
 /**
- * Set options.maxCookieSize to 0 to always use server-side storage
+ * maxCookieSize: 0 keeps every session in the server-side cache, with only
+ * its id in the cookie. Without it yar puts a small session in the cookie
+ * itself, such as the one left after an idle timeout, which holds only
+ * reauthRequiredAt (RA-857). Matches the operator frontend and Admin.
  */
 export const sessionCache = {
   plugin: yar,
   options: {
     name: sessionConfig.cache.name,
+    maxCookieSize: 0,
     cache: {
       cache: sessionConfig.cache.name,
       expiresIn: sessionConfig.cache.ttl
