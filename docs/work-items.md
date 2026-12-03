@@ -334,7 +334,9 @@ are the same for every type. The detail controller layers the CTA flags on
 through `routes/work-items/standard-lifecycle-view-model.js`, and the
 `standard-lifecycle/detail.njk` template renders them; a type's own detail
 template extends it (re-accreditation's adds Continue review in the
-`lifecycleActionsExtra` block). A type with no generic actions sets
+`lifecycleActionsExtra` block; add-ORS puts its Query link in the link row under
+the lifecycle buttons with the `lifecycleActionLinks` block). A type with no
+generic actions sets
 `{% set lifecycleHidesGenericActions = true %}` at its template's top level,
 so the generic actions list and its "No actions" line never render under the
 lifecycle CTAs. Re-accreditation opts in with its own type-scoped

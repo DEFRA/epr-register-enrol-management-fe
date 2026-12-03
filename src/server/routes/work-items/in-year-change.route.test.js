@@ -2132,6 +2132,33 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       }
     )
 
+    // Always in the action link row under the lifecycle buttons, as on
+    // re-accreditation, whichever button the state offers.
+    test.each([
+      ['submitted', 'duly-make-cta'],
+      ['duly-made', 'log-decision-cta'],
+      ['assessment-started', 'log-decision-cta']
+    ])(
+      'sits in the link row under the buttons in a %s application',
+      async (stateId, ctaTestId) => {
+        const $ = await detailPage(stateId)
+
+        const ids = $('[data-testid="actions-panel"] [data-testid]')
+          .map((_, el) => $(el).attr('data-testid'))
+          .get()
+        expect(ids).toContain(ctaTestId)
+        expect(ids.indexOf('action-query')).toBeGreaterThan(
+          ids.indexOf(ctaTestId)
+        )
+        expect(ids.at(-1)).toBe('action-query')
+        expect(
+          $('[data-testid="add-overseas-site-query-cta"]').hasClass(
+            'app-case-panel__action-links'
+          )
+        ).toBe(true)
+      }
+    )
+
     test.each(['queried', 'updated', 'approved', 'rejected'])(
       'is not offered in a %s application',
       async (stateId) => {

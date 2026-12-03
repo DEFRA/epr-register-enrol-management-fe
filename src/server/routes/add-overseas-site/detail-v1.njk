@@ -7,8 +7,8 @@
 {# the application data replaced by the add-ORS site summary           #}
 {# (`applicationSummary`, built by the type's own summary builder).     #}
 {#                                                                      #}
-{# RA-698: the Query link and Continue review are offered in            #}
-{# `lifecycleActionsExtra`.                                             #}
+{# RA-698: Continue review is offered in `lifecycleActionsExtra`.       #}
+{# RA-848: the Query link in `lifecycleActionLinks`, under the buttons. #}
 {#                                                                      #}
 {# `data-state-id` carries the raw state id for the journey tests.      #}
 {# ------------------------------------------------------------------- #}
@@ -26,8 +26,7 @@
 {% endblock %}
 
 {# RA-698. "Continue review", the way out of `updated` once the operator    #}
-{# has answered a query, and "Query" (submitted, duly made and assessment). #}
-{# The `data-testid` hooks are an external contract.                      #}
+{# has answered a query. The `data-testid` hooks are an external contract. #}
 {% block lifecycleActionsExtra %}
   {% if workItem.canContinueReview %}
     <div data-testid="add-overseas-site-continue-review-cta">
@@ -42,6 +41,12 @@
       </form>
     </div>
   {% endif %}
+{% endblock %}
+
+{# RA-698 / RA-848. "Query" (submitted, duly made and assessment), in the  #}
+{# action link row under Duly make / Make Determination, as on           #}
+{# re-accreditation. The `data-testid` hooks are an external contract.    #}
+{% block lifecycleActionLinks %}
   {% if workItem.canQuery %}
     <div class="app-case-panel__action-links" data-testid="add-overseas-site-query-cta">
       {{ appActionLink({
