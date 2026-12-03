@@ -177,7 +177,7 @@ export const config = convict({
       }
     },
     idleTimeoutMs: {
-      doc: 'Idle-inactivity timeout in milliseconds. Applies alongside the absolute session.cache.ttl/session.cookie.ttl - whichever is reached first ends the session (RA-857).',
+      doc: 'Idle-inactivity timeout in milliseconds (RA-857). Each authenticated request resets it, and also renews session.cache.ttl/session.cookie.ttl, so those run from the last request rather than from sign-in.',
       format: Number,
       default: twentyMinutesMs,
       env: 'SESSION_IDLE_TIMEOUT'

@@ -37,9 +37,11 @@ All routes are protected by `server.auth.default('session')`. Public routes (hea
 
 ## Session lifetime (RA-857)
 
-A session ends at whichever comes first: the absolute `SESSION_CACHE_TTL` /
-`SESSION_COOKIE_TTL` (4 hours), or `SESSION_IDLE_TIMEOUT` (default 20
-minutes) without an authenticated request. The idle check lives in
+A session ends after `SESSION_IDLE_TIMEOUT` (default 20 minutes) without an
+authenticated request. Each authenticated request records its time in the
+session, and yar re-saves a changed session with a fresh `SESSION_CACHE_TTL` /
+`SESSION_COOKIE_TTL` (4 hours), so those 4 hours run from the last request,
+not from sign-in. A session that stays active has no fixed maximum. The idle check lives in
 `src/server/common/helpers/auth/session-idle-timeout.js` and is shared by the
 production and local stub `yar-session` schemes; the test bypass scheme
 skips it.
