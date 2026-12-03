@@ -33,11 +33,17 @@ export function buildAddNewOverseasSiteSummary({ workItem }) {
 const sharedField = (key) => SITE_FIELDS.find(([fieldKey]) => fieldKey === key)
 
 // Unlike an existing ORS, the new-ORS journey collects a state or region and a
-// postcode, the interim site's address shape, each kept on its own line.
+// postcode, the interim site's address shape. Figma (739 1129:29536, RA-797's
+// design) shows the location on one line, so every part is joined.
+const oneLine = (site) => {
+  const lines = interimSiteAddressLines(site)
+  return lines.length > 0 ? [lines.join(', ')] : []
+}
+
 const REQUESTED_DETAILS = [
   sharedField('ors-id'),
   sharedField('site-name'),
-  ['location', 'Location', interimSiteAddressLines],
+  ['location', 'Location', oneLine],
   sharedField('coordinates'),
   sharedField('contact-name'),
   sharedField('contact-email'),

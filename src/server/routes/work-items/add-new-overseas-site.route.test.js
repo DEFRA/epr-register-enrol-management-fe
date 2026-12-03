@@ -307,7 +307,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     expect(rows).toEqual([
       ['ORS ID', ['016']],
       ['Site name', ['Lisbon Plastics']],
-      ['Location', ['1 Rua Nova', 'Lisbon', 'Lisboa', '1100-148', 'Portugal']],
+      ['Location', ['1 Rua Nova, Lisbon, Lisboa, 1100-148, Portugal']],
       ['Coordinates', ['38.7223, -9.1393']],
       ['Contact name', ['Ana Silva']],
       ['Contact email', ['ana@example.com']],
