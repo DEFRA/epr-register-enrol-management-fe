@@ -254,6 +254,18 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     ])
   })
 
+  // RA-659 story 12: an accredited operator's submission that also holds
+  // accreditation items carries the accreditation's reference.
+  test('a mixed submission still shows the Registration number', async () => {
+    const workItem = aNewOrsItem()
+    workItem.payload.accreditationReference = 'ACC-PL-0001'
+    const $ = await detailPage(workItem)
+
+    const header = squash($('[data-testid="case-header-meta"]').text())
+    expect(header).toContain('Registration number: R26EX0500030001PL')
+    expect(header).not.toContain('Accreditation number')
+  })
+
   test('has the four ORS tabs, with Application summary active', async () => {
     const $ = await detailPage()
 

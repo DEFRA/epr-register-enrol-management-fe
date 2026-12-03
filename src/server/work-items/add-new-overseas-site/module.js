@@ -45,7 +45,8 @@ export const addNewOverseasSiteType = {
   buildCaseHeader: (args) =>
     buildOrsCaseHeader(args, {
       withReferenceAndLocation: true,
-      charged: false
+      charged: false,
+      registrationOnly: true
     }),
   caseTabs: [
     APPLICATION_SUMMARY_TAB_KEY,

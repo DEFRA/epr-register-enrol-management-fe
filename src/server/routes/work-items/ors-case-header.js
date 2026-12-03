@@ -33,11 +33,19 @@ import { siteLocation } from './ors-summary-rows.js'
  * @param {boolean} [options.withReferenceAndLocation] show the application
  *   reference above the title and the site's location in the meta
  * @param {boolean} [options.charged] false for a type that is never charged
+ * @param {boolean} [options.registrationOnly] true for a type that never
+ *   belongs to an accreditation. The payload's `accreditationReference` is
+ *   the whole submission's, so a mixed submission sets it on this type's
+ *   items too.
  * @returns {object} the `appCaseHeader` macro params
  */
 export function buildOrsCaseHeader(
   { header, workItem, assignment },
-  { withReferenceAndLocation = false, charged = true } = {}
+  {
+    withReferenceAndLocation = false,
+    charged = true,
+    registrationOnly = isRegistrationOnlyChange(workItem?.payload)
+  } = {}
 ) {
   const payload = workItem?.payload ?? {}
   const caption = withReferenceAndLocation
@@ -52,7 +60,8 @@ export function buildOrsCaseHeader(
       assignment,
       payload,
       withLocation: withReferenceAndLocation,
-      charged
+      charged,
+      registrationOnly
     })
   }
 }
@@ -81,8 +90,8 @@ function locationEntry(site) {
  * The accreditation number, or, for a registration-only change, the
  * registration number. With neither, the accreditation number's dash.
  */
-function referenceEntry(payload) {
-  if (isRegistrationOnlyChange(payload)) {
+function referenceEntry(payload, registrationOnly) {
+  if (registrationOnly) {
     return {
       key: 'registration-number',
       label: 'Registration number',
@@ -114,13 +123,20 @@ function siteTitle(site) {
  * re-accreditation's. No Valid from date: the Application summary shows it
  * once the determination records one.
  */
-function meta({ workItem, assignment, payload, withLocation, charged }) {
+function meta({
+  workItem,
+  assignment,
+  payload,
+  withLocation,
+  charged,
+  registrationOnly
+}) {
   return [
     requestTypeEntry(workItem),
     statusEntry(workItem),
     assignedToEntry(workItem, assignment),
     dueOnEntry(workItem),
-    referenceEntry(payload),
+    referenceEntry(payload, registrationOnly),
     ...(withLocation ? [locationEntry(payload.site)] : []),
     materialEntry(payload),
     noPaymentUnless(charged, chargeEntry(payload.site?.chargePence)),

@@ -1,5 +1,8 @@
-import { orDash } from '#/server/routes/work-items/ors-summary-rows.js'
-import { toDisplayLines } from '#/server/routes/work-items/application-summary.js'
+import {
+  orDash,
+  SITE_FIELDS
+} from '#/server/routes/work-items/ors-summary-rows.js'
+import { interimSiteAddressLines } from '#/server/routes/work-items/application-summary.js'
 
 /**
  * RA-659 / RA-797 AC2. The New registered ORS's Application summary: the
@@ -10,9 +13,7 @@ import { toDisplayLines } from '#/server/routes/work-items/application-summary.j
  *
  * The operator backend sends the new ORS's details flat on `payload.site`
  * (RA-659 task 005): name, address parts, country, coordinates, contact and
- * recycling operations. The location keeps every address part on its own
- * line, including the state or region and postcode the new-ORS journey
- * collects.
+ * recycling operations.
  *
  * @param {object} args
  * @param {object} args.workItem decorated work item
@@ -29,41 +30,17 @@ export function buildAddNewOverseasSiteSummary({ workItem }) {
   }
 }
 
-/** The labels the other ORS summaries use (`ors-summary-rows.js`). */
+const sharedField = (key) => SITE_FIELDS.find(([fieldKey]) => fieldKey === key)
+
+// Unlike an existing ORS, the new-ORS journey collects a state or region and a
+// postcode, the interim site's address shape, each kept on its own line.
 const REQUESTED_DETAILS = [
-  ['ors-id', 'ORS ID', (site) => toDisplayLines(site.orsId)],
-  ['site-name', 'Site name', (site) => toDisplayLines(site.siteName)],
-  [
-    'location',
-    'Location',
-    (site) =>
-      [
-        site.addressLine1,
-        site.addressLine2,
-        site.townOrCity,
-        site.stateOrRegion,
-        site.postcode,
-        site.country
-      ].flatMap(toDisplayLines)
-  ],
-  ['coordinates', 'Coordinates', (site) => toDisplayLines(site.coordinates)],
-  ['contact-name', 'Contact name', (site) => toDisplayLines(site.contactName)],
-  [
-    'contact-email',
-    'Contact email',
-    (site) => toDisplayLines(site.contactEmail)
-  ],
-  [
-    'contact-phone',
-    'Contact phone number',
-    (site) => toDisplayLines(site.contactPhone)
-  ],
-  [
-    'recycling-operation',
-    'Operation code',
-    (site) => {
-      const codes = toDisplayLines(site.operationCodes)
-      return codes.length > 0 ? [codes.join(', ')] : []
-    }
-  ]
+  sharedField('ors-id'),
+  sharedField('site-name'),
+  ['location', 'Location', interimSiteAddressLines],
+  sharedField('coordinates'),
+  sharedField('contact-name'),
+  sharedField('contact-email'),
+  sharedField('contact-phone'),
+  sharedField('recycling-operation')
 ]
