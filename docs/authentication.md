@@ -46,11 +46,13 @@ skips it.
 
 When a session goes idle it is reset, `reauthRequiredAt` is stored in the
 fresh server-side session, and the caller is sent to login. The next Entra ID
-sign-in then sends `prompt=login`, and the callback refuses an id_token whose
-`auth_time` is before `reauthRequiredAt`, so the caller must enter their
+sign-in then sends `prompt=login`, which forces the caller to enter their
 credentials again rather than being signed back in by the Entra ID SSO
-session. If the id_token has no `auth_time`, the sign-in is allowed and a
-warning logged. The Entra ID session itself is not ended on timeout.
+session. A successful sign-in clears the flag. There is no `auth_time` check
+in the callback: Entra ID id_tokens don't carry that claim, so `prompt=login`
+is the protection
+([Microsoft docs](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow)).
+The Entra ID session itself is not ended on timeout.
 
 ## Roles
 

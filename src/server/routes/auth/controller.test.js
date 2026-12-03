@@ -144,10 +144,18 @@ describe('regulatorLoginController re-authentication (RA-857)', () => {
 })
 
 describe('regulatorCallbackController re-authentication (RA-857)', () => {
-  const REAUTH_AT = new Date('2026-12-03T10:00:00Z').getTime()
-
-  function okFetch() {
-    return vi.fn(async () => ({
+  test('clears the re-authentication flag on a successful sign-in', async () => {
+    const { request, yar } = makeRequest({
+      query: { code: 'c', state: 's' },
+      session: {
+        oauthState: 's',
+        oauthNonce: 'n',
+        pkceVerifier: 'v',
+        reauthRequiredAt: Date.now(),
+        lastActivityAt: Date.now() - 60000
+      }
+    })
+    const fetchImpl = vi.fn(async () => ({
       ok: true,
       status: 200,
       async json() {
@@ -157,106 +165,20 @@ describe('regulatorCallbackController re-authentication (RA-857)', () => {
         return ''
       }
     }))
-  }
-
-  function callback(claims) {
-    const made = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: {
-        oauthState: 's',
-        oauthNonce: 'n',
-        pkceVerifier: 'v',
-        reauthRequiredAt: REAUTH_AT
-      }
-    })
-    const syncAssignableUser = vi.fn(async () => {})
     const { regulatorCallbackController } = buildOk({
-      fetchImpl: okFetch(),
+      fetchImpl,
       verifyIdToken: vi.fn(async () => ({
         oid: 'oid-1',
-        name: 'Reg',
-        roles: [REQUIRED_ROLE],
-        ...claims
-      })),
-      syncAssignableUser
-    })
-    return {
-      ...made,
-      syncAssignableUser,
-      run: () => regulatorCallbackController(made.request, h)
-    }
-  }
-
-  test('refuses an id_token whose auth_time predates the idle timeout', async () => {
-    const { run, yar, logger, syncAssignableUser } = callback({
-      auth_time: REAUTH_AT / 1000 - 1
+        roles: [REQUIRED_ROLE]
+      }))
     })
 
-    const result = await run()
-
-    expect(result.viewPath).toBe('error/index')
-    expect(result.statusCode).toBe(401)
-    expect(h.redirect).not.toHaveBeenCalled()
-    expect(yar.set).not.toHaveBeenCalledWith('user', expect.anything())
-    expect(yar._store.reauthRequiredAt).toBe(REAUTH_AT)
-    expect(syncAssignableUser).not.toHaveBeenCalled()
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ reauthRequiredAt: REAUTH_AT }),
-      expect.stringContaining('auth_time predates')
-    )
-  })
-
-  test('accepts an id_token whose auth_time is after the idle timeout, and clears the flag', async () => {
-    const { run, yar, logger } = callback({ auth_time: REAUTH_AT / 1000 + 5 })
-
-    const result = await run()
+    const result = await regulatorCallbackController(request, h)
 
     expect(result.redirected).toBe('/work-items')
     expect(yar._store.user).toMatchObject({ id: 'oid-1' })
     expect(yar._store.reauthRequiredAt).toBeUndefined()
     expect(yar._store.lastActivityAt).toBeUndefined()
-    expect(logger.warn).not.toHaveBeenCalled()
-  })
-
-  test('accepts an id_token with auth_time equal to the idle timeout second', async () => {
-    const { run } = callback({ auth_time: REAUTH_AT / 1000 })
-
-    const result = await run()
-
-    expect(result.redirected).toBe('/work-items')
-  })
-
-  test('allows sign-in with a warning when the id_token has no auth_time', async () => {
-    const { run, yar, logger } = callback({})
-
-    const result = await run()
-
-    expect(result.redirected).toBe('/work-items')
-    expect(yar._store.reauthRequiredAt).toBeUndefined()
-    expect(logger.warn).toHaveBeenCalledWith(
-      {},
-      expect.stringContaining('no auth_time')
-    )
-  })
-
-  test('ignores auth_time when no re-authentication is required', async () => {
-    const made = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const { regulatorCallbackController } = buildOk({
-      fetchImpl: okFetch(),
-      verifyIdToken: vi.fn(async () => ({
-        oid: 'oid-1',
-        roles: [REQUIRED_ROLE],
-        auth_time: 1
-      }))
-    })
-
-    const result = await regulatorCallbackController(made.request, h)
-
-    expect(result.redirected).toBe('/work-items')
-    expect(made.logger.warn).not.toHaveBeenCalled()
   })
 })
 

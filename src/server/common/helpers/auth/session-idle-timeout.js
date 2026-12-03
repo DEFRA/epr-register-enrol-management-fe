@@ -5,9 +5,9 @@ import { config } from '#/config/config.js'
 const LAST_ACTIVITY_KEY = 'lastActivityAt'
 
 // RA-857: set in the fresh session when an idle session is dropped. The
-// login controller reads it to send prompt=login, and the OAuth callback
-// refuses an id_token whose auth_time predates it. Server-side only, never
-// carried in a URL.
+// login controller reads it to send prompt=login; a successful sign-in
+// resets the session, which clears it. Server-side only, never carried in
+// a URL.
 export const REAUTH_REQUIRED_KEY = 'reauthRequiredAt'
 
 // No prior activity recorded (e.g. the first authenticated request right

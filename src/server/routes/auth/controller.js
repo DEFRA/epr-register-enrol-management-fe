@@ -68,35 +68,6 @@ async function syncAssignableUserDirectory(request, action) {
 }
 
 /**
- * RA-857: after an idle timeout the user must have entered credentials
- * again, not been signed straight back in by Entra ID's SSO session. An
- * id_token whose auth_time (seconds) predates the timeout is refused.
- * Entra ID v2 tokens don't always carry auth_time; without it we can't
- * tell, so the sign-in is allowed and a warning logged.
- */
-function isStaleReauthentication(request, claims, reauthRequiredAt) {
-  if (!reauthRequiredAt) {
-    return false
-  }
-  if (typeof claims.auth_time !== 'number') {
-    logWarn(
-      request,
-      'oauth callback: re-authentication required but id_token has no auth_time; allowing sign-in'
-    )
-    return false
-  }
-  if (claims.auth_time * 1000 < reauthRequiredAt) {
-    logWarn(
-      request,
-      'oauth callback: id_token auth_time predates the idle timeout; refusing sign-in',
-      { authTime: claims.auth_time, reauthRequiredAt }
-    )
-    return true
-  }
-  return false
-}
-
-/**
  * Build the auth controllers. Dependencies are injected so tests can swap
  * fetch and the id_token verifier without monkey-patching globals.
  */
@@ -153,7 +124,11 @@ export function createAuthControllers({
     })
 
     // RA-857: after an idle timeout, make Entra ID ask for credentials
-    // again rather than silently reusing its SSO session.
+    // again rather than silently reusing its SSO session. Entra ID tokens
+    // carry no auth_time claim, so the callback can't check this and
+    // prompt=login is the protection: it "forces the user to enter their
+    // credentials on that request, negating single-sign on".
+    // https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow
     if (request.yar.get(REAUTH_REQUIRED_KEY)) {
       params.set('prompt', 'login')
     }
@@ -166,8 +141,6 @@ export function createAuthControllers({
     const storedState = request.yar.get('oauthState')
     const storedNonce = request.yar.get('oauthNonce')
     const storedVerifier = request.yar.get('pkceVerifier')
-    // RA-857: read before anything below resets the session.
-    const reauthRequiredAt = request.yar.get(REAUTH_REQUIRED_KEY)
 
     if (!code || !state || state !== storedState) {
       logWarn(request, 'oauth callback: state mismatch or missing code', {
@@ -261,19 +234,6 @@ export function createAuthControllers({
       return h.redirect(LOGIN_PATH)
     }
 
-    if (isStaleReauthentication(request, claims, reauthRequiredAt)) {
-      // RA-857: not a redirect back to login - if Entra ID ignored
-      // prompt=login that would loop.
-      return h
-        .view('error/index', {
-          pageTitle: 'You need to sign in again',
-          heading: 'You need to sign in again',
-          message:
-            'You were signed out because you had not used the service for a while. We could not confirm that you entered your sign-in details again. Sign in again to continue.'
-        })
-        .code(statusCodes.unauthorized)
-    }
-
     // RA-323 / RA-335: a caseworker holds the regulator Entra ID app role;
     // a support user holds a separate read-only app role instead. There is
     // no per-user tiering within either group. App roles surface on the
@@ -350,8 +310,9 @@ export function createAuthControllers({
     // Reset the session before storing the authenticated user to defeat
     // session-fixation: any pre-login session id (which an attacker might
     // know) is discarded, and a fresh session id is bound to the user.
-    // RA-857: this also clears reauthRequiredAt and lastActivityAt, so the
-    // idle clock starts fresh from the first request after sign-in.
+    // RA-857: this also clears reauthRequiredAt (so the next sign-in
+    // doesn't send prompt=login) and lastActivityAt, so the idle clock
+    // starts fresh from the first request after sign-in.
     request.yar.reset()
 
     // Stored so it can be passed as id_token_hint at federated logout —
