@@ -243,6 +243,25 @@ function addOrsTabs(active) {
 
 let server
 
+const ADD_ORS_DETAIL_URL = `/work-items/${ADD_ORS_ID}`
+
+// A POST that redirects back to the add-ORS application, followed with its
+// flash cookie so the page shows the banner it set.
+async function followRedirect(posted) {
+  expect(posted.statusCode).toBe(statusCodes.redirect)
+  expect(posted.headers.location).toBe(ADD_ORS_DETAIL_URL)
+  const cookie = []
+    .concat(posted.headers['set-cookie'] ?? [])
+    .map((header) => header.split(';')[0])
+    .join('; ')
+  const followed = await server.inject({
+    method: 'GET',
+    url: ADD_ORS_DETAIL_URL,
+    headers: { cookie }
+  })
+  return cheerio.load(followed.result)
+}
+
 describe('RA-739 / RA-495: in-year change applications', () => {
   beforeAll(async () => {
     server = await createServer()
@@ -1097,21 +1116,6 @@ describe('RA-739 / RA-495: in-year change applications', () => {
     const DETAIL_URL = `/work-items/${ADD_ORS_ID}`
     const FORM = { 'content-type': 'application/x-www-form-urlencoded' }
 
-    async function followRedirect(posted) {
-      expect(posted.statusCode).toBe(statusCodes.redirect)
-      expect(posted.headers.location).toBe(DETAIL_URL)
-      const cookie = []
-        .concat(posted.headers['set-cookie'] ?? [])
-        .map((header) => header.split(';')[0])
-        .join('; ')
-      const followed = await server.inject({
-        method: 'GET',
-        url: DETAIL_URL,
-        headers: { cookie }
-      })
-      return cheerio.load(followed.result)
-    }
-
     test('reassigning sends the chosen caseworker to the backend and returns to the application', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
       assignWorkItem.mockResolvedValue({
@@ -1538,6 +1542,164 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect($('[data-testid="duly-making-error-summary"]')).toHaveLength(1)
       expect(relatedRows($)).toHaveLength(3)
       expect(dulyMakeWorkItem).not.toHaveBeenCalled()
+    })
+
+    // RA-600 (RA-720): once GOV.UK Pay has confirmed a card payment,
+    // the regulator only confirms the documents (Figma: Duly Make - Payment
+    // date, card payment received).
+    describe('when it was paid by card', () => {
+      const CARD = {
+        amountPence: 32800,
+        totalPaidPence: 65600,
+        paymentReference: 'PR/PK/EXP/50019',
+        paymentDate: '2026-11-30',
+        govUkPayPaymentId: 'govpay-1'
+      }
+
+      function cardDetails(card = CARD) {
+        const { details: base } = details([currentWorkItem])
+        return {
+          ok: true,
+          details: { ...base, takesPaymentDate: false, cardPayment: card }
+        }
+      }
+
+      function postDulyMake(payload) {
+        return injectWithCrumb(server, {
+          method: 'POST',
+          url: DULY_MAKE_URL,
+          payload,
+          headers: { 'content-type': 'application/x-www-form-urlencoded' }
+        })
+      }
+
+      test('the page shows the card payment and asks only for the documents to be confirmed', async () => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+        getDulyMakeDetails.mockResolvedValue(cardDetails())
+
+        const $ = await dulyMakePage()
+
+        expect(squash($('[data-testid="duly-making-lead"]').text())).toContain(
+          'Card payment has been received for this application.'
+        )
+        expect(
+          squash($('[data-testid="duly-making-card-payment-date"]').text())
+        ).toBe('30 Nov 2026')
+        expect(
+          $('[data-testid="duly-making-documents-submitted"]')
+        ).toHaveLength(1)
+        expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(0)
+        expect($.text()).toContain('PR/PK/EXP/50019')
+        expect($.text()).toContain('£328.00')
+      })
+
+      test('a card payment with nothing readable still shows the page', async () => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+        getDulyMakeDetails.mockResolvedValue(
+          cardDetails({ paymentDate: 'not a date' })
+        )
+
+        const $ = await dulyMakePage()
+
+        expect(
+          squash($('[data-testid="duly-making-card-payment-date"]').text())
+        ).toBe('not a date')
+      })
+
+      test('submitting without confirming the documents is refused on the page', async () => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+        getDulyMakeDetails.mockResolvedValue(cardDetails())
+
+        const { statusCode, result } = await postDulyMake('')
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        const $ = cheerio.load(result)
+        expect(
+          squash($('[data-testid="duly-making-error-summary"]').text())
+        ).toContain('Confirm that all required documents have been submitted')
+        expect($('title').text()).toMatch(/^\s*Error: Duly making/)
+        expect(dulyMakeWorkItem).not.toHaveBeenCalled()
+      })
+
+      test('confirming the documents duly makes it with no payment date', async () => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+        getDulyMakeDetails.mockResolvedValue(cardDetails())
+        dulyMakeWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: { ...anAddOrsItem(), stateId: 'duly-made' }
+        })
+
+        const { statusCode, headers } = await postDulyMake(
+          'documentsSubmitted=yes'
+        )
+
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(headers.location).toBe(DETAIL_URL)
+        expect(dulyMakeWorkItem).toHaveBeenCalledWith(
+          expect.objectContaining({ workItemId: ADD_ORS_ID, paymentDate: null })
+        )
+      })
+
+      test('duly making it shows the duly made banner on the summary', async () => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+        getDulyMakeDetails.mockResolvedValue(cardDetails())
+        dulyMakeWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: { ...anAddOrsItem(), stateId: 'duly-made' }
+        })
+
+        const $ = await followRedirect(
+          await postDulyMake('documentsSubmitted=yes')
+        )
+
+        const banner = $('[data-testid="work-item-flash-banner"]')
+        expect(squash(banner.text())).toContain('Application duly made')
+        expect(squash(banner.text())).toContain(
+          'The application is now duly made.'
+        )
+        expect(squash(banner.text())).not.toContain(
+          'The payment date has been recorded'
+        )
+      })
+
+      // Team decision: the header keeps the site's charge, labelled Charge,
+      // with the card payment's date, rather than Figma's "Paid by card".
+      test('the case header shows the charge and the card payment date', async () => {
+        const item = anAddOrsItem()
+        item.payload.cardPayment = CARD
+        item.payload.paymentDate = '2026-11-30'
+        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+
+        const { result } = await server.inject({
+          method: 'GET',
+          url: DETAIL_URL
+        })
+
+        const $ = cheerio.load(result)
+        const charge = $('[data-testid="case-header-charge"]')
+        expect(squash(charge.text())).toBe('£328.00')
+        expect(squash(charge.parent().text())).toContain('Charge')
+        expect(
+          squash($('[data-testid="case-header-payment-date"]').text())
+        ).toBe('30 Nov 2026')
+        expect(squash($.text())).not.toContain('Paid by card')
+      })
+
+      test('the case header shows the site charge, not what GOV.UK Pay took', async () => {
+        const item = anAddOrsItem()
+        item.payload.cardPayment = { ...CARD, amountPence: 30000 }
+        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+
+        const { result } = await server.inject({
+          method: 'GET',
+          url: DETAIL_URL
+        })
+
+        const charge = cheerio.load(result)(
+          '[data-testid="case-header-charge"]'
+        )
+        expect(squash(charge.text())).toBe('£328.00')
+      })
     })
   })
 
@@ -1995,21 +2157,6 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         'effective-date-year': year,
         reason
       }).toString()
-    }
-
-    async function followRedirect(posted) {
-      expect(posted.statusCode).toBe(statusCodes.redirect)
-      expect(posted.headers.location).toBe(DETAIL_URL)
-      const cookie = []
-        .concat(posted.headers['set-cookie'] ?? [])
-        .map((header) => header.split(';')[0])
-        .join('; ')
-      const followed = await server.inject({
-        method: 'GET',
-        url: DETAIL_URL,
-        headers: { cookie }
-      })
-      return cheerio.load(followed.result)
     }
 
     beforeEach(() => {

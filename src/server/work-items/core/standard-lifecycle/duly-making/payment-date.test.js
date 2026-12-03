@@ -7,6 +7,7 @@ import {
   ERROR_TOO_OLD,
   PAYMENT_DATE_ANCHOR,
   PAYMENT_DATE_MESSAGES,
+  buildDocumentsErrorSummary,
   buildPaymentDateErrorSummary,
   isPaymentDateErrorCode,
   resolvePaymentReference,
@@ -239,5 +240,14 @@ describe('resolvePaymentReference', () => {
   test('returns null for an absent or missing payload', () => {
     expect(resolvePaymentReference({})).toBeNull()
     expect(resolvePaymentReference(undefined)).toBeNull()
+  })
+})
+
+describe('buildDocumentsErrorSummary', () => {
+  test('links the documents error to the documents checkbox, under the same title as the date errors', () => {
+    expect(buildDocumentsErrorSummary('Confirm the documents')).toEqual({
+      titleText: 'There is a problem',
+      items: [{ text: 'Confirm the documents', href: '#documentsSubmitted' }]
+    })
   })
 })
