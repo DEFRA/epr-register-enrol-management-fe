@@ -1,4 +1,5 @@
 import hapi from '@hapi/hapi'
+import { afterEach, beforeEach, vi } from 'vitest'
 import Yar from '@hapi/yar'
 
 import { config } from '#/config/config.js'
@@ -88,13 +89,24 @@ describe('authPlugin (production yar-session scheme)', () => {
 
 // RA-857: the 20-minute idle timeout, as in the operator frontend.
 describe('authPlugin idle timeout', () => {
+  const NOW = new Date('2026-12-04T10:00:00Z').getTime()
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   test('ends a session idle for the timeout and sends the caller to login', async () => {
     const server = await buildServer()
     server.ext('onPreAuth', (request, h) => {
       request.yar.set('user', { id: 'user-1', roles: ['standard'] })
       request.yar.set(
         'lastActivityAt',
-        Date.now() - config.get('session.idleTimeoutMs')
+        NOW - config.get('session.idleTimeoutMs')
       )
       return h.continue
     })
@@ -115,7 +127,7 @@ describe('authPlugin idle timeout', () => {
     const server = await buildServer()
     server.ext('onPreAuth', (request, h) => {
       request.yar.set('user', { id: 'user-1', roles: ['standard'] })
-      request.yar.set('lastActivityAt', Date.now() - 60000)
+      request.yar.set('lastActivityAt', NOW - 60000)
       return h.continue
     })
 
