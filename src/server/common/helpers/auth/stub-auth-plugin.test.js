@@ -52,8 +52,8 @@ describe('stubAuthPlugin (NODE_ENV=test bypass scheme)', () => {
   })
 })
 
-// RA-857: outside NODE_ENV=test the stub plugin uses the same yar-session
-// scheme as production, idle timeout included.
+// Outside NODE_ENV=test the stub plugin uses the same yar-session scheme as
+// production, reading the user the stub login chooser put in the session.
 describe('stubAuthPlugin (local dev yar-session scheme)', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -73,14 +73,15 @@ describe('stubAuthPlugin (local dev yar-session scheme)', () => {
     server.route({
       method: 'GET',
       path: '/whoami',
-      handler: (request) => ({ id: request.auth.credentials.id })
+      handler: (request) => ({
+        id: request.auth.credentials.id,
+        scope: request.auth.credentials.scope
+      })
     })
-    // Starts the yar session cache, which yar.reset() needs.
-    await server.initialize()
     return server
   }
 
-  test('authenticates an active session', async () => {
+  test('authenticates the user in the session', async () => {
     const server = await buildDevServer()
     server.ext('onPreAuth', (request, h) => {
       request.yar.set('user', { id: 'user-1', roles: ['standard'] })
@@ -90,29 +91,15 @@ describe('stubAuthPlugin (local dev yar-session scheme)', () => {
     const res = await server.inject({ method: 'GET', url: '/whoami' })
 
     expect(res.statusCode).toBe(200)
-    expect(res.result.id).toBe('user-1')
+    expect(res.result).toEqual({ id: 'user-1', scope: ['standard'] })
   })
 
-  test('drops an idle session and flags re-authentication', async () => {
+  test('sends a caller with no session user to login', async () => {
     const server = await buildDevServer()
-    server.ext('onPreAuth', (request, h) => {
-      request.yar.set('user', { id: 'user-1', roles: ['standard'] })
-      request.yar.set(
-        'lastActivityAt',
-        Date.now() - config.get('session.idleTimeoutMs')
-      )
-      return h.continue
-    })
-    let reauthRequiredAt
-    server.ext('onPreResponse', (request, h) => {
-      reauthRequiredAt = request.yar.get('reauthRequiredAt')
-      return h.continue
-    })
 
     const res = await server.inject({ method: 'GET', url: '/whoami' })
 
     expect(res.statusCode).toBe(302)
     expect(res.headers.location).toMatch(/^\/auth\/regulator\/login/)
-    expect(reauthRequiredAt).toEqual(expect.any(Number))
   })
 })

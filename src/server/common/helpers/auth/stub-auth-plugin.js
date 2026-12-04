@@ -2,7 +2,7 @@ import Boom from '@hapi/boom'
 
 import { config } from '#/config/config.js'
 import { redirectToLogin } from './auth-redirect.js'
-import { yarSessionAuthenticate } from './session-idle-timeout.js'
+import { yarSessionAuthenticate } from './yar-session-auth.js'
 import {
   ROLE_NATION_ENGLAND,
   ROLE_NATION_SCOTLAND,

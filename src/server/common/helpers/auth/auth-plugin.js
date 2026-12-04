@@ -1,5 +1,5 @@
 import { redirectToLogin } from './auth-redirect.js'
-import { yarSessionAuthenticate } from './session-idle-timeout.js'
+import { yarSessionAuthenticate } from './yar-session-auth.js'
 
 /**
  * Production auth plugin.
@@ -7,8 +7,7 @@ import { yarSessionAuthenticate } from './session-idle-timeout.js'
  * Defines a custom 'yar-session' scheme that reads the authenticated user
  * from the server-side yar session (populated by the OAuth callback). The
  * scheme is set as the default so every route requires a valid session
- * unless it opts out with `auth: false`. RA-857: a session idle for
- * `session.idleTimeoutMs` is dropped (see session-idle-timeout.js).
+ * unless it opts out with `auth: false`.
  */
 export const authPlugin = {
   plugin: {

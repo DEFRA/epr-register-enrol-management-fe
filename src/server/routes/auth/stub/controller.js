@@ -89,8 +89,6 @@ export async function stubLoginPostController(request, h) {
   // (re-)login also drops any session-persisted filters (e.g. the
   // work-items list's last-applied query, RA-299) — a new session must
   // never inherit filter state from whoever was previously "logged in".
-  // RA-857: it also clears reauthRequiredAt and lastActivityAt, so a stub
-  // sign-in after an idle timeout starts a fresh idle clock.
   request.yar.reset()
 
   if (loginAs === 'support') {
