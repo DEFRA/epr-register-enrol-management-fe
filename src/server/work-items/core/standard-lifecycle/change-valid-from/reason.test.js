@@ -54,10 +54,15 @@ describe('reason error codes (shared contract with management-be)', () => {
     expect(isReasonErrorCode(ERROR_REASON_REQUIRED)).toBe(true)
     expect(isReasonErrorCode('effective-date-required')).toBe(false)
     expect(isReasonErrorCode('payment-date-reason-required')).toBe(false)
-    // RA-812: the RA-795 design's wording, the same for every type.
     expect(messageForReasonErrorCode(ERROR_REASON_REQUIRED)).toBe(
-      'Enter a reason for the effective date change'
+      'Enter a reason for the valid from date change'
     )
+    expect(
+      messageForReasonErrorCode(
+        ERROR_REASON_REQUIRED,
+        'withdrawal effective date'
+      )
+    ).toBe('Enter a reason for the withdrawal effective date change')
     expect(messageForReasonErrorCode(ERROR_REASON_TOO_LONG)).toBe(
       'Reason must be 200 words or fewer'
     )

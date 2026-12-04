@@ -40,6 +40,10 @@
  *     // to the Confirm applicant contact page rather than the detail page.
  *     // A refusal still lands on the detail page. Default false.
  *     confirmContactAfterApproval: true,
+ *     // Optional. RA-812 AC09: when true a refusal re-rendered with errors
+ *     // shows the date boxes empty rather than echoing a date typed while
+ *     // Approved was selected. Default false.
+ *     clearDateOnRefusal: true,
  *     // Optional. RA-812 (the RA-795 design): the persistent pending-contact
  *     // banner's copy by outcome, `{ title, text }` each; an outcome left
  *     // out keeps the default ("Application approved" / "Application
@@ -48,7 +52,7 @@
  *     // Optional. RA-812 (the RA-795 design): when true the pending-contact
  *     // and Updated banners show "Request ID: {application reference}", and
  *     // a granted case shows the Application Approval section. Default false.
- *     showsRequestId: true,
+ *     requestPresentation: true,
  *     // Optional. RA-782: false for a type that takes no payment date (an ORS
  *     // update, which is never charged): its Duly make page asks for no payment date, shows the
  *     // charge and payment reference as "-", and sends management-be no
@@ -132,7 +136,7 @@ export const REQUEST_PENDING_CONTACT_BANNERS = Object.freeze({
   })
 })
 
-/** RA-812 (Q8): the approved contact-confirmed copy for an in-year change. */
+/** RA-812 (the RA-795 design): the approved contact-confirmed copy for an in-year change. */
 export const CHANGE_GRANTED_CONTACT_CONFIRMED_TEXT =
   'The applicant has been contacted and the change granted.'
 
@@ -162,14 +166,25 @@ export function confirmsContactAfterApproval(typeId) {
 }
 
 /**
+ * RA-812 AC09: does a refusal clear the date typed on the Make determination
+ * page?
+ *
+ * @param {string | null | undefined} typeId
+ * @returns {boolean}
+ */
+export function clearsDateOnRefusal(typeId) {
+  return getStandardLifecycle(typeId)?.clearDateOnRefusal === true
+}
+
+/**
  * RA-812: does the type follow the RA-795 design's request presentation
  * (Request ID on the banners, the Application Approval section)?
  *
  * @param {string | null | undefined} typeId
  * @returns {boolean}
  */
-export function showsRequestId(typeId) {
-  return getStandardLifecycle(typeId)?.showsRequestId === true
+export function usesRequestPresentation(typeId) {
+  return getStandardLifecycle(typeId)?.requestPresentation === true
 }
 
 /**

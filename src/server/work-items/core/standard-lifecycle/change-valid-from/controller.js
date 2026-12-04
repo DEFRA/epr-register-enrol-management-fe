@@ -38,7 +38,7 @@ import {
   effectiveDateLabel,
   lifecyclePageHref,
   lowerCaseLabel,
-  showsRequestId
+  usesRequestPresentation
 } from '../lifecycle.js'
 import {
   evaluateChangeValidFromEligibility,
@@ -156,7 +156,7 @@ function renderForm(
     accreditationYearOf(workItem),
     label
   )
-  const reasonErrorMessage = messageForReasonErrorCode(reasonErrorCode)
+  const reasonErrorMessage = messageForReasonErrorCode(reasonErrorCode, lower)
   const errorItems = [
     dateErrorMessage && { text: dateErrorMessage, href: EFFECTIVE_DATE_ANCHOR },
     reasonErrorMessage && { text: reasonErrorMessage, href: REASON_ANCHOR }
@@ -202,7 +202,9 @@ function successBanner(typeId, isoDate, workItem) {
     title: 'Updated',
     text: `${effectiveDateLabel(typeId)} updated to ${formatIsoDate(isoDate)}. You now need to contact the applicant about the decision.`,
     // RA-812: the RA-795 design names the request under the banner's text.
-    requestId: showsRequestId(typeId) ? applicationRefOf(workItem) : null,
+    requestId: usesRequestPresentation(typeId)
+      ? applicationRefOf(workItem)
+      : null,
     // It already says the applicant needs contacting, so it stands in for
     // the pending-contact banner on the render that shows it.
     replacesPendingContactBanner: true

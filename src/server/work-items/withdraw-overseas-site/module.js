@@ -66,14 +66,16 @@ export const withdrawOverseasSiteType = {
     effectiveDate: true,
     // RA-812: the date the ORS is valid to, not when it is accredited from.
     effectiveDateLabel: 'Valid to date',
-    // RA-812 AC04 (Q19): an approval goes straight on to Confirm applicant
-    // contact.
+    // RA-812 AC04 (RA-812 decision 3): an approval goes straight on to
+    // Confirm applicant contact.
     confirmContactAfterApproval: true,
+    // RA-812 AC09: a refusal clears a date typed while Approved was chosen.
+    clearDateOnRefusal: true,
     // RA-812: the RA-795 design's request banners, Request ID and
     // Application Approval section.
     pendingContactBanners: REQUEST_PENDING_CONTACT_BANNERS,
-    showsRequestId: true,
-    // RA-812 (Q8): the approval's copy is the RA-795 design's. The refusal's
+    requestPresentation: true,
+    // RA-812: the approval's copy is the RA-795 design's. The refusal's
     // is provisional: not in the design, pending content design review.
     contactConfirmedBanners: {
       approved: {

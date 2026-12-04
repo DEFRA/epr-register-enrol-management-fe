@@ -22,13 +22,16 @@
 {% endblock %}
 
 {% block applicationSummary %}
+  {# RA-812: once granted, the Application Approval section, above the    #}
+  {# Application details as in the RA-795 design. It carries the Valid to #}
+  {# date, so the date row below shows only until then: awaiting contact, #}
+  {# once the determination has recorded one (AC06).                      #}
+  {% include "standard-lifecycle/approval-summary.njk" %}
+
   <h2 class="govuk-heading-m" data-testid="application-details-heading">Application details</h2>
   <p class="govuk-body" data-testid="withdraw-ors-intro">{{ applicationSummary.intro }}</p>
 
-  {# RA-812: once granted, the Application Approval section; then the     #}
-  {# Valid to date, once the determination has recorded one (AC06).       #}
-  {% include "standard-lifecycle/approval-summary.njk" %}
-  {% if applicationSummary.validTo %}
+  {% if applicationSummary.validTo and not workItem.approvalSummary %}
     <dl class="govuk-summary-list app-summary-list--borderless govuk-!-margin-bottom-6"
         data-testid="application-valid-to">
       <div class="govuk-summary-list__row" data-testid="app-detail-row-valid-to">

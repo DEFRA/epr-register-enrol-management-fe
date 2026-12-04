@@ -15,6 +15,7 @@ afterAll(() => clearWorkItemRegistry())
 function aWorkItem({ stateId = 'submitted', payload = {} } = {}) {
   return {
     id: 'w-1',
+    typeId: 'withdraw-overseas-site',
     stateId,
     payload: {
       accreditationYear: 2026,
@@ -109,7 +110,7 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
   )
 
   test.each(['submitted', 'rejected-pending-contact', 'rejected'])(
-    'shows no valid-to date when %s, a refusal recording only the submission date (RA-812 AC09)',
+    'shows no valid-to date when %s, a refusal recording only the submission date (RA-812 AC10)',
     (stateId) => {
       const summary = buildWithdrawOverseasSiteSummary({
         workItem: aWorkItem({

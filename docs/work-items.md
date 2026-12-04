@@ -290,6 +290,9 @@ export const myType = {
     // the Confirm applicant contact page instead of the detail page; a
     // refusal still lands on the detail page. Default false.
     confirmContactAfterApproval: true,
+    // Optional (RA-812 AC09): when true a refusal re-rendered with errors
+    // shows the date boxes empty. Default false.
+    clearDateOnRefusal: true,
     // Optional (RA-812, the RA-795 design): the persistent pending-contact
     // banner by outcome, each `{ title, text }`. An outcome left out keeps
     // "Application approved" / "Application refused".
@@ -299,7 +302,7 @@ export const myType = {
     // granted case of a type with `effectiveDate` shows the Application
     // Approval section (`standard-lifecycle/approval-summary.njk`: Status
     // "Granted", Approved by, and the date). Default false.
-    showsRequestId: true,
+    requestPresentation: true,
     // Optional (RA-782): false for a type that takes no payment date (an ORS
     // update, which is never charged). Its Duly make
     // page shows the charge and payment reference as "-", asks for no payment
@@ -350,15 +353,8 @@ opts in with the type-less endpoints, the site's own charge and
 generic actions.
 An add-ORS approval mints nothing: the site joins an accreditation that
 already exists, so the approval banner has no accreditation ID. For the
-same reason it supplies its own `contactConfirmedBanners` (RA-812: "…and the
-change granted." on approval; the refusal's is provisional copy).
-RA-812 aligns add-ORS and the ORS withdrawal with the RA-795 design: "Request
-approved" / "Request refused" pending-contact banners with the Request ID
-(`REQUEST_PENDING_CONTACT_BANNERS`, `showsRequestId`), the Request ID on the
-"Updated" banner, the Application Approval section once granted, and the change
-page's "The current effective date is …", "Reason for effective date change"
-and "Enter a reason for the effective date change". Re-accreditation and the ORS
-update are unchanged.
+same reason it supplies its own `contactConfirmedBanners` (the site has, or
+has not, been added to the accreditation; provisional copy).
 
 ### ORS withdrawal (RA-813)
 
@@ -373,7 +369,11 @@ date the ORS leaves the accreditation (`effectiveDate: true`), called
 "Valid to date" throughout (`effectiveDateLabel`, RA-812), and goes straight on
 to Confirm applicant contact (`confirmContactAfterApproval`); the confirm page's
 Cancel returns to the detail page, where "Change valid to date" corrects the
-date until contact is confirmed. The approved summary shows the date as
+date until contact is confirmed. RA-812 also gives it the RA-795 design's
+"Request approved" / "Request refused" banners with the Request ID
+(`REQUEST_PENDING_CONTACT_BANNERS`, `requestPresentation`), the Request ID on
+the "Updated" banner and, once granted, the Application Approval section above
+the Application details. Awaiting contact, the summary shows the date as
 `valid-to` (`app-detail-row-valid-to`). Its Application
 summary (`routes/withdraw-overseas-site/application-summary.js` and
 `detail-v1.njk`) shows the ORS and its interim sites read-only, with an inset

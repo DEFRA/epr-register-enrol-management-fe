@@ -461,7 +461,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
-    test('an approval goes straight to Confirm applicant contact (AC04, Q19)', async () => {
+    test('an approval goes straight to Confirm applicant contact (AC04, RA-812 decision 3)', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anItemIn('assessment-started')
@@ -482,7 +482,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
-    test('a refusal lands on the detail page (Q19)', async () => {
+    test('a refusal lands on the detail page (RA-812 decision 3)', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anItemIn('assessment-started')
@@ -563,10 +563,17 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="change-valid-from-link"]')).toHaveLength(0)
     })
 
-    test('granted: the Application Approval section above the valid to date (AC04, AC06)', async () => {
+    test('granted: the Application Approval section, above the Application details, carries the valid to date (AC06)', async () => {
       const $ = await detailPage(
         withEffectiveDate('approved', {
+          // Newest first, as management-be returns the history (RA-568).
           auditLog: [
+            {
+              action: 'valid-from-changed',
+              createdBy: 'u-2',
+              createdByName: 'Bob Caseworker',
+              details: { effectiveDate: '2026-12-01' }
+            },
             {
               action: 'determination-made',
               createdBy: 'u-1',
@@ -574,10 +581,10 @@ describe('RA-813: ORS withdrawal applications', () => {
               details: { outcome: 'approved', effectiveDate: '2026-11-01' }
             },
             {
-              action: 'valid-from-changed',
-              createdBy: 'u-2',
-              createdByName: 'Bob Caseworker',
-              details: { effectiveDate: '2026-12-01' }
+              action: 'determination-made',
+              createdBy: 'u-3',
+              createdByName: 'Carol Caseworker',
+              details: { outcome: 'approved', effectiveDate: '2026-10-01' }
             }
           ]
         })
@@ -592,9 +599,33 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect(squash($('[data-testid="approval-date"]').text())).toBe(
         '01 Dec 2026'
       )
-      expect(
-        squash($('[data-testid="app-detail-value-valid-to"]').text())
-      ).toBe('01 Dec 2026')
+      // The section carries the date, so the separate row is not repeated.
+      expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
+      const headings = $('h2')
+        .map((_, el) => $(el).attr('data-testid'))
+        .get()
+      expect(headings.indexOf('approval-summary-heading')).toBeLessThan(
+        headings.indexOf('application-details-heading')
+      )
+      expect(headings.indexOf('approval-summary-heading')).not.toBe(-1)
+    })
+
+    test('granted with no named approver: "Not recorded"', async () => {
+      const $ = await detailPage(
+        withEffectiveDate('approved', {
+          auditLog: [
+            {
+              action: 'determination-made',
+              createdBy: 'u-1',
+              details: { outcome: 'approved', effectiveDate: '2026-12-01' }
+            }
+          ]
+        })
+      )
+
+      expect(squash($('[data-testid="approval-approved-by"]').text())).toBe(
+        'Not recorded'
+      )
     })
 
     test('a refused case shows no Application Approval section', async () => {

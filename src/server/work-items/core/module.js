@@ -155,11 +155,13 @@ const STANDARD_LIFECYCLE_BANNER_OUTCOMES = ['approved', 'rejected']
 
 // RA-782. A mistyped `paymentDate: 'false'` would otherwise read as true and
 // ask an uncharged type for a date management-be refuses. RA-812: the same
-// for the approval redirect and the Request ID presentation.
+// for the approval redirect, the refusal's cleared date and the request
+// presentation.
 const STANDARD_LIFECYCLE_FLAGS = [
   'paymentDate',
   'confirmContactAfterApproval',
-  'showsRequestId'
+  'clearDateOnRefusal',
+  'requestPresentation'
 ]
 
 /**

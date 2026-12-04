@@ -106,11 +106,8 @@
   {# value the operator supplied on this request, rather than one from  #}
   {# the site's registration, carries the "NEW: " prefix.               #}
   <h2 class="govuk-heading-m" data-testid="application-details-heading">Application details</h2>
-  {# RA-812: once granted, the Application Approval section (the RA-795   #}
-  {# design). The Valid from date leads the rest, set apart from the      #}
-  {# site's rows by a gap, and only once the determination has recorded   #}
-  {# one.                                                                 #}
-  {% include "standard-lifecycle/approval-summary.njk" %}
+  {# The Valid from date leads, set apart from the site's rows by a gap,  #}
+  {# and only once the determination has recorded one.                    #}
   {% if applicationSummary.validFrom %}
     <dl class="govuk-summary-list app-summary-list--borderless govuk-!-margin-bottom-6"
         data-testid="application-valid-from">

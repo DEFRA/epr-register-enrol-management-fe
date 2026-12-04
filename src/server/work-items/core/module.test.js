@@ -386,23 +386,24 @@ describe('assertValidWorkItemModule', () => {
   })
 
   // RA-812. A mistyped flag would otherwise read as true.
-  test.each(['confirmContactAfterApproval', 'showsRequestId'])(
-    'rejects a Standard-lifecycle %s that is not a boolean',
-    (flag) => {
-      expect(() =>
-        assertValidWorkItemModule(
-          validModule({
-            type: {
-              standardLifecycle: {
-                readPaymentDetails: () => ({}),
-                [flag]: 'true'
-              }
+  test.each([
+    'confirmContactAfterApproval',
+    'clearDateOnRefusal',
+    'requestPresentation'
+  ])('rejects a Standard-lifecycle %s that is not a boolean', (flag) => {
+    expect(() =>
+      assertValidWorkItemModule(
+        validModule({
+          type: {
+            standardLifecycle: {
+              readPaymentDetails: () => ({}),
+              [flag]: 'true'
             }
-          })
-        )
-      ).toThrow(`standardLifecycle.${flag}\` must be a boolean`)
-    }
-  )
+          }
+        })
+      )
+    ).toThrow(`standardLifecycle.${flag}\` must be a boolean`)
+  })
 
   // RA-782. An uncharged type opts out of the Duly make payment date.
   test.each([true, false])(

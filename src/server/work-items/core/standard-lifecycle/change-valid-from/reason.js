@@ -15,9 +15,11 @@ export const ERROR_REASON_TOO_LONG = 'effective-date-reason-too-long'
 
 export const MAX_REASON_WORDS = 200
 
-// RA-812: the RA-795 design's wording, the same for every type.
+// Not in Figma, which has no error states.
+const DEFAULT_DATE_LABEL = 'valid from date'
+
 export const REASON_MESSAGES = {
-  [ERROR_REASON_REQUIRED]: 'Enter a reason for the effective date change',
+  [ERROR_REASON_REQUIRED]: `Enter a reason for the ${DEFAULT_DATE_LABEL} change`,
   [ERROR_REASON_TOO_LONG]: `Reason must be ${MAX_REASON_WORDS} words or fewer`
 }
 
@@ -25,8 +27,14 @@ export function isReasonErrorCode(code) {
   return typeof code === 'string' && code in REASON_MESSAGES
 }
 
-export function messageForReasonErrorCode(code) {
-  return REASON_MESSAGES[code] ?? null
+/** @param {string} [dateLabelLower] The type's lower-case date label (RA-813: per type). */
+export function messageForReasonErrorCode(
+  code,
+  dateLabelLower = DEFAULT_DATE_LABEL
+) {
+  return (
+    REASON_MESSAGES[code]?.replace(DEFAULT_DATE_LABEL, dateLabelLower) ?? null
+  )
 }
 
 export function countWords(text) {

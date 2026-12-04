@@ -2,10 +2,6 @@ import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
-import {
-  CHANGE_GRANTED_CONTACT_CONFIRMED_TEXT,
-  REQUEST_PENDING_CONTACT_BANNERS
-} from '../core/standard-lifecycle/lifecycle.js'
 import { describeCardSite } from '../core/ors-card-site.js'
 import { buildAddOverseasSiteSummary } from '#/server/routes/add-overseas-site/application-summary.js'
 import { buildAddOverseasSiteHeader } from '#/server/routes/add-overseas-site/case-header.js'
@@ -86,18 +82,13 @@ export const addOverseasSiteType = {
     relatedWorkItems: true,
     // RA-495 AC6: an approval names the date the site is accredited from.
     effectiveDate: true,
-    // RA-812: the RA-795 design's request banners, Request ID and
-    // Application Approval section.
-    pendingContactBanners: REQUEST_PENDING_CONTACT_BANNERS,
-    showsRequestId: true,
     // Confirming contact adds the site to an existing accreditation (or
     // refuses to); it grants no accreditation, so the default copy is wrong.
-    // RA-812 (Q8): the approval's copy is the RA-795 design's. The refusal's
-    // is provisional: not in Figma, pending content design review.
+    // Provisional copy: not in Figma, pending content design review.
     contactConfirmedBanners: {
       approved: {
         title: 'Applicant contacted',
-        text: CHANGE_GRANTED_CONTACT_CONFIRMED_TEXT
+        text: 'The applicant has been contacted and the overseas reprocessing site has been added to their accreditation.'
       },
       rejected: {
         title: 'Applicant contacted',

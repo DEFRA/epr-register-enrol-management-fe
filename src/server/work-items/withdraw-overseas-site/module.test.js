@@ -144,7 +144,7 @@ describe('withdraw-overseas-site module (RA-813)', () => {
     const banners =
       withdrawOverseasSiteType.standardLifecycle.contactConfirmedBanners
     expect(banners.approved.title).toBe('Applicant contacted')
-    // RA-812 (Q8): the RA-795 design's copy.
+    // RA-812: the RA-795 design's copy.
     expect(banners.approved.text).toBe(
       'The applicant has been contacted and the change granted.'
     )

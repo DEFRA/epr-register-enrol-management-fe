@@ -60,8 +60,6 @@ function introFor(site, year) {
 const INTERIM_SITES_NOTICE =
   'Approving this withdrawal removes the overseas reprocessing site and all of its interim sites.'
 
-const WITHDRAW_TYPE_ID = 'withdraw-overseas-site'
-
 const APPROVED_STATE_IDS = new Set([
   STATE_APPROVED_PENDING_CONTACT,
   STATE_APPROVED
@@ -70,7 +68,7 @@ const APPROVED_STATE_IDS = new Set([
 /**
  * RA-812 AC06: the date the ORS is valid to, once the caseworker has approved
  * the withdrawal. A refusal records the submission date there, and nothing is
- * withdrawn, so it is not shown (AC09). Labelled as the type labels it.
+ * withdrawn, so it is not shown (AC10). Labelled as the type labels it.
  */
 function validToEntry(workItem) {
   if (!APPROVED_STATE_IDS.has(workItem?.stateId)) {
@@ -79,7 +77,7 @@ function validToEntry(workItem) {
   const value = formatHeaderDate(workItem?.payload?.effectiveDate)
   return value === EM_DASH
     ? null
-    : { key: 'valid-to', label: effectiveDateLabel(WITHDRAW_TYPE_ID), value }
+    : { key: 'valid-to', label: effectiveDateLabel(workItem?.typeId), value }
 }
 
 function siteRows(site, workItemId) {
