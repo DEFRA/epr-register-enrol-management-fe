@@ -13,11 +13,3 @@ describe('sessionCache cookieOptions', () => {
     expect(sessionCache.options.cookieOptions.clearInvalid).toBe(true)
   })
 })
-
-// RA-857: the session left after an idle timeout holds only reauthRequiredAt;
-// it must stay server-side like every other session, not in the cookie.
-describe('sessionCache storage', () => {
-  test('keeps every session server-side (maxCookieSize 0)', () => {
-    expect(sessionCache.options.maxCookieSize).toBe(0)
-  })
-})

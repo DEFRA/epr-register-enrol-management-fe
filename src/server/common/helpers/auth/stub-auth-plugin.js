@@ -2,7 +2,6 @@ import Boom from '@hapi/boom'
 
 import { config } from '#/config/config.js'
 import { redirectToLogin } from './auth-redirect.js'
-import { yarSessionAuthenticate } from './session-idle-timeout.js'
 import {
   ROLE_NATION_ENGLAND,
   ROLE_NATION_SCOTLAND,
@@ -110,7 +109,15 @@ export const stubAuthPlugin = {
       }
 
       server.auth.scheme('yar-session', () => ({
-        authenticate: yarSessionAuthenticate
+        authenticate(request, h) {
+          const user = request.yar.get('user')
+          if (!user) {
+            return h.unauthenticated(Boom.unauthorized(null, 'session'))
+          }
+          return h.authenticated({
+            credentials: { ...user, scope: user.roles ?? [] }
+          })
+        }
       }))
       server.auth.strategy('session', 'yar-session')
       server.auth.default('session')

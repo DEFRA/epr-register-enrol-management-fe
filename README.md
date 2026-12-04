@@ -124,14 +124,13 @@ per-environment required-secrets reference.
 
 ### Session and cache
 
-| Variable               | Default            | Description                                                                                                                                                                            |
-| ---------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SESSION_CACHE_ENGINE` | `memory` (dev)     | `memory` or `redis`. Memory is ephemeral                                                                                                                                               |
-| `REDIS_HOST`           | `127.0.0.1`        | Used when `SESSION_CACHE_ENGINE=redis`                                                                                                                                                 |
-| `REDIS_TLS`            | `false`            | Enables TLS for the Redis connection                                                                                                                                                   |
-| `REDIS_USERNAME`       | _(none)_           | Required (with `REDIS_PASSWORD`) whenever `REDIS_TLS=true` or `NODE_ENV=production`                                                                                                    |
-| `REDIS_PASSWORD`       | _(none)_           | **Secret.** Required alongside `REDIS_USERNAME` under the same condition — boot fails loudly if `REDIS_HOST` is still localhost/blank, or either is blank, once that condition applies |
-| `SESSION_IDLE_TIMEOUT` | `1200000` (20 min) | Milliseconds without an authenticated request before the session ends and the next Entra ID sign-in asks for credentials again (RA-857)                                                |
+| Variable               | Default        | Description                                                                                                                                                                            |
+| ---------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_CACHE_ENGINE` | `memory` (dev) | `memory` or `redis`. Memory is ephemeral                                                                                                                                               |
+| `REDIS_HOST`           | `127.0.0.1`    | Used when `SESSION_CACHE_ENGINE=redis`                                                                                                                                                 |
+| `REDIS_TLS`            | `false`        | Enables TLS for the Redis connection                                                                                                                                                   |
+| `REDIS_USERNAME`       | _(none)_       | Required (with `REDIS_PASSWORD`) whenever `REDIS_TLS=true` or `NODE_ENV=production`                                                                                                    |
+| `REDIS_PASSWORD`       | _(none)_       | **Secret.** Required alongside `REDIS_USERNAME` under the same condition — boot fails loudly if `REDIS_HOST` is still localhost/blank, or either is blank, once that condition applies |
 
 > Session storage uses CatboxMemory by default in development; Redis is
 > only required for production-style local runs (e.g. via Compose). Both
