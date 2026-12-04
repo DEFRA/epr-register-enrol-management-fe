@@ -35,6 +35,20 @@ session and lands on `/auth/logged-out`.
 
 All routes are protected by `server.auth.default('session')`. Public routes (health, static assets, login pages) opt out with `auth: false`.
 
+## Session lifetime (RA-857)
+
+A session ends after `SESSION_IDLE_TIMEOUT` (default 20 minutes) without an
+authenticated request, as in the operator frontend. The check is in
+`src/server/common/helpers/auth/yar-session-auth.js`, shared by the production
+and local stub `yar-session` schemes; the test bypass scheme skips it. An idle
+session is reset and the caller is sent to login, which returns them to the
+page they asked for. Whether Entra ID asks for credentials again is up to its
+own session; this service doesn't force it.
+
+Each authenticated request records its time in the session, and yar re-saves a
+changed session with a fresh `SESSION_CACHE_TTL` / `SESSION_COOKIE_TTL` (4
+hours), so those 4 hours run from the last request, not from sign-in.
+
 ## Roles
 
 RA-323: every caseworker holds the same role — `standard` — with no

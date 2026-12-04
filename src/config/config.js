@@ -9,6 +9,7 @@ import { backendApiSchema } from './backend-api-schema.js'
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const fourHoursMs = 14400000
+const twentyMinutesMs = 1200000
 const oneWeekMs = 604800000
 
 const isProduction = process.env.NODE_ENV === 'production'
@@ -174,6 +175,12 @@ export const config = convict({
         default: fourHoursMs,
         env: 'SESSION_CACHE_TTL'
       }
+    },
+    idleTimeoutMs: {
+      doc: 'Idle timeout in milliseconds (RA-857): a session ends after this long without an authenticated request, as in the operator frontend. Each authenticated request records its time, which re-saves the session and so also renews session.cache.ttl and session.cookie.ttl.',
+      format: Number,
+      default: twentyMinutesMs,
+      env: 'SESSION_IDLE_TIMEOUT'
     },
     concurrentLoginNotice: {
       enabled: {

@@ -1,9 +1,19 @@
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { yarSessionAuthenticate } from './yar-session-auth.js'
+import { config } from '#/config/config.js'
+import { isSessionIdle, yarSessionAuthenticate } from './yar-session-auth.js'
 
-function fakeYar(store = {}) {
-  return { get: (key) => store[key] }
+const NOW = new Date('2026-12-04T10:00:00Z').getTime()
+const IDLE_TIMEOUT_MS = config.get('session.idleTimeoutMs')
+
+function fakeYar(initial = {}) {
+  const store = new Map(Object.entries(initial))
+  return {
+    get: (key) => store.get(key),
+    set: vi.fn((key, value) => store.set(key, value)),
+    reset: vi.fn(() => store.clear()),
+    store
+  }
 }
 
 function mockH() {
@@ -13,7 +23,34 @@ function mockH() {
   }
 }
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('isSessionIdle', () => {
+  test('treats a session with no recorded activity as fresh', () => {
+    expect(isSessionIdle(fakeYar(), IDLE_TIMEOUT_MS)).toBe(false)
+  })
+
+  test('is not idle just inside the timeout', () => {
+    const yar = fakeYar({ lastActivityAt: NOW - IDLE_TIMEOUT_MS + 1 })
+    expect(isSessionIdle(yar, IDLE_TIMEOUT_MS)).toBe(false)
+  })
+
+  test('is idle exactly at the timeout', () => {
+    const yar = fakeYar({ lastActivityAt: NOW - IDLE_TIMEOUT_MS })
+    expect(isSessionIdle(yar, IDLE_TIMEOUT_MS)).toBe(true)
+  })
+})
+
 describe('yarSessionAuthenticate', () => {
+  const user = { id: 'user-1', roles: ['standard'] }
+
   test('rejects a request with no user in the session', () => {
     const h = mockH()
 
@@ -23,15 +60,16 @@ describe('yarSessionAuthenticate', () => {
     expect(h.unauthenticated.mock.calls[0][0].output.statusCode).toBe(401)
   })
 
-  test('authenticates the session user, scoped by their roles', () => {
-    const user = { id: 'user-1', roles: ['standard'] }
+  test('authenticates the session user, scoped by their roles, and records the request time', () => {
+    const yar = fakeYar({ user })
     const h = mockH()
 
-    yarSessionAuthenticate({ yar: fakeYar({ user }) }, h)
+    yarSessionAuthenticate({ yar }, h)
 
     expect(h.authenticated).toHaveBeenCalledWith({
       credentials: { ...user, scope: ['standard'] }
     })
+    expect(yar.store.get('lastActivityAt')).toBe(NOW)
   })
 
   test('scopes a user with no roles to nothing', () => {
@@ -40,5 +78,27 @@ describe('yarSessionAuthenticate', () => {
     yarSessionAuthenticate({ yar: fakeYar({ user: { id: 'user-2' } }) }, h)
 
     expect(h.authenticated.mock.calls[0][0].credentials.scope).toEqual([])
+  })
+
+  test('keeps a session used within the idle timeout', () => {
+    const yar = fakeYar({ user, lastActivityAt: NOW - IDLE_TIMEOUT_MS + 1 })
+    const h = mockH()
+
+    yarSessionAuthenticate({ yar }, h)
+
+    expect(h.authenticated).toHaveBeenCalled()
+    expect(yar.reset).not.toHaveBeenCalled()
+  })
+
+  test('ends a session idle for the timeout and returns 401', () => {
+    const yar = fakeYar({ user, lastActivityAt: NOW - IDLE_TIMEOUT_MS })
+    const h = mockH()
+
+    yarSessionAuthenticate({ yar }, h)
+
+    expect(yar.reset).toHaveBeenCalled()
+    expect(yar.store.size).toBe(0)
+    expect(h.authenticated).not.toHaveBeenCalled()
+    expect(h.unauthenticated.mock.calls[0][0].output.statusCode).toBe(401)
   })
 })
