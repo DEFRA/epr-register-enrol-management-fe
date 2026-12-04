@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { config } from '#/config/config.js'
-import { isSessionIdle, yarSessionAuthenticate } from './yar-session-auth.js'
+import {
+  isSessionIdle,
+  isSessionPastMaxAge,
+  yarSessionAuthenticate
+} from './yar-session-auth.js'
 
 const NOW = new Date('2026-12-04T10:00:00Z').getTime()
 const IDLE_TIMEOUT_MS = config.get('session.idleTimeoutMs')
@@ -152,5 +156,58 @@ describe('yarSessionAuthenticate and the concurrent-login registry', () => {
     await yarSessionAuthenticate(request, mockH())
 
     expect(registry.drop).not.toHaveBeenCalled()
+  })
+})
+
+// RA-857: a fixed maximum from sign-in, however active the session.
+describe('isSessionPastMaxAge', () => {
+  const MAX_AGE_MS = config.get('session.cache.ttl')
+
+  test('has no maximum without a recorded sign-in time', () => {
+    expect(isSessionPastMaxAge(fakeYar(), MAX_AGE_MS)).toBe(false)
+  })
+
+  test('is within the maximum just before it', () => {
+    const yar = fakeYar({ loginAt: NOW - MAX_AGE_MS + 1 })
+    expect(isSessionPastMaxAge(yar, MAX_AGE_MS)).toBe(false)
+  })
+
+  test('is past the maximum exactly at it', () => {
+    const yar = fakeYar({ loginAt: NOW - MAX_AGE_MS })
+    expect(isSessionPastMaxAge(yar, MAX_AGE_MS)).toBe(true)
+  })
+})
+
+describe('yarSessionAuthenticate maximum session age', () => {
+  const user = { id: 'user-1', roles: ['standard'] }
+  const MAX_AGE_MS = config.get('session.cache.ttl')
+
+  test('ends an active session the maximum age after sign-in', async () => {
+    const yar = fakeYar({
+      user,
+      loginAt: NOW - MAX_AGE_MS,
+      lastActivityAt: NOW - 60000
+    })
+    const h = mockH()
+
+    await yarSessionAuthenticate({ yar }, h)
+
+    expect(yar.reset).toHaveBeenCalled()
+    expect(h.authenticated).not.toHaveBeenCalled()
+    expect(h.unauthenticated.mock.calls[0][0].output.statusCode).toBe(401)
+  })
+
+  test('keeps an active session inside the maximum age', async () => {
+    const yar = fakeYar({
+      user,
+      loginAt: NOW - MAX_AGE_MS + 60000,
+      lastActivityAt: NOW - 60000
+    })
+    const h = mockH()
+
+    await yarSessionAuthenticate({ yar }, h)
+
+    expect(h.authenticated).toHaveBeenCalled()
+    expect(yar.reset).not.toHaveBeenCalled()
   })
 })

@@ -37,17 +37,21 @@ All routes are protected by `server.auth.default('session')`. Public routes (hea
 
 ## Session lifetime (RA-857)
 
-A session ends after `SESSION_IDLE_TIMEOUT` (default 20 minutes) without an
-authenticated request, as in the operator frontend. The check is in
-`src/server/common/helpers/auth/yar-session-auth.js`, shared by the production
-and local stub `yar-session` schemes; the test bypass scheme skips it. An idle
+A session ends at whichever comes first:
+
+- `SESSION_IDLE_TIMEOUT` (default 20 minutes) without an authenticated
+  request, as in the operator frontend.
+- `SESSION_CACHE_TTL` (4 hours) after sign-in, however active the session is.
+  Each request records its time, which makes yar re-save the session and renew
+  the cookie and cache TTLs, so the maximum is checked against `loginAt`, the
+  sign-in time that `markLoginAndNotifyPrevious` (RA-462) records.
+
+Both checks are in `src/server/common/helpers/auth/yar-session-auth.js`, shared
+by the production and local stub `yar-session` schemes; the test bypass scheme
+skips them. An ended session's RA-462 registry entry is dropped, then the
 session is reset and the caller is sent to login, which returns them to the
 page they asked for. Whether Entra ID asks for credentials again is up to its
 own session; this service doesn't force it.
-
-Each authenticated request records its time in the session, and yar re-saves a
-changed session with a fresh `SESSION_CACHE_TTL` / `SESSION_COOKIE_TTL` (4
-hours), so those 4 hours run from the last request, not from sign-in.
 
 ## Roles
 

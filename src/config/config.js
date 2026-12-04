@@ -177,7 +177,7 @@ export const config = convict({
       }
     },
     idleTimeoutMs: {
-      doc: 'Idle timeout in milliseconds (RA-857): a session ends after this long without an authenticated request, as in the operator frontend. Each authenticated request records its time, which re-saves the session and so also renews session.cache.ttl and session.cookie.ttl.',
+      doc: 'Idle timeout in milliseconds (RA-857): a session ends after this long without an authenticated request, as in the operator frontend. A session also ends session.cache.ttl (4 hours) after sign-in, however active it is.',
       format: Number,
       default: twentyMinutesMs,
       env: 'SESSION_IDLE_TIMEOUT'
