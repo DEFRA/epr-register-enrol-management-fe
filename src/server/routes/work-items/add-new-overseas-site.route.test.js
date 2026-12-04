@@ -55,7 +55,7 @@ const FORM = { 'content-type': 'application/x-www-form-urlencoded' }
 const NO_VALUE = '-'
 const squash = (text) => text.replace(/\s+/g, ' ').trim()
 
-/** A new ORS as the operator backend sends it (RA-659 task 005). */
+/** A new ORS as the operator backend sends it (RA-659). */
 function aNewOrsItem({ stateId = 'submitted', assignedToName = null } = {}) {
   return {
     id: ID,
@@ -137,7 +137,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     const text = squash(card.text())
 
     expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-      'Request type: New registered ORS'
+      'Application type: New registered ORS'
     )
     expect(squash(card.find('[data-testid="application-site"]').text())).toBe(
       'Lisbon Plastics (016)'
@@ -254,7 +254,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     ])
   })
 
-  // RA-659 story 12: an accredited operator's submission that also holds
+  // RA-659: an accredited operator's mixed submission, which also holds
   // accreditation items carries the accreditation's reference.
   test('a mixed submission still shows the Registration number', async () => {
     const workItem = aNewOrsItem()
@@ -264,6 +264,23 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     const header = squash($('[data-testid="case-header-meta"]').text())
     expect(header).toContain('Registration number: R26EX0500030001PL')
     expect(header).not.toContain('Accreditation number')
+  })
+
+  // A mixed submission's applicant comes from the accreditation, whose
+  // registration reference may be null: the header shows "-", not a blank.
+  test('a mixed submission with no registration reference shows "-"', async () => {
+    const workItem = aNewOrsItem()
+    workItem.payload.accreditationReference = 'ACC-PL-0001'
+    delete workItem.payload.registrationReference
+    const $ = await detailPage(workItem)
+
+    const meta = $(
+      '[data-testid="case-header-meta"] .app-case-header__meta-item'
+    )
+      .map((_, el) => squash($(el).text()))
+      .get()
+    expect(meta).toContain(`Registration number: ${NO_VALUE}`)
+    expect(meta.join(' ')).not.toContain('Accreditation number')
   })
 
   test('has the four ORS tabs, with Application summary active', async () => {
@@ -329,7 +346,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
   })
 
   // The tab stays for a registration-only case, with no accreditation
-  // details. The explanatory text is pending Billy (RA-659 spec).
+  // details. Its explanatory text is awaiting content review (RA-659).
   test('the Accreditation summary shows no accreditation, without asking the backend', async () => {
     const $ = await detailPage(
       aNewOrsItem(),

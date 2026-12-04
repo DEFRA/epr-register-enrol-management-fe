@@ -12,7 +12,7 @@ import { interimSiteAddressLines } from '#/server/routes/work-items/application-
  * shown).
  *
  * The operator backend sends the new ORS's details flat on `payload.site`
- * (RA-659 task 005): name, address parts, country, coordinates, contact and
+ * (RA-659): name, address parts, country, coordinates, contact and
  * recycling operations.
  *
  * @param {object} args

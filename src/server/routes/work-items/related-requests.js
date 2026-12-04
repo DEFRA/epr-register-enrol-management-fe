@@ -27,7 +27,7 @@ export const ACCREDITATION_HEADING = 'Accreditation'
  * One request from the same submission: its reference, site ("Name (ORS id)"),
  * type, charge and status. A type that is never charged (a new registered
  * ORS, an ORS update, an ORS withdrawal) shows no charge, as its case header
- * and Duly make page do, never "£0.00" (user, 2026-12-03; RA-813). A charged
+ * and Duly make page do, never "£0.00" (RA-813). A charged
  * type's missing charge is the empty value.
  */
 export function relatedWorkItemRow(related) {

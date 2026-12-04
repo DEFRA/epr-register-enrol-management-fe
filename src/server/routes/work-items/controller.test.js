@@ -1204,8 +1204,10 @@ describe('#workItemListController', () => {
     expect(statusCode).toBe(statusCodes.ok)
     // Unknown state id falls back to the raw id as the badge label.
     expect(result).toEqual(expect.stringContaining('mystery'))
-    // Empty org name / material render as hyphenes.
-    expect(result).toEqual(expect.stringContaining('-'))
+    // Empty org name / material render as hyphens.
+    const $ = cheerio.load(result)
+    expect($('[data-testid="org-name"]').text().trim()).toBe('-')
+    expect($('[data-testid="material"]').text().trim()).toBe('-')
   })
 
   test('Renders an error banner when the backend cannot be reached', async () => {
@@ -2126,7 +2128,7 @@ describe('#workItemListController', () => {
       )
     })
 
-    test('Renders an hyphen for items with no archivedAt value', async () => {
+    test('Renders no archived line for items with no archivedAt value', async () => {
       clearWorkItemRegistry()
       getWorkItems.mockResolvedValue(
         emptyPage({
@@ -2149,8 +2151,10 @@ describe('#workItemListController', () => {
         url: '/work-items'
       })
 
-      // The Nunjucks `item.archivedAt or "-"` renders a dash when null.
-      expect(result).toContain('-')
+      // The card shows its archived line only when archivedAt is set
+      // (`{% if item.archivedAt %}`), so an unarchived item has none.
+      expect(result).toContain('data-testid="org-name"')
+      expect(result).not.toContain('data-testid="work-item-archived-at-')
     })
 
     test('Ignores an unparseable archivedAt (no archived line rendered)', async () => {
@@ -4054,8 +4058,8 @@ describe('#workItemListController', () => {
           })
         ])
       ).toEqual({
-        [PER_ITEM_ID]: 'Request type: Accreditation: change',
-        [OTHER_PER_ITEM_ID]: 'Request type: Registration: change'
+        [PER_ITEM_ID]: 'Application type: Accreditation: change',
+        [OTHER_PER_ITEM_ID]: 'Application type: Registration: change'
       })
     })
 
@@ -4068,8 +4072,8 @@ describe('#workItemListController', () => {
           anItem(FIXED_ID, 'test-fixed', { site: { selected: false } })
         ])
       ).toEqual({
-        [PER_ITEM_ID]: 'Request type: Change',
-        [FIXED_ID]: 'Request type: Fixed change'
+        [PER_ITEM_ID]: 'Application type: Change',
+        [FIXED_ID]: 'Application type: Fixed change'
       })
     })
   })

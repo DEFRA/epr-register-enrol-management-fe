@@ -90,14 +90,14 @@ function locationEntry(site) {
 
 /**
  * The accreditation number, or, for a registration-only change, the
- * registration number. With neither, the accreditation number's dash.
+ * registration number. Either shows a hyphen when empty.
  */
 function referenceEntry(payload, registrationOnly) {
   if (registrationOnly) {
     return {
       key: 'registration-number',
       label: 'Registration number',
-      value: payload.registrationReference
+      value: payload.registrationReference || NO_VALUE
     }
   }
   return {

@@ -362,7 +362,7 @@ describe('#buildApplicationSummary (RA-295 AC02)', () => {
     ])
   })
 
-  // RA-447 CM2. Previously this row silently rendered a hyphen for an
+  // RA-447 CM2. Previously this row silently rendered the empty-value dash for an
   // exporter, because `payload.siteAddress` only ever exists for a
   // reprocessor — see `deriveSiteAddressLines`.
   test('falls back to the registered address for an exporter, matching the Additional information tab', () => {
@@ -870,7 +870,7 @@ describe('#buildOverseasSite (RA-292 AC01 + AC04)', () => {
     expect(orsDetail(site, 'oecd-country')).toEqual(['No'])
   })
 
-  test('omits fields the site does not carry rather than padding with hyphenes', () => {
+  test('omits fields the site does not carry rather than padding with hyphens', () => {
     // The seed's near-minimal "Bilbao" site.
     const site = buildOverseasSite({
       siteId: 3,

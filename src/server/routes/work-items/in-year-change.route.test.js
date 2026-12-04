@@ -319,7 +319,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         'Denmark PR (007)'
       )
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        'Request type: Add registered ORS to accreditation'
+        'Application type: Add registered ORS to accreditation'
       )
       expect(
         squash(card.find('[data-testid="application-assigned-to"]').text())
@@ -418,7 +418,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
       expect($('[data-testid="submission-reference"]')).toHaveLength(0)
       expect(squash($('[data-testid="application-request"]').text())).toBe(
-        'Request type: Add registered ORS to accreditation'
+        'Application type: Add registered ORS to accreditation'
       )
     })
 
@@ -431,7 +431,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
       expect(
         squash(card.find('[data-testid="application-request"]').text())
-      ).toBe('Request type: Re-accreditation SUB-2026-0009 (2 requests)')
+      ).toBe('Application type: Re-accreditation SUB-2026-0009 (2 requests)')
       expect(
         card
           .find('[data-testid="submission-reference"]')
@@ -495,7 +495,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
               '[data-testid="request-type"] > .app-application-card__meta-label'
             )
             .text()
-        ).toBe('Request type:')
+        ).toBe('Application type:')
       }
     })
 
@@ -511,7 +511,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       )
       expect(card.find('[data-testid="submission-reference"]')).toHaveLength(0)
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        'Request type: Re-accreditation'
+        'Application type: Re-accreditation'
       )
       // The request type is the first line under the header, as on the
       // in-year change card.

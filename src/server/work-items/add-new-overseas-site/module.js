@@ -3,6 +3,7 @@ import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
 import { describeCardSite } from '../core/ors-card-site.js'
+import { describeOrsRequestType } from '../core/ors-request-type.js'
 import { buildOrsCaseHeader } from '#/server/routes/work-items/ors-case-header.js'
 import { buildAddNewOverseasSiteSummary } from '#/server/routes/add-new-overseas-site/application-summary.js'
 import {
@@ -81,16 +82,13 @@ export const addNewOverseasSiteType = {
 }
 
 /**
- * The request type label for a new ORS: "New registered ORS" unless its site
- * is explicitly selected (RA-667's "New approved ORS").
+ * The request type label: "New approved ORS" or "New registered ORS".
  *
  * @param {object} payload work item payload
  * @returns {string}
  */
 function describeRequestType(payload) {
-  return payload?.site?.selected === true
-    ? 'New approved ORS'
-    : 'New registered ORS'
+  return describeOrsRequestType('New', payload)
 }
 
 export const addNewOverseasSiteModule = {

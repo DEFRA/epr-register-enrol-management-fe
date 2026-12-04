@@ -29,10 +29,10 @@ const RE_ACCREDITATION_ID = '76900002-0000-4000-8000-000000000002'
 const URL = `/work-items/${ID}/accreditation-summary`
 
 const INTRO =
-  'A summary of the accreditation as it stands today. The changes in this request are not included until the request is granted.'
+  'A summary of the accreditation as it stands today. The changes in this application are not included until the application is granted.'
 const UNAVAILABLE = 'Accreditation summary is not available at the moment.'
 const REGISTRATION_ONLY =
-  'This request is for a registration, which has no accreditation, so there is no accreditation summary to show.'
+  'This application is for a registration, which has no accreditation, so there is no accreditation summary to show.'
 
 function anAddOrsItem({ stateId = 'submitted' } = {}) {
   return {

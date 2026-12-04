@@ -5,6 +5,7 @@ import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.
 import { buildUpdateOverseasSiteSummary } from '#/server/routes/update-overseas-site/application-summary.js'
 import { buildUpdateOverseasSiteHeader } from '#/server/routes/update-overseas-site/case-header.js'
 import { describeCardSite } from '../core/ors-card-site.js'
+import { describeOrsRequestType } from '../core/ors-request-type.js'
 import {
   ACCREDITATION_SUMMARY_TAB_KEY,
   APPLICATION_HISTORY_TAB_KEY,
@@ -86,18 +87,13 @@ export const updateOverseasSiteType = {
 }
 
 /**
- * The request type label for an update's site. Only an explicit `selected`
- * true says the ORS is approved: without the flag (an item submitted before
- * the operator backend sent it) it reads as registered, the safer of the two
- * when it isn't known (user decision 2026-11-30).
+ * The request type label: "Update approved ORS" or "Update registered ORS".
  *
  * @param {object} payload work item payload
  * @returns {string}
  */
 function describeRequestType(payload) {
-  return payload?.site?.selected === true
-    ? 'Update approved ORS'
-    : 'Update registered ORS'
+  return describeOrsRequestType('Update', payload)
 }
 
 export const updateOverseasSiteModule = {

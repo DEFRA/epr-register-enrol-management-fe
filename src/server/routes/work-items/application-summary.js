@@ -30,7 +30,7 @@ import { overseasSitesOf } from './overseas-sites.js'
  */
 
 // Every empty value in case management is a hyphen, as the tickets and
-// Figma have it (user, 2026-12-03).
+// Figma have it (RA-659).
 export const NO_VALUE = '-'
 
 const TONNAGE_BAND_LABELS = {
@@ -316,7 +316,7 @@ export function isFlaggedNew(value) {
  *
  * Returning an ARRAY rather than a string-or-null is what lets the caller
  * drop empty fields entirely: a detail row with no lines is not rendered, so
- * the page shows the data that exists instead of a column of hyphenes. The
+ * the page shows the data that exists instead of a column of hyphens. The
  * hyphen fallback is kept for the things that must always be on the page —
  * the site name and an empty site/contact list — where silence would read as
  * "no site" rather than "no value".

@@ -123,7 +123,7 @@ describe('RA-770: relatedWorkItemRow', () => {
     ).toBe('£0.00')
   })
 
-  // User, 2026-12-03 and RA-813: a never-charged type shows no charge, not
+  // RA-813: a never-charged type shows no charge, not
   // "£0.00".
   test.each([
     'update-overseas-site',

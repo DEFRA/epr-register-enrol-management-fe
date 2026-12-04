@@ -5,7 +5,7 @@
  * the whole payment (user decision 2026-11-18). management-be matches them
  * on the submission reference. Shown for a type that declares
  * `standardLifecycle.relatedWorkItems`, a submission of one included, as
- * the Related change applications tab lists it (user, 2026-12-03, RA-797
+ * the Related change applications tab lists it (RA-797
  * AC4).
  *
  * Read-only: reference, site, type, charge and current status, each row

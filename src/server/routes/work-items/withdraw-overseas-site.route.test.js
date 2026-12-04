@@ -161,7 +161,7 @@ describe('RA-813: ORS withdrawal applications', () => {
     const card = cheerio.load(result)(`[data-work-item-id="${ID}"]`)
 
     expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-      'Request type: Withdraw approved ORS'
+      'Application type: Withdraw approved ORS'
     )
     expect(squash(card.find('[data-testid="application-site"]').text())).toBe(
       'Denmark PR (007)'

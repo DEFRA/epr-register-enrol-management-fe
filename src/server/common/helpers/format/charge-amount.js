@@ -7,7 +7,7 @@
  * type that is never charged (an ORS update), on the case header and the
  * Duly make page alike. A hyphen, as the AC has it: not "Not provided" or
  * "Not received" (nothing is missing, there is nothing to pay). The same
- * hyphen as every other empty value in case management (user, 2026-12-03).
+ * hyphen as every other empty value in case management (RA-659).
  */
 export const NO_PAYMENT = '-'
 

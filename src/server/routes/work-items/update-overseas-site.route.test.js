@@ -291,7 +291,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       const card = $(`[data-work-item-id="${ID}"]`)
 
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        'Request type: Update registered ORS'
+        'Application type: Update registered ORS'
       )
       expect(squash(card.find('[data-testid="application-site"]').text())).toBe(
         'Denmark PR (007)'
@@ -336,7 +336,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
 
       const card = cheerio.load(result)(`[data-work-item-id="${ID}"]`)
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        `Request type: ${label}`
+        `Application type: ${label}`
       )
     })
 
