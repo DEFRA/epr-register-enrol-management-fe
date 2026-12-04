@@ -442,3 +442,11 @@ describe('backendApi.queryTimeoutMs', () => {
     expect(mod.config.get('backendApi.queryTimeoutMs')).toBe(45000)
   })
 })
+
+describe('session.idleTimeoutMs config (RA-857)', () => {
+  test('defaults to 20 minutes', async () => {
+    vi.resetModules()
+    const mod = await import('./config.js')
+    expect(mod.config.get('session.idleTimeoutMs')).toBe(1200000)
+  })
+})

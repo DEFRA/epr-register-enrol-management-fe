@@ -1,6 +1,5 @@
-import Boom from '@hapi/boom'
-
 import { redirectToLogin } from './auth-redirect.js'
+import { yarSessionAuthenticate } from './yar-session-auth.js'
 
 /**
  * Production auth plugin.
@@ -15,15 +14,7 @@ export const authPlugin = {
     name: 'auth',
     async register(server) {
       server.auth.scheme('yar-session', () => ({
-        authenticate(request, h) {
-          const user = request.yar.get('user')
-          if (!user) {
-            return h.unauthenticated(Boom.unauthorized(null, 'session'))
-          }
-          return h.authenticated({
-            credentials: { ...user, scope: user.roles ?? [] }
-          })
-        }
+        authenticate: yarSessionAuthenticate
       }))
 
       server.auth.strategy('session', 'yar-session')
