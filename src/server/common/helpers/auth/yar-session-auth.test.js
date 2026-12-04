@@ -33,16 +33,16 @@ afterEach(() => {
 })
 
 describe('isSessionIdle', () => {
-  test('treats a session with no recorded activity as fresh', () => {
+  test('treats a session with no recorded activity as fresh', async () => {
     expect(isSessionIdle(fakeYar(), IDLE_TIMEOUT_MS)).toBe(false)
   })
 
-  test('is not idle just inside the timeout', () => {
+  test('is not idle just inside the timeout', async () => {
     const yar = fakeYar({ lastActivityAt: NOW - IDLE_TIMEOUT_MS + 1 })
     expect(isSessionIdle(yar, IDLE_TIMEOUT_MS)).toBe(false)
   })
 
-  test('is idle exactly at the timeout', () => {
+  test('is idle exactly at the timeout', async () => {
     const yar = fakeYar({ lastActivityAt: NOW - IDLE_TIMEOUT_MS })
     expect(isSessionIdle(yar, IDLE_TIMEOUT_MS)).toBe(true)
   })
@@ -51,20 +51,20 @@ describe('isSessionIdle', () => {
 describe('yarSessionAuthenticate', () => {
   const user = { id: 'user-1', roles: ['standard'] }
 
-  test('rejects a request with no user in the session', () => {
+  test('rejects a request with no user in the session', async () => {
     const h = mockH()
 
-    yarSessionAuthenticate({ yar: fakeYar() }, h)
+    await yarSessionAuthenticate({ yar: fakeYar() }, h)
 
     expect(h.authenticated).not.toHaveBeenCalled()
     expect(h.unauthenticated.mock.calls[0][0].output.statusCode).toBe(401)
   })
 
-  test('authenticates the session user, scoped by their roles, and records the request time', () => {
+  test('authenticates the session user, scoped by their roles, and records the request time', async () => {
     const yar = fakeYar({ user })
     const h = mockH()
 
-    yarSessionAuthenticate({ yar }, h)
+    await yarSessionAuthenticate({ yar }, h)
 
     expect(h.authenticated).toHaveBeenCalledWith({
       credentials: { ...user, scope: ['standard'] }
@@ -72,33 +72,85 @@ describe('yarSessionAuthenticate', () => {
     expect(yar.store.get('lastActivityAt')).toBe(NOW)
   })
 
-  test('scopes a user with no roles to nothing', () => {
+  test('scopes a user with no roles to nothing', async () => {
     const h = mockH()
 
-    yarSessionAuthenticate({ yar: fakeYar({ user: { id: 'user-2' } }) }, h)
+    await yarSessionAuthenticate(
+      { yar: fakeYar({ user: { id: 'user-2' } }) },
+      h
+    )
 
     expect(h.authenticated.mock.calls[0][0].credentials.scope).toEqual([])
   })
 
-  test('keeps a session used within the idle timeout', () => {
+  test('keeps a session used within the idle timeout', async () => {
     const yar = fakeYar({ user, lastActivityAt: NOW - IDLE_TIMEOUT_MS + 1 })
     const h = mockH()
 
-    yarSessionAuthenticate({ yar }, h)
+    await yarSessionAuthenticate({ yar }, h)
 
     expect(h.authenticated).toHaveBeenCalled()
     expect(yar.reset).not.toHaveBeenCalled()
   })
 
-  test('ends a session idle for the timeout and returns 401', () => {
+  test('ends a session idle for the timeout and returns 401', async () => {
     const yar = fakeYar({ user, lastActivityAt: NOW - IDLE_TIMEOUT_MS })
     const h = mockH()
 
-    yarSessionAuthenticate({ yar }, h)
+    await yarSessionAuthenticate({ yar }, h)
 
     expect(yar.reset).toHaveBeenCalled()
     expect(yar.store.size).toBe(0)
     expect(h.authenticated).not.toHaveBeenCalled()
     expect(h.unauthenticated.mock.calls[0][0].output.statusCode).toBe(401)
+  })
+})
+
+// RA-857 / RA-462: an idle timeout must not leave the registry pointing at the
+// dropped session, or the next sign-in reports it as "another device".
+describe('yarSessionAuthenticate and the concurrent-login registry', () => {
+  function registryWith(entry) {
+    const store = new Map(entry ? [['user-1', entry]] : [])
+    return {
+      get: vi.fn(async (key) => store.get(key)),
+      drop: vi.fn(async (key) => store.delete(key)),
+      store
+    }
+  }
+
+  test("drops the idle session's registry entry before resetting it", async () => {
+    const registry = registryWith({ lastLoginSessionId: 'session-old' })
+    const yar = fakeYar({
+      user: { id: 'user-1' },
+      lastActivityAt: NOW - IDLE_TIMEOUT_MS
+    })
+    yar.id = 'session-old'
+    const request = {
+      yar,
+      server: { app: { activeSessionRegistry: registry } }
+    }
+
+    await yarSessionAuthenticate(request, mockH())
+
+    expect(registry.drop).toHaveBeenCalledWith('user-1')
+    expect(registry.store.has('user-1')).toBe(false)
+    expect(yar.reset).toHaveBeenCalled()
+  })
+
+  test('leaves an entry that belongs to another, newer session', async () => {
+    const registry = registryWith({ lastLoginSessionId: 'session-newer' })
+    const yar = fakeYar({
+      user: { id: 'user-1' },
+      lastActivityAt: NOW - IDLE_TIMEOUT_MS
+    })
+    yar.id = 'session-old'
+    const request = {
+      yar,
+      server: { app: { activeSessionRegistry: registry } }
+    }
+
+    await yarSessionAuthenticate(request, mockH())
+
+    expect(registry.drop).not.toHaveBeenCalled()
   })
 })

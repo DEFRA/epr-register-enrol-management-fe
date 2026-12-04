@@ -1,6 +1,7 @@
 import Boom from '@hapi/boom'
 
 import { config } from '#/config/config.js'
+import { clearLogin } from './concurrent-login.js'
 
 const LAST_ACTIVITY_KEY = 'lastActivityAt'
 
@@ -22,15 +23,17 @@ export function isSessionIdle(yar, idleTimeoutMs) {
  * Reads the signed-in user from the server-side yar session (populated by the
  * OAuth callback or the stub login chooser). An idle session is reset and
  * gets a 401, which redirectToLogin turns into a redirect to login that
- * remembers the page asked for.
+ * remembers the page asked for. Its RA-462 registry entry is dropped first, so
+ * the next sign-in doesn't report the ended session as one on another device.
  */
-export function yarSessionAuthenticate(request, h) {
+export async function yarSessionAuthenticate(request, h) {
   const user = request.yar.get('user')
   if (!user) {
     return h.unauthenticated(Boom.unauthorized(null, 'session'))
   }
 
   if (isSessionIdle(request.yar, config.get('session.idleTimeoutMs'))) {
+    await clearLogin(request, user.id)
     request.yar.reset()
     return h.unauthenticated(Boom.unauthorized(null, 'session'))
   }
