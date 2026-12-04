@@ -154,8 +154,15 @@ const STANDARD_LIFECYCLE_BACKEND_STEPS = [
 const STANDARD_LIFECYCLE_BANNER_OUTCOMES = ['approved', 'rejected']
 
 // RA-782. A mistyped `paymentDate: 'false'` would otherwise read as true and
-// ask an uncharged type for a date management-be refuses.
-const STANDARD_LIFECYCLE_FLAGS = ['paymentDate']
+// ask an uncharged type for a date management-be refuses. RA-812: the same
+// for the approval redirect, the refusal's cleared date and the request
+// presentation.
+const STANDARD_LIFECYCLE_FLAGS = [
+  'paymentDate',
+  'confirmContactAfterApproval',
+  'clearDateOnRefusal',
+  'requestPresentation'
+]
 
 /**
  * RA-495. A type opting into the shared Standard-lifecycle pages
@@ -174,7 +181,16 @@ function assertValidStandardLifecycle(type) {
   assertStandardLifecycleFlags(type.id, lifecycle)
   assertPaymentDetailsReader(type.id, lifecycle)
   assertStandardLifecycleBackend(type.id, lifecycle.backend)
-  assertContactConfirmedBanners(type.id, lifecycle.contactConfirmedBanners)
+  assertBannerCopy(
+    type.id,
+    'contactConfirmedBanners',
+    lifecycle.contactConfirmedBanners
+  )
+  assertBannerCopy(
+    type.id,
+    'pendingContactBanners',
+    lifecycle.pendingContactBanners
+  )
 }
 
 function assertStandardLifecycleFlags(typeId, lifecycle) {
@@ -210,12 +226,12 @@ function assertStandardLifecycleBackend(typeId, backend) {
   }
 }
 
-function assertContactConfirmedBanners(typeId, banners) {
+function assertBannerCopy(typeId, option, banners) {
   for (const outcome of STANDARD_LIFECYCLE_BANNER_OUTCOMES) {
     const banner = banners?.[outcome]
     if (banner !== undefined && !isBannerCopy(banner)) {
       throw new TypeError(
-        `Work item type "${typeId}" \`standardLifecycle.contactConfirmedBanners.${outcome}\` must have a string title and text`
+        `Work item type "${typeId}" \`standardLifecycle.${option}.${outcome}\` must have a string title and text`
       )
     }
   }

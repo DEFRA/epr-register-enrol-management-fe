@@ -132,12 +132,10 @@ describe('withdraw-overseas-site module (RA-813)', () => {
     })
   })
 
-  test('names the date "Withdrawal effective date" in every place (RA-813)', () => {
+  test('names the date "Valid to date" in every place (RA-812)', () => {
     registerWorkItemType(withdrawOverseasSiteType)
 
-    expect(effectiveDateLabel('withdraw-overseas-site')).toBe(
-      'Withdrawal effective date'
-    )
+    expect(effectiveDateLabel('withdraw-overseas-site')).toBe('Valid to date')
     expect(effectiveDateLabel('add-overseas-site')).toBe('Valid from date')
     expect(effectiveDateLabel(undefined)).toBe('Valid from date')
   })
@@ -146,7 +144,10 @@ describe('withdraw-overseas-site module (RA-813)', () => {
     const banners =
       withdrawOverseasSiteType.standardLifecycle.contactConfirmedBanners
     expect(banners.approved.title).toBe('Applicant contacted')
-    expect(banners.approved.text).toContain('withdrawn')
+    // RA-812: the RA-795 design's copy.
+    expect(banners.approved.text).toBe(
+      'The applicant has been contacted and the change granted.'
+    )
     expect(banners.rejected.text).toContain('stays on their accreditation')
   })
 })

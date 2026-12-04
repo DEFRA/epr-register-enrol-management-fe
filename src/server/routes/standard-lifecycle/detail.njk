@@ -36,12 +36,17 @@
 {# autoescaping inside the block capture.                                 #}
 {# The one exception: a one-time flash that says the same thing (RA-800's #}
 {# "Updated") takes its place for the render that shows it.               #}
+{# RA-812: a type on the RA-795 design ("Request approved") also shows   #}
+{# the request's reference as "Request ID".                              #}
 {% block typeBanners %}
   {% if workItem.pendingContactBanner and not (flashBanner and flashBanner.replacesPendingContactBanner) %}
     {% set pendingContactHtml %}
       <p class="govuk-notification-banner__heading">{{ workItem.pendingContactBanner.text }}</p>
       {% if workItem.pendingContactBanner.accreditationId %}
         <p class="govuk-body">Accreditation ID: <strong data-testid="standard-lifecycle-pending-contact-accreditation-id">{{ workItem.pendingContactBanner.accreditationId }}</strong></p>
+      {% endif %}
+      {% if workItem.pendingContactBanner.requestId %}
+        <p class="govuk-body" data-testid="standard-lifecycle-request-id">Request ID: <strong>{{ workItem.pendingContactBanner.requestId }}</strong></p>
       {% endif %}
     {% endset %}
     {{ govukNotificationBanner({

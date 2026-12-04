@@ -2021,8 +2021,8 @@ describe('change-valid-from audit entries (RA-800 AC07)', () => {
   })
 })
 
-describe('a type that names its effective date (RA-813)', () => {
-  const label = 'Withdrawal effective date'
+describe('a type that names its effective date (RA-813, RA-812)', () => {
+  const label = 'Valid to date'
 
   test('the determination row uses the label', () => {
     expect(
@@ -2047,8 +2047,8 @@ describe('a type that names its effective date (RA-813)', () => {
       label
     )
     expect(rows.map((r) => r.key)).toEqual([
-      'Previous withdrawal effective date',
-      'New withdrawal effective date',
+      'Previous valid to date',
+      'New valid to date',
       'Changed by'
     ])
   })

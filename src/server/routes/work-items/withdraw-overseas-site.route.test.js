@@ -230,18 +230,21 @@ describe('RA-813: ORS withdrawal applications', () => {
       ).toContain(
         'removes the overseas reprocessing site and all of its interim sites'
       )
-      expect($('[data-testid="application-effective-date"]')).toHaveLength(0)
+      expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
     })
 
-    test('shows the effective date once the withdrawal is approved', async () => {
+    test('shows the valid-to date once the withdrawal is approved (RA-812 AC06)', async () => {
       const item = aWithdrawal({ stateId: 'approved-pending-contact' })
       item.payload.effectiveDate = '2026-12-01'
 
       const $ = await detailPage(item)
 
       expect(
-        squash($('[data-testid="app-detail-value-effective-date"]').text())
+        squash($('[data-testid="app-detail-value-valid-to"]').text())
       ).toBe('01 Dec 2026')
+      expect(
+        squash($('[data-testid="app-detail-row-valid-to"] dt').text())
+      ).toBe('Valid to date')
     })
 
     test('offers no Query action (Q1)', async () => {
@@ -387,6 +390,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
 
       expect(statusCode).toBe(statusCodes.redirect)
+      expect(recordWorkItemDecision).toHaveBeenCalled()
       const [args] = recordWorkItemDecision.mock.calls[0]
       expect(args).toMatchObject({
         workItemId: ID,
@@ -394,6 +398,241 @@ describe('RA-813: ORS withdrawal applications', () => {
         effectiveDate: '2026-12-01'
       })
       expect(applyWorkItemAction).not.toHaveBeenCalled()
+    })
+
+    // RA-812 AC01-AC03
+    test('labels the date "Valid to date" and opens it empty (AC02)', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: DECISION_URL
+      })
+
+      const $ = cheerio.load(result)
+      expect(
+        squash($('[data-testid="log-decision-effective-date-group"]').text())
+      ).toContain('Valid to date')
+      for (const part of ['day', 'month', 'year']) {
+        expect($(`#effective-date-${part}`).val() ?? '').toBe('')
+      }
+    })
+
+    test('approving without a date asks for the valid to date (AC01)', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+
+      const { result, statusCode } = await postForm(
+        DECISION_URL,
+        'decision=approved'
+      )
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expect(
+        squash(
+          cheerio.load(result)('[data-testid="effective-date-error"]').text()
+        )
+      ).toContain('Enter the valid to date')
+      expect(recordWorkItemDecision).not.toHaveBeenCalled()
+    })
+
+    test('a valid to date before the submission date is accepted (AC03)', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+      recordWorkItemDecision.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('approved-pending-contact')
+      })
+
+      await postForm(
+        DECISION_URL,
+        'decision=approved&effective-date-day=1&effective-date-month=1&effective-date-year=2026'
+      )
+
+      expect(recordWorkItemDecision.mock.calls[0][0].effectiveDate).toBe(
+        '2026-01-01'
+      )
+    })
+
+    test('an approval goes straight to Confirm applicant contact (AC04, RA-812 decision 3)', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+      recordWorkItemDecision.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('approved-pending-contact')
+      })
+
+      const { statusCode, headers } = await postForm(
+        DECISION_URL,
+        'decision=approved&effective-date-day=1&effective-date-month=12&effective-date-year=2026'
+      )
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(
+        `/work-items/withdraw-overseas-site/${ID}/confirm-contact`
+      )
+    })
+
+    test('a refusal lands on the detail page (RA-812 decision 3)', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+      recordWorkItemDecision.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('rejected-pending-contact')
+      })
+
+      const { statusCode, headers } = await postForm(
+        DECISION_URL,
+        'decision=rejected'
+      )
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(DETAIL_URL)
+      expect(
+        recordWorkItemDecision.mock.calls[0][0].effectiveDate ?? null
+      ).toBeNull()
+    })
+
+    test('a refusal re-rendered with errors clears the typed date (AC09)', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+
+      const { result, statusCode } = await postForm(
+        DECISION_URL,
+        `decision=rejected&decisionNote=${'x'.repeat(5001)}&effective-date-day=1&effective-date-month=12&effective-date-year=2026`
+      )
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      const $ = cheerio.load(result)
+      for (const part of ['day', 'month', 'year']) {
+        expect($(`#effective-date-${part}`).val() ?? '').toBe('')
+      }
+    })
+  })
+
+  // RA-812: the RA-795 design's presentation of a withdrawal.
+  describe('valid to date (RA-812)', () => {
+    function withEffectiveDate(stateId, extra = {}) {
+      const item = aWithdrawal({
+        stateId,
+        assignedToName: 'Test Standard User'
+      })
+      item.payload.effectiveDate = '2026-12-01'
+      return { ...item, ...extra }
+    }
+
+    test('awaiting contact: "Request approved" with the Request ID, and "Change valid to date" (AC11)', async () => {
+      const $ = await detailPage(withEffectiveDate('approved-pending-contact'))
+
+      const banner = squash(
+        $('[data-testid="standard-lifecycle-pending-contact-banner"]').text()
+      )
+      expect(banner).toContain('Request approved')
+      expect(banner).toContain('The request was approved.')
+      expect(
+        squash($('[data-testid="standard-lifecycle-request-id"]').text())
+      ).toBe('Request ID: IYC-ORS-2026-00005')
+      expect(squash($('[data-testid="change-valid-from-link"]').text())).toBe(
+        'Change valid to date'
+      )
+      expect($('[data-testid="approval-summary"]')).toHaveLength(0)
+    })
+
+    test('a refusal awaiting contact: "Request refused" and no valid to date (AC09)', async () => {
+      const $ = await detailPage(withEffectiveDate('rejected-pending-contact'))
+
+      expect(
+        squash(
+          $('[data-testid="standard-lifecycle-pending-contact-banner"]').text()
+        )
+      ).toContain('Request refused')
+      expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
+      expect($('[data-testid="change-valid-from-link"]')).toHaveLength(0)
+    })
+
+    test('granted: the Application Approval section, above the Application details, carries the valid to date (AC06)', async () => {
+      const $ = await detailPage(
+        withEffectiveDate('approved', {
+          // Newest first, as management-be returns the history (RA-568).
+          auditLog: [
+            {
+              action: 'valid-from-changed',
+              createdBy: 'u-2',
+              createdByName: 'Bob Caseworker',
+              details: { effectiveDate: '2026-12-01' }
+            },
+            {
+              action: 'determination-made',
+              createdBy: 'u-1',
+              createdByName: 'Alice Caseworker',
+              details: { outcome: 'approved', effectiveDate: '2026-11-01' }
+            },
+            {
+              action: 'determination-made',
+              createdBy: 'u-3',
+              createdByName: 'Carol Caseworker',
+              details: { outcome: 'approved', effectiveDate: '2026-10-01' }
+            }
+          ]
+        })
+      )
+
+      expect(squash($('[data-testid="approval-status"]').text())).toBe(
+        'Granted'
+      )
+      expect(squash($('[data-testid="approval-approved-by"]').text())).toBe(
+        'Alice Caseworker'
+      )
+      expect(squash($('[data-testid="approval-date"]').text())).toBe(
+        '01 Dec 2026'
+      )
+      // The section carries the date, so the separate row is not repeated.
+      expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
+      const headings = $('h2')
+        .map((_, el) => $(el).attr('data-testid'))
+        .get()
+      expect(headings.indexOf('approval-summary-heading')).toBeLessThan(
+        headings.indexOf('application-details-heading')
+      )
+      expect(headings.indexOf('approval-summary-heading')).not.toBe(-1)
+    })
+
+    test('granted with no named approver: "Not recorded"', async () => {
+      const $ = await detailPage(
+        withEffectiveDate('approved', {
+          auditLog: [
+            {
+              action: 'determination-made',
+              createdBy: 'u-1',
+              details: { outcome: 'approved', effectiveDate: '2026-12-01' }
+            }
+          ]
+        })
+      )
+
+      expect(squash($('[data-testid="approval-approved-by"]').text())).toBe(
+        'Not recorded'
+      )
+    })
+
+    test('a refused case shows no Application Approval section', async () => {
+      const $ = await detailPage(withEffectiveDate('rejected'))
+
+      expect($('[data-testid="approval-summary"]')).toHaveLength(0)
+      expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
     })
   })
 })

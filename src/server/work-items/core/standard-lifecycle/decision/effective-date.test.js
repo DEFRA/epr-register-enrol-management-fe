@@ -116,18 +116,18 @@ describe('effective-date error codes', () => {
   })
 
   test('every message uses the name the type gives for the date (RA-813)', () => {
-    const label = 'Withdrawal effective date'
+    const label = 'Valid to date'
     expect(effectiveDateMessage(ERROR_REQUIRED, YEAR, label)).toBe(
-      'Enter the withdrawal effective date'
+      'Enter the valid to date'
     )
     expect(effectiveDateMessage(ERROR_INVALID, YEAR, label)).toBe(
-      'Withdrawal effective date must be a real date'
+      'Valid to date must be a real date'
     )
     expect(effectiveDateMessage(ERROR_BEFORE_YEAR_START, 2026, label)).toBe(
-      'Withdrawal effective date must be on or after 1 January 2026'
+      'Valid to date must be on or after 1 January 2026'
     )
     expect(effectiveDateMessage(ERROR_AFTER_YEAR_END, 2026, label)).toBe(
-      'Withdrawal effective date must be on or before 31 December 2026'
+      'Valid to date must be on or before 31 December 2026'
     )
   })
 

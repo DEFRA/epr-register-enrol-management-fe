@@ -11,7 +11,9 @@
  *
  *  - POST: validate that a choice was made, re-check eligibility, then ask
  *    the service to record it. PRG-redirects back to the detail page with a
- *    flash banner in every terminating branch. A missing choice renders the
+ *    flash banner in every terminating branch, except that (RA-812 AC04) an
+ *    approval of a type that asks for it goes on to Confirm applicant
+ *    contact. A missing choice renders the
  *    page again in place with a GOV.UK error summary, which is the one case
  *    that does NOT redirect — the user needs the radio back with their
  *    context intact.
@@ -36,7 +38,10 @@ import {
   isValidDecisionOutcome
 } from './eligibility.js'
 import {
+  CONFIRM_CONTACT_PAGE,
   DECISION_PAGE,
+  clearsDateOnRefusal,
+  confirmsContactAfterApproval,
   lifecyclePageHref,
   takesEffectiveDate,
   effectiveDateLabel
@@ -333,6 +338,13 @@ export function makeSubmitDecisionController({
         // detail page shows a persistent "Application approved" / "Application
         // refused" banner for as long as the item awaits applicant contact,
         // so a one-time success flash would only repeat it.
+        // RA-812 AC04: a type that asks for it goes straight on to confirm
+        // contact after an approval (RA-812 decision 3). The confirm page's
+        // Cancel and breadcrumb return to the detail page, where the date can
+        // still be changed.
+        if (decision === 'approved' && confirmsContactAfterApproval(typeId)) {
+          return h.redirect(lifecyclePageHref(typeId, id, CONFIRM_CONTACT_PAGE))
+        }
         return h.redirect(detailHref(id))
       }
 
@@ -483,10 +495,17 @@ function renderWithErrors(
       // the user's own input, and discarding them because another field
       // failed would destroy what they need to edit. Nunjucks auto-escapes
       // them on the way out.
+      //
+      // RA-812 AC09: for a type that asks for it, a refusal takes no date, so
+      // the date is cleared rather than echoed back: re-selecting Approved
+      // shows it empty.
       values: {
         decision: isValidDecisionOutcome(decision) ? decision : null,
         decisionNote,
-        effectiveDate: effectiveDateInput
+        effectiveDate:
+          decision === 'rejected' && clearsDateOnRefusal(typeId)
+            ? EMPTY_DATE
+            : effectiveDateInput
       },
       errorSummary: {
         titleText: 'There is a problem',
