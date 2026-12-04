@@ -9,7 +9,7 @@ import {
  * RA-698. The add-ORS detail page's query affordances, layered onto the
  * decorated work item as re-accreditation's view model does for its own:
  *
- *  - `canQuery`: the "Raise a query" CTA, in submitted, duly-made and
+ *  - `canQuery`: the "Query" link, in submitted, duly-made and
  *    assessment (the Standard workflow's `query-during-*` states).
  *  - `canContinueReview` + `continueReviewHref`: the CTA out of `updated`,
  *    once the operator has answered. Not offered for an item queried before

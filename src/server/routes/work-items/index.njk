@@ -263,7 +263,7 @@
                 {% call applicationCard(item, { modifier: item.cardModifier }) %}
                   {% if item.cardSite %}
                   <p class="govuk-body app-application-card__site" data-testid="application-site">
-                    <span data-testid="site-name">{{ item.cardSite.name or "—" }}</span>{% if item.cardSite.reference %} (<span data-testid="ors-id">{{ item.cardSite.reference }}</span>){% endif %}
+                    <span data-testid="site-name">{{ item.cardSite.name or "-" }}</span>{% if item.cardSite.reference %} (<span data-testid="ors-id">{{ item.cardSite.reference }}</span>){% endif %}
                   </p>
                   {% else %}
                   {# RA-295 AC06. Registration number on every card. This is  #}
@@ -272,7 +272,7 @@
                   {# RA-739: above the organisation line.                     #}
                   <p class="govuk-body app-application-card__org" data-testid="application-registration">
                     <span class="app-application-card__meta-label">Registration number:</span>
-                    <span data-testid="registration-number">{{ item.registrationNumber or "—" }}</span>
+                    <span data-testid="registration-number">{{ item.registrationNumber or "-" }}</span>
                   </p>
                   {% endif %}
                   {{ applicationCardOrg(item) }}

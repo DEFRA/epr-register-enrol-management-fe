@@ -26,7 +26,7 @@ describe('applyAddOverseasSiteViewModel (RA-698)', () => {
   })
 
   test.each(['submitted', 'duly-made', 'assessment-in-progress'])(
-    'offers Raise a query in %s',
+    'offers Query in %s',
     (stateId) => {
       const result = applyAddOverseasSiteViewModel({
         workItem: item({ stateId }),
@@ -39,7 +39,7 @@ describe('applyAddOverseasSiteViewModel (RA-698)', () => {
   )
 
   test.each(['queried', 'approved', 'rejected', 'withdrawn'])(
-    'does not offer Raise a query in %s',
+    'does not offer Query in %s',
     (stateId) => {
       expect(
         applyAddOverseasSiteViewModel({

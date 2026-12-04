@@ -63,6 +63,7 @@ vi.mock('#/server/common/helpers/backend-api/backend-api.js', () => ({
   applyWorkItemAction: vi.fn(),
   addWorkItemNote: vi.fn(),
   dulyMakeWorkItem: vi.fn(),
+  getDulyMakeDetails: vi.fn(),
   recordWorkItemDecision: vi.fn(),
   confirmWorkItemApplicantContact: vi.fn(),
   extendWorkItemSla: vi.fn(),
@@ -76,6 +77,7 @@ const {
   addWorkItemNote,
   applyWorkItemAction,
   dulyMakeWorkItem,
+  getDulyMakeDetails,
   recordWorkItemDecision,
   confirmWorkItemApplicantContact
 } = await import('#/server/common/helpers/backend-api/backend-api.js')
@@ -199,6 +201,97 @@ describe('RA-495: Duly make for a non-re-accreditation Standard type', () => {
       squash($('[data-testid="duly-making-payment-reference"]').text())
     ).toBe('PR/PK/REP/123001')
     expect(dulyMakeWorkItem).not.toHaveBeenCalled()
+  })
+})
+
+// RA-659. Whether Duly make asks for a payment date follows management-be's
+// `takesPaymentDate` (from the work item's charge) for every type, not a
+// per-type flag: a type that lists no related work items still reads it.
+describe('RA-659: Duly make follows the charge for every Standard type', () => {
+  function details(takesPaymentDate, chargePence) {
+    return {
+      ok: true,
+      details: {
+        workItemId: ID,
+        chargePence,
+        takesPaymentDate,
+        relatedWorkItems: [{ id: ID }]
+      }
+    }
+  }
+
+  test('GET asks for no payment date and shows "-" for a work item with no charge', async () => {
+    getWorkItem.mockResolvedValue(
+      okWorkItem({ payload: { siteChargePence: 0 } })
+    )
+    getDulyMakeDetails.mockResolvedValue(details(false, 0))
+
+    const { statusCode, result } = await server.inject({
+      method: 'GET',
+      url: DULY_MAKE_URL
+    })
+
+    expect(statusCode).toBe(statusCodes.ok)
+    const $ = cheerio.load(result)
+    expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(0)
+    expect(squash($('[data-testid="duly-making-charge-amount"]').text())).toBe(
+      '-'
+    )
+    expect(
+      squash($('[data-testid="duly-making-payment-reference"]').text())
+    ).toBe('-')
+    // The type lists no related work items, so none are shown.
+    expect($('[data-testid="duly-making-related-type"]')).toHaveLength(0)
+  })
+
+  test('GET asks for the payment date for a charged work item', async () => {
+    getDulyMakeDetails.mockResolvedValue(details(true, 98400))
+
+    const { result } = await server.inject({
+      method: 'GET',
+      url: DULY_MAKE_URL
+    })
+
+    const $ = cheerio.load(result)
+    expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(1)
+    expect(squash($('[data-testid="duly-making-charge-amount"]').text())).toBe(
+      '£984.00'
+    )
+  })
+
+  test('POST duly makes a work item with no charge with no payment date', async () => {
+    getDulyMakeDetails.mockResolvedValue(details(false, 0))
+    dulyMakeWorkItem.mockResolvedValue(okWorkItem({ stateId: 'duly-made' }))
+
+    const response = await postForm(DULY_MAKE_URL, '')
+
+    expect(response.statusCode).toBe(statusCodes.redirect)
+    expect(response.headers.location).toBe(DETAIL_URL)
+    expect(dulyMakeWorkItem).toHaveBeenCalledWith(
+      expect.objectContaining({ workItemId: ID, paymentDate: null })
+    )
+  })
+
+  test('POST refuses a charged work item with no payment date without calling the backend', async () => {
+    getDulyMakeDetails.mockResolvedValue(details(true, 98400))
+
+    const response = await postForm(DULY_MAKE_URL, '')
+
+    expect(response.statusCode).toBe(statusCodes.badRequest)
+    expect(dulyMakeWorkItem).not.toHaveBeenCalled()
+  })
+
+  test('GET falls back to asking for the payment date when management-be cannot say', async () => {
+    getDulyMakeDetails.mockResolvedValue({ ok: false, status: 500 })
+
+    const { result } = await server.inject({
+      method: 'GET',
+      url: DULY_MAKE_URL
+    })
+
+    const $ = cheerio.load(result)
+    expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(1)
+    expect($('[data-testid="duly-making-related-type"]')).toHaveLength(0)
   })
 })
 

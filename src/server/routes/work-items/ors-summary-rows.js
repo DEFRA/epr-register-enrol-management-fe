@@ -1,6 +1,6 @@
 import { formatDateShortGds } from '#/config/nunjucks/filters/format-date.js'
 import {
-  EM_DASH,
+  NO_VALUE,
   fileViewModel,
   interimSiteAddressLines,
   overseasSiteAddressLines,
@@ -22,7 +22,7 @@ function joined(lines) {
 
 /** The lines, or the dash when there are none. */
 export function orDash(lines) {
-  return lines.length > 0 ? lines : [EM_DASH]
+  return lines.length > 0 ? lines : [NO_VALUE]
 }
 
 /**
@@ -94,8 +94,8 @@ export const SITE_FIELDS = [
 export function besFileViewModel(file, workItemId) {
   return {
     ...fileViewModel(file, workItemId),
-    validFrom: formatDateShortGds(file?.besEvidenceValidFromDate) || EM_DASH,
-    expiryDate: formatDateShortGds(file?.besEvidenceExpiryDate) || EM_DASH
+    validFrom: formatDateShortGds(file?.besEvidenceValidFromDate) || NO_VALUE,
+    expiryDate: formatDateShortGds(file?.besEvidenceExpiryDate) || NO_VALUE
   }
 }
 
@@ -131,7 +131,7 @@ export const INTERIM_FIELDS = [
  */
 export function buildOrsInterimSite(site) {
   return {
-    siteName: toDisplayLines(site.siteName)[0] ?? EM_DASH,
+    siteName: toDisplayLines(site.siteName)[0] ?? NO_VALUE,
     shortAddress: [site.addressLine1, site.country]
       .flatMap(toDisplayLines)
       .join(', '),

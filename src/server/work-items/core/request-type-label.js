@@ -1,6 +1,6 @@
 /**
  * RA-681. The label naming a work item's request type, as the Applications
- * list card ("Request type:"), the case header ("Application type"), the
+ * list card ("Application type:"), the case header ("Application type"), the
  * Related change applications tab and the audit log "Type" row show it.
  *
  * A type can work its label out from the work item's own payload with an

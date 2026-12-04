@@ -481,7 +481,7 @@ function decorate(item) {
     // `{ $date }` wrapper, hence `unwrapMongoDate`; null for an absent or
     // unexpected shape. The template formats each via `formatDateGds`, which
     // also yields '' for a present-but-unparseable value, so the template
-    // falls through to an em dash in every bad-input case.
+    // falls through to a hyphen in every bad-input case.
     dueOn: unwrapMongoDate(item.slaDueDate),
     submittedOn: unwrapMongoDate(item.submittedAt)
   }

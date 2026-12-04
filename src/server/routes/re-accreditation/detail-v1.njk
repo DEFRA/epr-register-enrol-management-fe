@@ -148,7 +148,7 @@
         key: { text: "Accreditation year" },
         value: {
           html: '<span data-testid="re-accreditation-accreditation-year">'
-                + ((workItem.decisionMetadata.accreditationYear or '—') | escape)
+                + ((workItem.decisionMetadata.accreditationYear or '-') | escape)
                 + '</span>'
         }
       }

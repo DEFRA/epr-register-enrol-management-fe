@@ -8,19 +8,19 @@
  * `register(server)`:
  *
  *   standardLifecycle: {
- *     // Required unless `paymentDate` is false. The raw payment values the
- *     // Duly make page shows; the shared page formats them and says "Not
- *     // provided" for a missing one. RA-813: return null for a type that
- *     // is never charged but still takes a payment date (an ORS
- *     // withdrawal): both show "-".
+ *     // Optional; left out by a type that is never charged (an ORS
+ *     // update, a new registered ORS). The raw payment values the Duly make
+ *     // page shows; the shared page formats them and says "Not provided" for
+ *     // a missing one. RA-813: return null for a type that is never charged
+ *     // but still takes a payment date (an ORS withdrawal): both show "-".
  *     readPaymentDetails: (workItem) => ({ chargePence, paymentReference }),
  *     // Optional. The management-be calls. Each defaults to the type-less
  *     // Standard-lifecycle endpoint (`/work-items/{id}/duly-make` etc.).
  *     backend: { dulyMake, recordDecision, confirmContact, changeValidFrom },
  *     // Optional. When true the Duly make page lists every work item from
  *     // the same submission, this one included ("Related change
- *     // requests"), read from management-be's
- *     // `GET /work-items/{id}/duly-make`; none for a one-site submission.
+ *     // applications"), read from management-be's
+ *     // `GET /work-items/{id}/duly-make`, a submission of one included.
  *     relatedWorkItems: true,
  *     // Optional. The "Applicant contacted" success banner's copy by
  *     // outcome, `{ title, text }` each; an outcome left out keeps the
@@ -33,17 +33,17 @@
  *     effectiveDate: true,
  *     // Optional. RA-813: what that date is called, default "Valid from
  *     // date". An ORS withdrawal's is when the ORS leaves the accreditation,
- *     // so it says "Withdrawal effective date" on the Make determination
+ *     // so it says "Valid to date" on the Make determination
  *     // page, its errors, the change link and page, and the history rows.
- *     effectiveDateLabel: 'Withdrawal effective date',
- *     // Optional. RA-782: false for a type that takes no payment date (an ORS
- *     // update, which is never charged): its Duly make page asks for no payment date, shows the
- *     // charge and payment reference as "-", and sends management-be no
- *     // date (management-be refuses one for such a type). Default true.
- *     // management-be's `takesPaymentDate` decides instead when the Duly
- *     // make page has read it (with `relatedWorkItems`).
- *     paymentDate: false
+ *     effectiveDateLabel: 'Valid to date'
  *   }
+ *
+ * RA-659. Whether the Duly make page asks for a payment date is not a type
+ * setting: it follows the work item's charge, as management-be's
+ * `takesPaymentDate` (on `GET /work-items/{id}/duly-make`) says, for every
+ * type. A work item with no charge gets no payment date field, shows the
+ * charge and payment reference as "-", and sends management-be no date
+ * (management-be refuses one).
  *
  * The pages live under `/work-items/{typeId}/{id}/…`, so re-accreditation's
  * keep their existing URLs. Their copy, status labels and badges are the
@@ -120,7 +120,7 @@ export function effectiveDateLabel(typeId) {
 }
 
 /**
- * The label in running text: "valid from date", "withdrawal effective date".
+ * The label in running text: "valid from date", "valid to date".
  *
  * @param {string} label
  * @returns {string}
@@ -130,15 +130,22 @@ export function lowerCaseLabel(label) {
 }
 
 /**
- * RA-782: does the type's Duly make page take a payment date? Every type does
- * unless it declares `standardLifecycle.paymentDate: false`, so an unknown
- * type keeps the date (and management-be's own check decides).
+ * RA-659: the fallback for whether the Duly make page takes a payment date,
+ * used only when management-be's `takesPaymentDate` is not to hand (its
+ * read failed). A type that has payment details to read
+ * (`standardLifecycle.readPaymentDetails`) can be charged, so it keeps the
+ * date and management-be's own check decides; a type with none (an ORS
+ * update) is never charged, so it takes none. A type that has not opted in
+ * keeps the date (and management-be's own check decides).
  *
  * @param {string | null | undefined} typeId
  * @returns {boolean}
  */
 export function takesPaymentDate(typeId) {
-  return getStandardLifecycle(typeId)?.paymentDate !== false
+  const lifecycle = getStandardLifecycle(typeId)
+  return (
+    lifecycle === null || typeof lifecycle.readPaymentDetails === 'function'
+  )
 }
 
 /**

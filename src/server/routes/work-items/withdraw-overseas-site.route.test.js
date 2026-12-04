@@ -47,7 +47,7 @@ const DETAIL_URL = `/work-items/${ID}`
 const DULY_MAKE_URL = `/work-items/withdraw-overseas-site/${ID}/duly-make`
 const DECISION_URL = `/work-items/withdraw-overseas-site/${ID}/decision`
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' }
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 const squash = (text) => text.replace(/\s+/g, ' ').trim()
 
@@ -161,7 +161,7 @@ describe('RA-813: ORS withdrawal applications', () => {
     const card = cheerio.load(result)(`[data-work-item-id="${ID}"]`)
 
     expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-      'Request type: Withdraw approved ORS'
+      'Application type: Withdraw approved ORS'
     )
     expect(squash(card.find('[data-testid="application-site"]').text())).toBe(
       'Denmark PR (007)'
@@ -189,7 +189,7 @@ describe('RA-813: ORS withdrawal applications', () => {
           'Application type: Withdraw approved ORS',
           'Status: Not started',
           'Assigned to: Unassigned',
-          `Due date: ${EM_DASH}`,
+          `Due date: ${NO_VALUE}`,
           'Accreditation number: ACC-REP-PL-0007',
           'Location: Ejbyvvej 12, Industrial Park, Copenhagen, Denmark',
           'Material: Plastic',

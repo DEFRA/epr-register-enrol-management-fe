@@ -11,7 +11,7 @@
 //
 // These pure helpers normalise both shapes for display. They never throw on
 // null / undefined / unexpected input, and they return `null` (not the
-// em-dash) when there is nothing to show so callers own the fallback.
+// hyphen) when there is nothing to show so callers own the fallback.
 
 // Coerce a value to a trimmed string, or null when it is blank / not a
 // primitive string-able value.

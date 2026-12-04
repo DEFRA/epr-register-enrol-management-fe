@@ -201,7 +201,7 @@
                   <p class="govuk-body govuk-!-margin-bottom-1"
                      data-testid="app-detail-line">{{ line }}</p>
                 {% else %}
-                  —
+                  -
                 {% endfor %}
 
               {% elif row.kind == 'files' %}
@@ -218,7 +218,7 @@
               {% elif row.kind == 'pairs' %}
                 {% for pair in row.pairs %}{{ businessPlanPair(pair) }}
                 {% else %}
-                  —
+                  -
                 {% endfor %}
 
               {% elif row.kind == 'bes-sites' %}
@@ -237,7 +237,7 @@
                     {% endif %}
                   </div>
                 {% else %}
-                  —
+                  -
                 {% endfor %}
 
               {% elif row.kind == 'overseas-sites' %}
@@ -260,7 +260,7 @@
                     {% if contact.isNew %}{{ newPrefix('authority-to-issue-new-tag') }}{% endif %}<span data-testid="authority-to-issue-contact-name">{{ contact.name }}</span>{% if contact.email %} ({{ contact.email }}){% endif %}
                   </p>
                 {% else %}
-                  —
+                  -
                 {% endfor %}
               {% endif %}
 
@@ -289,7 +289,7 @@
               {% for line in priorYear.authoriserLines %}
                 <p class="govuk-body govuk-!-margin-bottom-1">{{ line }}</p>
               {% else %}
-                —
+                -
               {% endfor %}
             </dd>
           </div>
@@ -298,7 +298,7 @@
             <dd class="govuk-summary-list__value" data-testid="prior-year-business-plan">
               {% for pair in priorYear.businessPlanPairs %}{{ businessPlanPair(pair, 'prior-year-pair') }}
               {% else %}
-                —
+                -
               {% endfor %}
             </dd>
           </div>

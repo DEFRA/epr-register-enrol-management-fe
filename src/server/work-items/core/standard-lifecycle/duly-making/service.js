@@ -23,8 +23,8 @@
  *
  * RA-782: a work item with no payment date duly makes with none; every
  * other still needs one. The caller says which (`withPaymentDate`, from
- * management-be's `takesPaymentDate` when it has it), else the type's
- * `standardLifecycle.paymentDate` decides.
+ * management-be's `takesPaymentDate` when it has it), else the
+ * `takesPaymentDate(typeId)` fallback decides.
  */
 
 import { toOutcome } from '../../backend-outcome.js'

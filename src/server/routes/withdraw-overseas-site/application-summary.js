@@ -4,7 +4,7 @@ import {
   STATE_APPROVED_PENDING_CONTACT
 } from '#/server/work-items/core/standard-workflow.js'
 import {
-  EM_DASH,
+  NO_VALUE,
   buildInterimSites,
   filesIn,
   firstLineOr
@@ -47,7 +47,7 @@ export function buildWithdrawOverseasSiteSummary({ workItem }) {
 }
 
 function introFor(site, year) {
-  const orsId = firstLineOr(site.orsId, EM_DASH)
+  const orsId = firstLineOr(site.orsId, NO_VALUE)
   const accreditation = year
     ? `their ${year} accreditation`
     : 'their accreditation'
@@ -74,9 +74,9 @@ function effectiveDateEntry(workItem) {
     return null
   }
   const value = formatHeaderDate(workItem?.payload?.effectiveDate)
-  return value === EM_DASH
+  return value === NO_VALUE
     ? null
-    : { key: 'effective-date', label: 'Withdrawal effective date', value }
+    : { key: 'effective-date', label: 'Valid to date', value }
 }
 
 function siteRows(site, workItemId) {

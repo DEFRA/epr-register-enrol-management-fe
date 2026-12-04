@@ -28,7 +28,7 @@
     {# divider the submission reference and "(N requests)" — each only when #}
     {# present, and no divider when both are absent.                        #}
     <p class="govuk-body app-application-card__request" data-testid="application-request">
-      <span class="app-application-card__meta" data-testid="request-type"><span class="app-application-card__meta-label">Request type:</span> {{ item.requestType }}</span>
+      <span class="app-application-card__meta" data-testid="request-type"><span class="app-application-card__meta-label">Application type:</span> {{ item.requestType }}</span>
       {%- if item.submissionReference or item.submissionCount %}
         <span class="app-application-card__meta app-application-card__meta--divided" data-testid="submission-reference">{{ [item.submissionReference, item.submissionCount] | select | join(" ") }}</span>
       {%- endif %}
@@ -50,7 +50,7 @@
 {# for work items submitted before that field existed (RA-314).         #}
 {% macro applicationCardOrg(item) %}
   <p class="govuk-body-s app-application-card__org" data-testid="application-org">
-    <span data-testid="org-name">{{ item.orgName or "—" }}</span>{% if item.orgId %} (<span data-testid="org-id">{{ item.orgId }}</span>){% endif %}: <span data-testid="material">{{ item.material or "—" }}</span> (<span data-testid="applicant-type">{{ item.applicantType }}</span>)
+    <span data-testid="org-name">{{ item.orgName or "-" }}</span>{% if item.orgId %} (<span data-testid="org-id">{{ item.orgId }}</span>){% endif %}: <span data-testid="material">{{ item.material or "-" }}</span> (<span data-testid="applicant-type">{{ item.applicantType }}</span>)
   </p>
 {% endmacro %}
 
@@ -64,10 +64,10 @@
 {% macro applicationCardFooter(item) %}
   <div class="app-application-card__footer" data-testid="application-card-footer">
     {% if item.showSubmittedOn %}
-      <span class="app-application-card__meta"><span class="app-application-card__meta-label">Submitted on:</span> <span data-testid="submitted-on">{{ item.submittedOn | formatDateGds or "—" }}</span></span>
+      <span class="app-application-card__meta"><span class="app-application-card__meta-label">Submitted on:</span> <span data-testid="submitted-on">{{ item.submittedOn | formatDateGds or "-" }}</span></span>
     {% endif %}
     {% if item.showDueDate %}
-      <span class="app-application-card__meta"><span class="app-application-card__meta-label">Due on:</span> <span data-testid="due-on">{{ item.dueOn | formatDateGds or "—" }}</span></span>
+      <span class="app-application-card__meta"><span class="app-application-card__meta-label">Due on:</span> <span data-testid="due-on">{{ item.dueOn | formatDateGds or "-" }}</span></span>
     {% endif %}
     <span class="app-application-card__meta" data-testid="application-assigned-to"><span class="app-application-card__meta-label">Assigned to:</span> <span data-testid="assigned-to">{{ item.assigneeDisplayName or "Unassigned" }}</span></span>
   </div>

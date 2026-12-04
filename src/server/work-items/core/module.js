@@ -153,45 +153,39 @@ const STANDARD_LIFECYCLE_BACKEND_STEPS = [
 
 const STANDARD_LIFECYCLE_BANNER_OUTCOMES = ['approved', 'rejected']
 
-// RA-782. A mistyped `paymentDate: 'false'` would otherwise read as true and
-// ask an uncharged type for a date management-be refuses.
-const STANDARD_LIFECYCLE_FLAGS = ['paymentDate']
-
 /**
  * RA-495. A type opting into the shared Standard-lifecycle pages
- * (`standardLifecycle`, see `standard-lifecycle/lifecycle.js`) must say where
- * its payment details live, and any backend call it declares must be one.
- * Checked at boot because a missing hook would otherwise render "Not
- * provided" on every Duly make page, and a bad call fail only on submit.
- * RA-782: a type with no payment date (`paymentDate: false`) has no payment
- * details to read, so it need not say where they live.
+ * (`standardLifecycle`, see `standard-lifecycle/lifecycle.js`) that says
+ * where its payment details live must give a function, and any backend call
+ * it declares must be one. Checked at boot because a bad hook would otherwise
+ * fail only when a page renders or submits. RA-659: a type that is never
+ * charged (an ORS update) has no payment details to read, so it need not say
+ * where they live. Whether a work item takes a payment date follows its
+ * charge, not a type flag, so the retired `paymentDate` flag is refused
+ * rather than silently ignored.
  */
 function assertValidStandardLifecycle(type) {
   const lifecycle = type.standardLifecycle
   if (lifecycle == null) {
     return
   }
-  assertStandardLifecycleFlags(type.id, lifecycle)
+  assertNoPaymentDateFlag(type.id, lifecycle)
   assertPaymentDetailsReader(type.id, lifecycle)
   assertStandardLifecycleBackend(type.id, lifecycle.backend)
   assertContactConfirmedBanners(type.id, lifecycle.contactConfirmedBanners)
 }
 
-function assertStandardLifecycleFlags(typeId, lifecycle) {
-  for (const flag of STANDARD_LIFECYCLE_FLAGS) {
-    const value = lifecycle[flag]
-    if (value !== undefined && typeof value !== 'boolean') {
-      throw new TypeError(
-        `Work item type "${typeId}" \`standardLifecycle.${flag}\` must be a boolean`
-      )
-    }
+function assertNoPaymentDateFlag(typeId, lifecycle) {
+  if (Object.hasOwn(lifecycle, 'paymentDate')) {
+    throw new TypeError(
+      `Work item type "${typeId}" \`standardLifecycle.paymentDate\` is no longer supported: the payment date follows the charge`
+    )
   }
 }
 
 function assertPaymentDetailsReader(typeId, lifecycle) {
   const reader = lifecycle.readPaymentDetails
-  const required = lifecycle.paymentDate !== false
-  if (typeof reader === 'function' || (!required && reader === undefined)) {
+  if (reader === undefined || typeof reader === 'function') {
     return
   }
   throw new TypeError(

@@ -197,7 +197,7 @@ describe('RA-770: the Related change requests tab', () => {
         link: '/work-items/77000001-0000-4000-8000-000000000002',
         site: 'Belgium PR (002)',
         type: 'Add registered ORS to accreditation',
-        charge: '—',
+        charge: '-',
         status: 'Not started'
       },
       {
@@ -378,7 +378,7 @@ describe('RA-770: the Related change requests tab', () => {
       expect($('[data-testid="related-requests-row"]')).toHaveLength(0)
       expect(warn).toHaveBeenCalledWith(
         expect.objectContaining({ workItemId: ID }),
-        'Related requests not available'
+        'Related change applications not available'
       )
       warn.mockRestore()
     }
@@ -421,7 +421,7 @@ describe('RA-770: the Related change requests tab', () => {
     expect(
       squash($('[data-testid="related-accreditation-unavailable"]').text())
     ).toBe(
-      'This request is for a registration, which has no accreditation, so there is no accreditation summary to show.'
+      'This application is for a registration, which has no accreditation, so there is no accreditation summary to show.'
     )
     expect(getAccreditationSummary).not.toHaveBeenCalled()
   })
