@@ -1,6 +1,16 @@
-import { describe, expect, test } from 'vitest'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+
+import {
+  clearWorkItemRegistry,
+  registerWorkItemType
+} from '#/server/work-items/core/registry.js'
+import { withdrawOverseasSiteType } from '#/server/work-items/withdraw-overseas-site/module.js'
 
 import { buildWithdrawOverseasSiteSummary } from './application-summary.js'
+
+// RA-812: the date row is labelled as the type labels it.
+beforeAll(() => registerWorkItemType(withdrawOverseasSiteType))
+afterAll(() => clearWorkItemRegistry())
 
 function aWorkItem({ stateId = 'submitted', payload = {} } = {}) {
   return {
@@ -81,7 +91,7 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
   })
 
   test.each(['approved-pending-contact', 'approved'])(
-    'shows the effective date once approved (%s)',
+    'shows the valid-to date once approved (%s) (RA-812 AC06)',
     (stateId) => {
       const summary = buildWithdrawOverseasSiteSummary({
         workItem: aWorkItem({
@@ -90,16 +100,16 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
         })
       })
 
-      expect(summary.effectiveDate).toEqual({
-        key: 'effective-date',
-        label: 'Withdrawal effective date',
+      expect(summary.validTo).toEqual({
+        key: 'valid-to',
+        label: 'Valid to date',
         value: '01 Dec 2026'
       })
     }
   )
 
   test.each(['submitted', 'rejected-pending-contact', 'rejected'])(
-    'shows no effective date when %s, a refusal recording only the submission date',
+    'shows no valid-to date when %s, a refusal recording only the submission date (RA-812 AC09)',
     (stateId) => {
       const summary = buildWithdrawOverseasSiteSummary({
         workItem: aWorkItem({
@@ -108,7 +118,7 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
         })
       })
 
-      expect(summary.effectiveDate).toBeNull()
+      expect(summary.validTo).toBeNull()
     }
   )
 

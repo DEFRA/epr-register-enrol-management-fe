@@ -80,7 +80,7 @@ describe('makeSubmitConfirmContactController success banner', () => {
     [
       'add-overseas-site',
       'approved-pending-contact',
-      'The applicant has been contacted and the overseas reprocessing site has been added to their accreditation.'
+      'The applicant has been contacted and the change granted.'
     ],
     [
       'add-overseas-site',

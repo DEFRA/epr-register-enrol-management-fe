@@ -1,4 +1,5 @@
 import { formatHeaderDate } from '#/server/routes/work-items/case-header.js'
+import { effectiveDateLabel } from '#/server/work-items/core/standard-lifecycle/lifecycle.js'
 import {
   STATE_APPROVED,
   STATE_APPROVED_PENDING_CONTACT
@@ -28,7 +29,7 @@ import {
  *
  * @param {object} args
  * @param {object} args.workItem decorated work item
- * @returns {{ intro: string, effectiveDate: object | null, rows: object[], interimSites: object[], interimSitesNotice: string | null }}
+ * @returns {{ intro: string, validTo: object | null, rows: object[], interimSites: object[], interimSitesNotice: string | null }}
  */
 export function buildWithdrawOverseasSiteSummary({ workItem }) {
   const payload = workItem?.payload ?? {}
@@ -39,7 +40,7 @@ export function buildWithdrawOverseasSiteSummary({ workItem }) {
 
   return {
     intro: introFor(site, payload.accreditationYear),
-    effectiveDate: effectiveDateEntry(workItem),
+    validTo: validToEntry(workItem),
     rows: siteRows(site, workItem?.id ?? ''),
     interimSites,
     interimSitesNotice: interimSites.length > 0 ? INTERIM_SITES_NOTICE : null
@@ -59,24 +60,26 @@ function introFor(site, year) {
 const INTERIM_SITES_NOTICE =
   'Approving this withdrawal removes the overseas reprocessing site and all of its interim sites.'
 
+const WITHDRAW_TYPE_ID = 'withdraw-overseas-site'
+
 const APPROVED_STATE_IDS = new Set([
   STATE_APPROVED_PENDING_CONTACT,
   STATE_APPROVED
 ])
 
 /**
- * The date the ORS leaves the accreditation, once the caseworker has approved
+ * RA-812 AC06: the date the ORS is valid to, once the caseworker has approved
  * the withdrawal. A refusal records the submission date there, and nothing is
- * withdrawn, so it is not shown.
+ * withdrawn, so it is not shown (AC09). Labelled as the type labels it.
  */
-function effectiveDateEntry(workItem) {
+function validToEntry(workItem) {
   if (!APPROVED_STATE_IDS.has(workItem?.stateId)) {
     return null
   }
   const value = formatHeaderDate(workItem?.payload?.effectiveDate)
   return value === EM_DASH
     ? null
-    : { key: 'effective-date', label: 'Withdrawal effective date', value }
+    : { key: 'valid-to', label: effectiveDateLabel(WITHDRAW_TYPE_ID), value }
 }
 
 function siteRows(site, workItemId) {

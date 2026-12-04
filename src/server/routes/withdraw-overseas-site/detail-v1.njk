@@ -25,13 +25,16 @@
   <h2 class="govuk-heading-m" data-testid="application-details-heading">Application details</h2>
   <p class="govuk-body" data-testid="withdraw-ors-intro">{{ applicationSummary.intro }}</p>
 
-  {% if applicationSummary.effectiveDate %}
+  {# RA-812: once granted, the Application Approval section; then the     #}
+  {# Valid to date, once the determination has recorded one (AC06).       #}
+  {% include "standard-lifecycle/approval-summary.njk" %}
+  {% if applicationSummary.validTo %}
     <dl class="govuk-summary-list app-summary-list--borderless govuk-!-margin-bottom-6"
-        data-testid="application-effective-date">
-      <div class="govuk-summary-list__row" data-testid="app-detail-row-effective-date">
-        <dt class="govuk-summary-list__key">{{ applicationSummary.effectiveDate.label }}</dt>
-        <dd class="govuk-summary-list__value" data-testid="app-detail-value-effective-date">
-          <p class="govuk-body govuk-!-margin-bottom-0">{{ applicationSummary.effectiveDate.value }}</p>
+        data-testid="application-valid-to">
+      <div class="govuk-summary-list__row" data-testid="app-detail-row-valid-to">
+        <dt class="govuk-summary-list__key">{{ applicationSummary.validTo.label }}</dt>
+        <dd class="govuk-summary-list__value" data-testid="app-detail-value-valid-to">
+          <p class="govuk-body govuk-!-margin-bottom-0">{{ applicationSummary.validTo.value }}</p>
         </dd>
       </div>
     </dl>

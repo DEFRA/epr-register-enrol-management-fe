@@ -2,6 +2,10 @@ import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
+import {
+  CHANGE_GRANTED_CONTACT_CONFIRMED_TEXT,
+  REQUEST_PENDING_CONTACT_BANNERS
+} from '../core/standard-lifecycle/lifecycle.js'
 import { describeCardSite } from '../core/ors-card-site.js'
 import { buildWithdrawOverseasSiteSummary } from '#/server/routes/withdraw-overseas-site/application-summary.js'
 import { buildWithdrawOverseasSiteHeader } from '#/server/routes/withdraw-overseas-site/case-header.js'
@@ -26,8 +30,9 @@ const DETAIL_TEMPLATE_V1 = 'withdraw-overseas-site/detail-v1'
  *
  * It opts into the shared Standard lifecycle. Duly make takes a mandatory
  * payment date (Q3) and shows the charge and payment reference as "-". An
- * approval takes the date the ORS leaves the accreditation (Q6). There is no
- * Query action (Q1).
+ * approval takes the date the ORS leaves the accreditation (Q6), which
+ * RA-812 calls its "Valid to date", and goes straight on to Confirm applicant
+ * contact. There is no Query action (Q1).
  */
 export const withdrawOverseasSiteType = {
   id: 'withdraw-overseas-site',
@@ -59,14 +64,21 @@ export const withdrawOverseasSiteType = {
     relatedWorkItems: true,
     // Q6: an approval names the date the ORS leaves the accreditation.
     effectiveDate: true,
-    // RA-813: the date is when the ORS leaves the accreditation, not when it
-    // is accredited from. Provisional wording, pending content design.
-    effectiveDateLabel: 'Withdrawal effective date',
-    // Provisional copy: not in the design, pending content design review.
+    // RA-812: the date the ORS is valid to, not when it is accredited from.
+    effectiveDateLabel: 'Valid to date',
+    // RA-812 AC04 (Q19): an approval goes straight on to Confirm applicant
+    // contact.
+    confirmContactAfterApproval: true,
+    // RA-812: the RA-795 design's request banners, Request ID and
+    // Application Approval section.
+    pendingContactBanners: REQUEST_PENDING_CONTACT_BANNERS,
+    showsRequestId: true,
+    // RA-812 (Q8): the approval's copy is the RA-795 design's. The refusal's
+    // is provisional: not in the design, pending content design review.
     contactConfirmedBanners: {
       approved: {
         title: 'Applicant contacted',
-        text: 'The applicant has been contacted and the overseas reprocessing site has been withdrawn from their accreditation.'
+        text: CHANGE_GRANTED_CONTACT_CONFIRMED_TEXT
       },
       rejected: {
         title: 'Applicant contacted',

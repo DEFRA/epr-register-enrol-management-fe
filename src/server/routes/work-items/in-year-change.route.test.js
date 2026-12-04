@@ -1946,8 +1946,9 @@ describe('RA-739 / RA-495: in-year change applications', () => {
     })
 
     test.each([
-      ['approved-pending-contact', 'Application approved'],
-      ['rejected-pending-contact', 'Application refused']
+      // RA-812: the RA-795 design's request banners.
+      ['approved-pending-contact', 'Request approved'],
+      ['rejected-pending-contact', 'Request refused']
     ])(
       'a %s application shows the banner and only Confirm applicant contact',
       async (stateId, title) => {
@@ -1966,6 +1967,10 @@ describe('RA-739 / RA-495: in-year change applications', () => {
             '[data-testid="standard-lifecycle-pending-contact-accreditation-id"]'
           )
         ).toHaveLength(0)
+        // RA-812: the RA-795 design names the request.
+        expect(
+          squash($('[data-testid="standard-lifecycle-request-id"]').text())
+        ).toBe('Request ID: IYC-ORS-2026-00001')
         const cta = $('[data-testid="confirm-applicant-contact-cta"]')
         expect(cta.attr('href')).toBe(CONFIRM_URL)
         expect($('[data-testid="log-decision-cta"]')).toHaveLength(0)
@@ -2229,7 +2234,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         )
         expect(
           squash($('[data-testid="change-valid-from-current"]').text())
-        ).toBe('The current valid from date is 27/03/2026')
+        ).toBe('The current effective date is 27/03/2026')
         expect($('[data-testid="change-valid-from-form"]').attr('action')).toBe(
           CHANGE_URL
         )
@@ -2237,9 +2242,11 @@ describe('RA-739 / RA-495: in-year change applications', () => {
           expect($(`#effective-date-${part}`).val() ?? '').toBe('')
         }
         expect($('#reason').text().trim()).toBe('')
-        expect(squash($('[for="reason"]').text())).toBe('Reason for change')
+        expect(squash($('[for="reason"]').text())).toBe(
+          'Reason for effective date change'
+        )
         expect($('body').text()).toContain(
-          'The reason for change will be recorded in the audit log (application history)'
+          'The reason for effective date change will be recorded in the audit log (application history).'
         )
         expect($('body').text()).toContain('You can enter up to 200 words')
         expect($('[data-testid="change-valid-from-cancel"]').attr('href')).toBe(
@@ -2365,7 +2372,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
           expect($('#reason').text().trim()).toBe('Because')
           expect(
             squash($('[data-testid="change-valid-from-current"]').text())
-          ).toBe('The current valid from date is 27/03/2026')
+          ).toBe('The current effective date is 27/03/2026')
           expect(changeValidFromWorkItem).not.toHaveBeenCalled()
         }
       )
@@ -2381,7 +2388,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         const $ = cheerio.load(result)
         expect(
           squash($('[data-testid="change-valid-from-error-summary"]').text())
-        ).toContain('Enter a reason for the valid from date change')
+        ).toContain('Enter a reason for the effective date change')
         expect($('#effective-date-day').val()).toBe('1')
         expect($('#effective-date-year').val()).toBe('2026')
         expect(changeValidFromWorkItem).not.toHaveBeenCalled()
@@ -2472,6 +2479,10 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(squash(banner.text())).toContain(
           'Valid from date updated to 02/04/2026. You now need to contact the applicant about the decision.'
         )
+        // RA-812: the RA-795 design names the request under the text.
+        expect(
+          squash($('[data-testid="work-item-flash-banner-request-id"]').text())
+        ).toBe('Request ID: IYC-ORS-2026-00001')
         // Status unchanged and the next step is still Confirm applicant contact.
         expect($('[data-testid="confirm-applicant-contact-cta"]')).toHaveLength(
           1

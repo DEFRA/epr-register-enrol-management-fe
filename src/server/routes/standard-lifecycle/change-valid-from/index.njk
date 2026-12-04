@@ -17,6 +17,10 @@
 {# boxes, the 200-word limit on the reason is enforced server-side, and #}
 {# Cancel is an ordinary link rather than a form control.               #}
 {#                                                                      #}
+{# RA-812: the current date, the reason's label and hint and its error  #}
+{# say "effective date", as the RA-795 design does, for every type; the #}
+{# heading and the date's legend keep the type's own label.             #}
+{#                                                                      #}
 {# `data-testid` hooks are an EXTERNAL CONTRACT consumed by the         #}
 {# mgmt-tests journey suite. They are prefixed `change-valid-from-*`.   #}
 {# ------------------------------------------------------------------- #}
@@ -40,7 +44,7 @@
 
       {% if currentValidFromDate %}
         <p class="govuk-body" data-testid="change-valid-from-current">
-          The current {{ dateLabelLower }} is {{ currentValidFromDate }}
+          The current effective date is {{ currentValidFromDate }}
         </p>
       {% endif %}
 
@@ -88,11 +92,11 @@
           name: reasonId,
           maxwords: 200,
           label: {
-            text: "Reason for change",
+            text: "Reason for effective date change",
             classes: "govuk-label--m"
           },
           hint: {
-            text: "The reason for change will be recorded in the audit log (application history)"
+            text: "The reason for effective date change will be recorded in the audit log (application history)."
           },
           value: values.reason,
           errorMessage: { text: reasonErrorMessage } if reasonErrorMessage else null,
