@@ -482,6 +482,67 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
+    test('the approval banner and Request ID show on Confirm applicant contact (Xw2)', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+      recordWorkItemDecision.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('approved-pending-contact')
+      })
+      const posted = await postForm(
+        DECISION_URL,
+        'decision=approved&effective-date-day=1&effective-date-month=12&effective-date-year=2026'
+      )
+      const cookie = []
+        .concat(posted.headers['set-cookie'] ?? [])
+        .map((header) => header.split(';')[0])
+        .join('; ')
+
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('approved-pending-contact')
+      })
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: posted.headers.location,
+        headers: { cookie }
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      const banner = squash(
+        $('[data-testid="confirm-contact-flash-banner"]').text()
+      )
+      expect(banner).toContain('Request approved')
+      expect(banner).toContain('The request was approved.')
+      expect(
+        squash(
+          $('[data-testid="confirm-contact-flash-banner-request-id"]').text()
+        )
+      ).toBe('Request ID: IYC-ORS-2026-00005')
+      expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
+        'Request ID: IYC-ORS-2026-00005'
+      )
+    })
+
+    test('the page clears a typed date when Refused is chosen (AC09)', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: DECISION_URL
+      })
+
+      const form = cheerio.load(result)('[data-testid="log-decision-form"]')
+      expect(form.attr('data-module')).toBe('app-decision-form')
+      expect(form.attr('data-clear-date-on-refusal')).toBeDefined()
+    })
+
     test('a refusal lands on the detail page (RA-812 decision 3)', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,

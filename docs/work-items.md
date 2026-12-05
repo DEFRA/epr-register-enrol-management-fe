@@ -287,11 +287,15 @@ export const myType = {
     // "Valid to date".
     effectiveDateLabel: 'Valid to date',
     // Optional (RA-812 AC04): when true a successful approval redirects to
-    // the Confirm applicant contact page instead of the detail page; a
-    // refusal still lands on the detail page. Default false.
+    // the Confirm applicant contact page instead of the detail page, which
+    // shows the approval's pending-contact banner once (with the Request ID
+    // under `requestPresentation`); a refusal still lands on the detail
+    // page. Default false.
     confirmContactAfterApproval: true,
-    // Optional (RA-812 AC09): when true a refusal re-rendered with errors
-    // shows the date boxes empty. Default false.
+    // Optional (RA-812 AC09): when true choosing Refused clears a typed date
+    // in the browser (`src/client/javascripts/decision-form.js`), and a
+    // refusal re-rendered with errors shows the date boxes empty. Default
+    // false.
     clearDateOnRefusal: true,
     // Optional (RA-812, the RA-795 design): the persistent pending-contact
     // banner by outcome, each `{ title, text }`. An outcome left out keeps
@@ -367,7 +371,9 @@ other types, because Duly make takes a mandatory payment date. Its
 "-" for the charge and payment reference. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`), called
 "Valid to date" throughout (`effectiveDateLabel`, RA-812), and goes straight on
-to Confirm applicant contact (`confirmContactAfterApproval`); the confirm page's
+to Confirm applicant contact (`confirmContactAfterApproval`), which shows the
+"Request approved" banner with its Request ID once, and names the case
+"Request ID" in its caption; the confirm page's
 Cancel returns to the detail page, where "Change valid to date" corrects the
 date until contact is confirmed. RA-812 also gives it the RA-795 design's
 "Request approved" / "Request refused" banners with the Request ID

@@ -32,6 +32,23 @@
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
 
+      {# RA-812 (Xw2): an approval that came straight here shows, once, the #}
+      {# banner the detail page would have, with "Request ID: …" under it  #}
+      {# on the RA-795 design, as the detail page's flash banner does.     #}
+      {% if flashBanner %}
+        {% set flashBannerHtml %}
+          <p class="govuk-notification-banner__heading">{{ flashBanner.text }}</p>
+          <p class="govuk-body" data-testid="confirm-contact-flash-banner-request-id">Request ID: <strong>{{ flashBanner.requestId }}</strong></p>
+        {% endset %}
+        {{ govukNotificationBanner({
+          type: 'success',
+          titleText: flashBanner.title,
+          text: flashBanner.text,
+          html: flashBannerHtml if flashBanner.requestId else null,
+          attributes: { "data-testid": "confirm-contact-flash-banner" }
+        }) }}
+      {% endif %}
+
       {% if errorSummary %}
         {{ govukErrorSummary({
           titleText: errorSummary.titleText,

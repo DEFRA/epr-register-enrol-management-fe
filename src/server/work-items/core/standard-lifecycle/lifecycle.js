@@ -38,11 +38,13 @@
  *     effectiveDateLabel: 'Valid to date',
  *     // Optional. RA-812 AC04: when true a successful approval goes straight
  *     // to the Confirm applicant contact page rather than the detail page.
+ *     // That page shows the approval's pending-contact banner once.
  *     // A refusal still lands on the detail page. Default false.
  *     confirmContactAfterApproval: true,
- *     // Optional. RA-812 AC09: when true a refusal re-rendered with errors
- *     // shows the date boxes empty rather than echoing a date typed while
- *     // Approved was selected. Default false.
+ *     // Optional. RA-812 AC09: when true choosing Refused clears a date
+ *     // typed while Approved was selected (decision-form.js in the browser),
+ *     // and a refusal re-rendered with errors shows the date boxes empty.
+ *     // Default false.
  *     clearDateOnRefusal: true,
  *     // Optional. RA-812 (the RA-795 design): the persistent pending-contact
  *     // banner's copy by outcome, `{ title, text }` each; an outcome left

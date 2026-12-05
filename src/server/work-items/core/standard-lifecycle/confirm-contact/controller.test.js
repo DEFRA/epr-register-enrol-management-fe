@@ -20,8 +20,12 @@ import {
 } from '#/server/work-items/core/registry.js'
 import { addOverseasSiteType } from '#/server/work-items/add-overseas-site/module.js'
 import { reAccreditationType } from '#/server/work-items/re-accreditation/module.js'
+import { withdrawOverseasSiteType } from '#/server/work-items/withdraw-overseas-site/module.js'
 
-import { makeSubmitConfirmContactController } from './controller.js'
+import {
+  makeShowConfirmContactController,
+  makeSubmitConfirmContactController
+} from './controller.js'
 
 // RA-495. The success banner's wording comes from the type: re-accreditation
 // keeps the default ("accreditation is granted / refused"), add-ORS supplies
@@ -31,6 +35,7 @@ beforeEach(() => {
   clearWorkItemRegistry()
   registerWorkItemType(reAccreditationType)
   registerWorkItemType(addOverseasSiteType)
+  registerWorkItemType(withdrawOverseasSiteType)
 })
 
 function makeToolkit() {
@@ -96,5 +101,79 @@ describe('makeSubmitConfirmContactController success banner', () => {
       title: 'Applicant contacted',
       text
     })
+  })
+})
+
+// RA-812 (Xw2): an approval that came straight here (AC04) shows the banner
+// the decision flashed, and a type on the RA-795 design names its case
+// "Request ID".
+describe('makeShowConfirmContactController', () => {
+  const APPROVED_BANNER = {
+    type: 'success',
+    title: 'Request approved',
+    text: 'The request was approved. You now need to contact the applicant about the decision.',
+    requestId: 'IYC-ORS-2027-00005'
+  }
+
+  async function show(typeId, { stateId, reference, flashed = [] }) {
+    getWorkItem.mockResolvedValue({
+      ok: true,
+      workItem: {
+        id: 'wi-1',
+        typeId,
+        stateId,
+        payload: { applicationReference: reference }
+      }
+    })
+    const request = {
+      params: { id: 'wi-1' },
+      yar: { flash: vi.fn(() => flashed) }
+    }
+    const h = makeToolkit()
+    await makeShowConfirmContactController({ typeId }).handler(request, h)
+    return { h, flash: request.yar.flash }
+  }
+
+  test('an ORS withdrawal shows the flashed banner and its Request ID', async () => {
+    const { h, flash } = await show('withdraw-overseas-site', {
+      stateId: 'approved-pending-contact',
+      reference: 'IYC-ORS-2027-00005',
+      flashed: [APPROVED_BANNER]
+    })
+
+    expect(flash).toHaveBeenCalledWith('flashBanner')
+    expect(h.view).toHaveBeenCalledWith(
+      'standard-lifecycle/confirm-contact/index',
+      expect.objectContaining({
+        caption: 'Request ID: IYC-ORS-2027-00005',
+        flashBanner: APPROVED_BANNER
+      })
+    )
+  })
+
+  test('re-accreditation keeps "Application number" and has no banner when nothing was flashed', async () => {
+    const { h } = await show('re-accreditation', {
+      stateId: 'approved-pending-contact',
+      reference: 'RA-REF-001'
+    })
+
+    expect(h.view).toHaveBeenCalledWith(
+      'standard-lifecycle/confirm-contact/index',
+      expect.objectContaining({
+        caption: 'Application number: RA-REF-001',
+        flashBanner: null
+      })
+    )
+  })
+
+  test('an item no longer pending contact goes to the detail page and leaves the banner for it', async () => {
+    const { h, flash } = await show('withdraw-overseas-site', {
+      stateId: 'approved',
+      reference: 'IYC-ORS-2027-00005',
+      flashed: [APPROVED_BANNER]
+    })
+
+    expect(h.redirect).toHaveBeenCalledWith('/work-items/wi-1')
+    expect(flash).not.toHaveBeenCalled()
   })
 })

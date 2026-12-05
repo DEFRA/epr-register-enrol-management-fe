@@ -9,9 +9,11 @@ import {
   SkipLink
 } from 'govuk-frontend'
 
+import { initDecisionForm } from './decision-form.js'
 import { initSessionNotice } from './session-notice.js'
 
 initSessionNotice()
+initDecisionForm()
 
 createAll(Button)
 // RA-291: powers the live "You have N words remaining" count on the

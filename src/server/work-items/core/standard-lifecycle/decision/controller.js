@@ -42,9 +42,11 @@ import {
   DECISION_PAGE,
   clearsDateOnRefusal,
   confirmsContactAfterApproval,
+  getStandardLifecycle,
   lifecyclePageHref,
   takesEffectiveDate,
-  effectiveDateLabel
+  effectiveDateLabel,
+  usesRequestPresentation
 } from '../lifecycle.js'
 import { createDecisionService, DECISION_NOTE_MAX_LENGTH } from './service.js'
 import {
@@ -138,6 +140,31 @@ function flashBanner(request, banner) {
   request.yar?.flash?.('flashBanner', banner)
 }
 
+// The detail page's default pending-contact copy for an approval.
+const DEFAULT_APPROVED_BANNER = Object.freeze({
+  title: 'Application approved',
+  text: 'The application was approved. You now need to contact the applicant about the decision.'
+})
+
+/**
+ * RA-812 (Xw2): an approval that goes straight on to Confirm applicant
+ * contact skips the detail page and its pending-contact banner, so the
+ * confirm page shows the same copy once, as change-valid-from's "Updated"
+ * banner does: the type's own pending-contact copy and, on the RA-795
+ * design, "Request ID: …".
+ */
+function approvedBanner(typeId, applicationRef) {
+  const copy =
+    getStandardLifecycle(typeId)?.pendingContactBanners?.approved ??
+    DEFAULT_APPROVED_BANNER
+  return {
+    type: 'success',
+    title: copy.title,
+    text: copy.text,
+    requestId: usesRequestPresentation(typeId) ? (applicationRef ?? null) : null
+  }
+}
+
 function renderNotFound(h, id) {
   return h
     .view(NOT_FOUND_VIEW, {
@@ -204,6 +231,7 @@ export function makeShowDecisionController({ typeId }) {
         showEffectiveDate: takesEffectiveDate(typeId),
         effectiveDateLabel: effectiveDateLabel(typeId),
         effectiveDateId: EFFECTIVE_DATE_ID,
+        clearDateOnRefusal: clearsDateOnRefusal(typeId),
         decisionNoteMaxLength: DECISION_NOTE_MAX_LENGTH,
         errorSummary: null,
         fieldErrors: {}
@@ -341,8 +369,9 @@ export function makeSubmitDecisionController({
         // RA-812 AC04: a type that asks for it goes straight on to confirm
         // contact after an approval (RA-812 decision 3). The confirm page's
         // Cancel and breadcrumb return to the detail page, where the date can
-        // still be changed.
+        // still be changed. It carries the approval's banner with it.
         if (decision === 'approved' && confirmsContactAfterApproval(typeId)) {
+          flashBanner(request, approvedBanner(typeId, applicationRef))
           return h.redirect(lifecyclePageHref(typeId, id, CONFIRM_CONTACT_PAGE))
         }
         return h.redirect(detailHref(id))
@@ -488,6 +517,7 @@ function renderWithErrors(
       showEffectiveDate: takesEffectiveDate(typeId),
       effectiveDateLabel: effectiveDateLabel(typeId),
       effectiveDateId: EFFECTIVE_DATE_ID,
+      clearDateOnRefusal: clearsDateOnRefusal(typeId),
       // The decision itself is deliberately NOT echoed back unless valid: an
       // invalid value is either a missing choice (nothing to echo) or a
       // forged one (must not be reflected into the page), so the radios

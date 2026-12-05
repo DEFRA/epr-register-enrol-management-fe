@@ -55,10 +55,15 @@
         attributes: { "data-testid": "log-decision-warning" }
       }) }}
 
+      {# RA-812 AC09: for a type that asks for it, choosing Refused also   #}
+      {# clears any date already typed (src/client/javascripts/           #}
+      {# decision-form.js). Without JavaScript the date is only hidden,   #}
+      {# and a refusal ignores it server-side and re-renders it empty.    #}
       <form method="post"
             action="{{ formAction }}"
             class="app-decision-form"
             novalidate
+            {% if clearDateOnRefusal %}data-module="app-decision-form" data-clear-date-on-refusal{% endif %}
             data-testid="log-decision-form">
         <input type="hidden" name="crumb" value="{{ crumb }}" />
 
@@ -97,8 +102,9 @@
         {# RA-495 AC6 (Figma "Effective date", frame 1183:31925). Only for a  #}
         {# type that takes one (add-ORS). Required on Approved; shown before  #}
         {# a choice is made and hidden by CSS once Refused is selected        #}
-        {# (`_decision-form.scss`), so no JavaScript is needed (RA-94). The    #}
-        {# box ids (`effective-date-day` etc.) are the error summary's anchor #}
+        {# (`_decision-form.scss`), so no JavaScript is needed (RA-94); RA-812 #}
+        {# AC09 adds a script only to clear the date for a type that asks.  #}
+        {# The box ids (`effective-date-day` etc.) are the error summary's anchor #}
         {# and the mgmt-tests page object's selectors.                       #}
         {% if showEffectiveDate %}
           {% set effectiveDateError = fieldErrors["effectiveDate"] %}
