@@ -520,7 +520,7 @@ describe('#workItemListController', () => {
     )
   })
 
-  test('RA-295 AC06: falls back to an em dash when the card has no registration number', async () => {
+  test('RA-295 AC06: falls back to a hyphen when the card has no registration number', async () => {
     clearWorkItemRegistry()
     getWorkItems.mockResolvedValue(
       emptyPage({
@@ -543,7 +543,7 @@ describe('#workItemListController', () => {
       url: '/work-items'
     })
 
-    expect(result).toContain('data-testid="registration-number">—</span>')
+    expect(result).toContain('data-testid="registration-number">-</span>')
   })
 
   // RA-324 phase-2 (footer). Once the SLA clock has started the card shows an
@@ -927,9 +927,9 @@ describe('#workItemListController', () => {
     )
   })
 
-  // RA-370 AC03 (defensive). A missing submittedAt renders an em dash rather
+  // RA-370 AC03 (defensive). A missing submittedAt renders a hyphen rather
   // than a blank cell or "Invalid Date".
-  test('Renders an em dash for Submitted on when submittedAt is missing', async () => {
+  test('Renders a hyphen for Submitted on when submittedAt is missing', async () => {
     clearWorkItemRegistry()
     getWorkItems.mockResolvedValue(
       emptyPage({
@@ -952,14 +952,14 @@ describe('#workItemListController', () => {
       url: '/work-items'
     })
 
-    expect(result).toContain('data-testid="submitted-on">—</span>')
+    expect(result).toContain('data-testid="submitted-on">-</span>')
     expect(result).not.toContain('Invalid Date')
   })
 
   // RA-370 AC03 (defensive). A present-but-unparseable submittedAt must not
   // leak "Invalid Date" — `formatDateGds` yields '' and the template falls
-  // through to the em dash.
-  test('Renders an em dash for Submitted on when submittedAt is unparseable', async () => {
+  // through to the hyphen.
+  test('Renders a hyphen for Submitted on when submittedAt is unparseable', async () => {
     clearWorkItemRegistry()
     getWorkItems.mockResolvedValue(
       emptyPage({
@@ -982,7 +982,7 @@ describe('#workItemListController', () => {
       url: '/work-items'
     })
 
-    expect(result).toContain('data-testid="submitted-on">—</span>')
+    expect(result).toContain('data-testid="submitted-on">-</span>')
     expect(result).not.toContain('Invalid Date')
   })
 
@@ -1046,8 +1046,8 @@ describe('#workItemListController', () => {
   })
 
   // RA-324 phase-2. When the SLA clock has started but slaDueDate is absent
-  // (defensive), the Due on cell renders an em dash — never "Invalid Date".
-  test('Renders an em dash for Due on when slaDueDate is missing', async () => {
+  // (defensive), the Due on cell renders a hyphen — never "Invalid Date".
+  test('Renders a hyphen for Due on when slaDueDate is missing', async () => {
     clearWorkItemRegistry()
     getWorkItems.mockResolvedValue(
       emptyPage({
@@ -1073,7 +1073,7 @@ describe('#workItemListController', () => {
     })
 
     expect(result).toContain('data-testid="application-card-footer"')
-    expect(result).toContain('data-testid="due-on">—</span>')
+    expect(result).toContain('data-testid="due-on">-</span>')
     expect(result).not.toContain('Invalid Date')
   })
 
@@ -1204,8 +1204,10 @@ describe('#workItemListController', () => {
     expect(statusCode).toBe(statusCodes.ok)
     // Unknown state id falls back to the raw id as the badge label.
     expect(result).toEqual(expect.stringContaining('mystery'))
-    // Empty org name / material render as em dashes.
-    expect(result).toEqual(expect.stringContaining('—'))
+    // Empty org name / material render as hyphens.
+    const $ = cheerio.load(result)
+    expect($('[data-testid="org-name"]').text().trim()).toBe('-')
+    expect($('[data-testid="material"]').text().trim()).toBe('-')
   })
 
   test('Renders an error banner when the backend cannot be reached', async () => {
@@ -2126,7 +2128,7 @@ describe('#workItemListController', () => {
       )
     })
 
-    test('Renders an em-dash for items with no archivedAt value', async () => {
+    test('Renders no archived line for items with no archivedAt value', async () => {
       clearWorkItemRegistry()
       getWorkItems.mockResolvedValue(
         emptyPage({
@@ -2149,8 +2151,10 @@ describe('#workItemListController', () => {
         url: '/work-items'
       })
 
-      // The Nunjucks `item.archivedAt or "—"` renders a dash when null.
-      expect(result).toContain('—')
+      // The card shows its archived line only when archivedAt is set
+      // (`{% if item.archivedAt %}`), so an unarchived item has none.
+      expect(result).toContain('data-testid="org-name"')
+      expect(result).not.toContain('data-testid="work-item-archived-at-')
     })
 
     test('Ignores an unparseable archivedAt (no archived line rendered)', async () => {
@@ -2529,7 +2533,7 @@ describe('#workItemListController', () => {
       expect(result).toContain('organisation=acme')
     })
 
-    test('Renders an em dash for Due on when slaDueDate is an unexpected shape', async () => {
+    test('Renders a hyphen for Due on when slaDueDate is an unexpected shape', async () => {
       clearWorkItemRegistry()
       getWorkItems.mockResolvedValue(
         emptyPage({
@@ -2554,7 +2558,7 @@ describe('#workItemListController', () => {
         url: '/work-items'
       })
 
-      expect(result).toContain('data-testid="due-on">—</span>')
+      expect(result).toContain('data-testid="due-on">-</span>')
     })
 
     test('No active-filters block or clear link when nothing is filtered', async () => {
@@ -4054,8 +4058,8 @@ describe('#workItemListController', () => {
           })
         ])
       ).toEqual({
-        [PER_ITEM_ID]: 'Request type: Accreditation: change',
-        [OTHER_PER_ITEM_ID]: 'Request type: Registration: change'
+        [PER_ITEM_ID]: 'Application type: Accreditation: change',
+        [OTHER_PER_ITEM_ID]: 'Application type: Registration: change'
       })
     })
 
@@ -4068,8 +4072,8 @@ describe('#workItemListController', () => {
           anItem(FIXED_ID, 'test-fixed', { site: { selected: false } })
         ])
       ).toEqual({
-        [PER_ITEM_ID]: 'Request type: Change',
-        [FIXED_ID]: 'Request type: Fixed change'
+        [PER_ITEM_ID]: 'Application type: Change',
+        [FIXED_ID]: 'Application type: Fixed change'
       })
     })
   })

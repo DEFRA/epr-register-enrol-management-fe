@@ -18,7 +18,7 @@ import {
   stateDisplayName
 } from './case-header.js'
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 function metaValue(header, key) {
   return header.meta.find((entry) => entry.key === key)?.value
@@ -37,13 +37,13 @@ describe('#formatHeaderDate (RA-295 AC01)', () => {
     )
   })
 
-  test('renders an em dash when no SLA clock has started (null)', () => {
-    expect(formatHeaderDate(null)).toBe(EM_DASH)
-    expect(formatHeaderDate(undefined)).toBe(EM_DASH)
+  test('renders a hyphen when no SLA clock has started (null)', () => {
+    expect(formatHeaderDate(null)).toBe(NO_VALUE)
+    expect(formatHeaderDate(undefined)).toBe(NO_VALUE)
   })
 
-  test('renders an em dash rather than throwing on an unparseable value', () => {
-    expect(formatHeaderDate('not-a-date')).toBe(EM_DASH)
+  test('renders a hyphen rather than throwing on an unparseable value', () => {
+    expect(formatHeaderDate('not-a-date')).toBe(NO_VALUE)
   })
 })
 
@@ -87,9 +87,9 @@ describe('#chargeEntry', () => {
     expect(chargeEntry(0).value).toBe('£0.00')
   })
 
-  test('renders an em dash when no charge is recorded', () => {
-    expect(chargeEntry(null).value).toBe(EM_DASH)
-    expect(chargeEntry(undefined).value).toBe(EM_DASH)
+  test('renders a hyphen when no charge is recorded', () => {
+    expect(chargeEntry(null).value).toBe(NO_VALUE)
+    expect(chargeEntry(undefined).value).toBe(NO_VALUE)
   })
 })
 
@@ -196,7 +196,7 @@ describe('#buildCaseHeader (RA-295 AC01)', () => {
         buildCaseHeader({ workItem: { ...item, payload: workItem.payload } }),
         'submitted-by'
       )
-    ).toBe('—')
+    ).toBe('-')
   })
 
   // The decision panel shows the accreditation start date once Granted, so
@@ -230,13 +230,13 @@ describe('#buildCaseHeader (RA-295 AC01)', () => {
 
   // RA-359 part 2. management-be keeps `slaDueDate` on a terminal/withdrawn
   // item but reports the new `slaState: 'Cancelled'`. A stopped clock must not
-  // read as a live deadline, so "Due date" degrades to the em dash — exactly as
+  // read as a live deadline, so "Due date" degrades to the hyphen — exactly as
   // it does for a work item whose clock never started.
   test('suppresses the Due date for a Cancelled SLA (RA-359 part 2)', () => {
     const header = buildCaseHeader({
       workItem: { ...workItem, slaState: 'Cancelled' }
     })
-    expect(metaValue(header, 'due-on')).toBe(EM_DASH)
+    expect(metaValue(header, 'due-on')).toBe(NO_VALUE)
   })
 
   test('keeps the Due date for a running SLA (OnTrack) unchanged', () => {
@@ -267,19 +267,19 @@ describe('#buildCaseHeader (RA-295 AC01)', () => {
     expect(header.applicationRef).toBe('w-1')
   })
 
-  test('falls back to an em dash when there is neither reference nor id', () => {
+  test('falls back to a hyphen when there is neither reference nor id', () => {
     const header = buildCaseHeader({ workItem: { payload: {} } })
-    expect(header.applicationRef).toBe(EM_DASH)
+    expect(header.applicationRef).toBe(NO_VALUE)
   })
 
   test('tolerates a work item with no payload at all', () => {
     const header = buildCaseHeader({ workItem: {} })
-    expect(header.organisationName).toBe(EM_DASH)
+    expect(header.organisationName).toBe(NO_VALUE)
     expect(header.organisationId).toBeNull()
-    expect(metaValue(header, 'material')).toBe(EM_DASH)
-    expect(metaValue(header, 'status')).toBe(EM_DASH)
-    expect(metaValue(header, 'due-on')).toBe(EM_DASH)
-    expect(metaValue(header, 'registration-number')).toBe(EM_DASH)
+    expect(metaValue(header, 'material')).toBe(NO_VALUE)
+    expect(metaValue(header, 'status')).toBe(NO_VALUE)
+    expect(metaValue(header, 'due-on')).toBe(NO_VALUE)
+    expect(metaValue(header, 'registration-number')).toBe(NO_VALUE)
   })
 
   test('reads the assignee off the work item when no assignment model is given', () => {

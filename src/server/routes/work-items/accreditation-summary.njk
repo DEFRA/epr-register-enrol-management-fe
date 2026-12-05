@@ -37,7 +37,7 @@
                     <p class="govuk-body govuk-!-margin-bottom-1"
                        data-testid="acc-summary-line">{{ line }}</p>
                   {% else %}
-                    —
+                    -
                   {% endfor %}
                 {% elif row.kind == 'files' %}
                   {% if row.files.length %}
@@ -45,7 +45,7 @@
                       {% for file in row.files %}{{ documentItem(file) }}{% endfor %}
                     </ul>
                   {% else %}
-                    —
+                    -
                   {% endif %}
                 {% elif row.kind == 'bes-sites' %}
                   {% for site in row.sites %}
@@ -60,12 +60,12 @@
                       {% endif %}
                     </div>
                   {% else %}
-                    —
+                    -
                   {% endfor %}
                 {% elif row.kind == 'pairs' %}
                   {% for pair in row.pairs %}{{ businessPlanPair(pair, 'acc-summary-pair') }}
                   {% else %}
-                    —
+                    -
                   {% endfor %}
                 {% elif row.kind == 'overseas-sites' %}
                   {{ overseasSiteList(row.sites) }}

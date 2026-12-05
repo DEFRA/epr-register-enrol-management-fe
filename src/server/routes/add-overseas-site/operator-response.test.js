@@ -111,7 +111,7 @@ describe('buildOperatorResponse', () => {
       workItem: workItem({ siteChanges: { siteName: { from: 'A', to: 'B' } } })
     })
 
-    expect(response.submittedBy).toBe('—')
+    expect(response.submittedBy).toBe('-')
   })
 })
 

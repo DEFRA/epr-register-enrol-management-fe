@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 
 import { buildUpdateOverseasSiteHeader } from './case-header.js'
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 const SHARED_HEADER = {
   backHref: '/work-items',
@@ -60,7 +60,7 @@ describe('RA-782: ORS update case header', () => {
   })
 
   test('a site with no address has the dash for its location', () => {
-    expect(metaValue(headerFor({}), 'location')).toBe(EM_DASH)
+    expect(metaValue(headerFor({}), 'location')).toBe(NO_VALUE)
   })
 
   test('AC4: the charge and payment date read "-", whatever the payload says', () => {

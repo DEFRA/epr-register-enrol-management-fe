@@ -68,6 +68,23 @@ function detailRow(html, key) {
   return html.slice(start, end === -1 ? undefined : end)
 }
 
+/**
+ * The trimmed, whitespace-collapsed text of the one element carrying
+ * `testId`, so an empty-value check compares the whole cell with '-'
+ * instead of finding a '-' anywhere in its markup (every testid has one).
+ * Throws when the element is missing or not unique.
+ */
+function testIdText(html, testId) {
+  const $ = load(html)
+  const elements = $(`[data-testid="${testId}"]`)
+  if (elements.length !== 1) {
+    throw new Error(
+      `Expected one element with data-testid "${testId}", found ${elements.length}.`
+    )
+  }
+  return elements.text().replace(/\s+/g, ' ').trim()
+}
+
 function siteAddressRow(html) {
   return detailRow(html, 'site-address')
 }
@@ -2986,7 +3003,7 @@ describe('#workItemDetailController', () => {
       expect(result).not.toEqual(expect.stringContaining('[object Object]'))
     })
 
-    test('renders the em-dash fallback for an unrecognised start date object shape', async () => {
+    test('renders the hyphen fallback for an unrecognised start date object shape', async () => {
       // RA-176: any non-string, non-{$date} object must not leak
       // "[object Object]" into the rendered panel.
       registerReaccreditationWithDetailV1()
@@ -3011,7 +3028,7 @@ describe('#workItemDetailController', () => {
       expect(result).not.toEqual(expect.stringContaining('[object Object]'))
     })
 
-    test('renders year row with em-dash fallback when accreditationYear absent', async () => {
+    test('renders year row with hyphen fallback when accreditationYear absent', async () => {
       registerReaccreditationWithDetailV1()
       getWorkItem.mockResolvedValue({
         ok: true,
@@ -3030,14 +3047,11 @@ describe('#workItemDetailController', () => {
       })
 
       expect(statusCode).toBe(statusCodes.ok)
-      // The row renders but the value falls back to an em-dash because
+      // The row renders but the value falls back to a hyphen because
       // the backend has not stamped a numeric accreditationYear yet.
-      expect(result).toEqual(
-        expect.stringContaining(
-          'data-testid="re-accreditation-accreditation-year"'
-        )
+      expect(testIdText(result, 're-accreditation-accreditation-year')).toBe(
+        '-'
       )
-      expect(result).toEqual(expect.stringContaining('>—<'))
     })
   })
 
@@ -4503,7 +4517,7 @@ describe('RA-295 individual work item page', () => {
     ])
   })
 
-  test('AC01: the case header due date is an em dash when no SLA clock has started', async () => {
+  test('AC01: the case header due date is a hyphen when no SLA clock has started', async () => {
     getWorkItem.mockResolvedValue({
       ok: true,
       workItem: fullPayloadWorkItem({ slaDueDate: null })
@@ -4514,7 +4528,7 @@ describe('RA-295 individual work item page', () => {
       url: `/work-items/${ID}`
     })
 
-    expect(result).toMatch(/data-testid="case-header-due-on">\s*—\s*</)
+    expect(result).toMatch(/data-testid="case-header-due-on">\s*-\s*</)
   })
 
   // RA-493 -----------------------------------------------------------
@@ -4709,7 +4723,7 @@ describe('RA-295 individual work item page', () => {
     expect(result).toContain('data-testid="app-detail-documents-none"')
   })
 
-  test('AC02: renders an em dash for empty multi-value and business-plan rows', async () => {
+  test('AC02: renders a hyphen for empty multi-value and business-plan rows', async () => {
     getWorkItem.mockResolvedValue({
       ok: true,
       workItem: fullPayloadWorkItem({
@@ -4727,9 +4741,9 @@ describe('RA-295 individual work item page', () => {
       url: `/work-items/${ID}`
     })
 
-    expect(detailRow(result, 'site-address')).toContain('—')
-    expect(detailRow(result, 'prn-authorisers')).toContain('—')
-    expect(detailRow(result, 'business-plan')).toContain('—')
+    expect(testIdText(result, 'app-detail-value-site-address')).toBe('-')
+    expect(testIdText(result, 'app-detail-value-prn-authorisers')).toBe('-')
+    expect(testIdText(result, 'app-detail-value-business-plan')).toBe('-')
   })
 
   test('AC02: hides BES and ORS entirely for a reprocessor', async () => {
@@ -4941,7 +4955,7 @@ describe('RA-295 individual work item page', () => {
     expect(priorYearBusinessPlan).toContain('Prior-year community outreach')
   })
 
-  test('RA-254: an empty previous year still renders, with em dashes', async () => {
+  test('RA-254: an empty previous year still renders, with hyphens', async () => {
     getReAccreditationPriorYear.mockResolvedValue({
       ok: true,
       priorYear: { year: 2025 }
@@ -4955,15 +4969,11 @@ describe('RA-295 individual work item page', () => {
 
     expect(result).toContain('data-testid="prior-year-authorisers"')
     expect(result).toContain('data-testid="prior-year-business-plan"')
-    // ...and each empty cell actually shows the em dash, rather than the
+    // ...and each empty cell actually shows the hyphen, rather than the
     // assertion merely proving the containers exist.
-    const cell = (testid) => {
-      const start = result.indexOf(`data-testid="${testid}"`)
-      return result.slice(start, result.indexOf('</dd>', start))
-    }
-    expect(cell('prior-year-tonnage')).toContain('—')
-    expect(cell('prior-year-authorisers')).toContain('—')
-    expect(cell('prior-year-business-plan')).toContain('—')
+    expect(testIdText(result, 'prior-year-tonnage')).toBe('-')
+    expect(testIdText(result, 'prior-year-authorisers')).toBe('-')
+    expect(testIdText(result, 'prior-year-business-plan')).toBe('-')
   })
 
   // The section is supplementary, so it must never break the page around it.
@@ -5058,7 +5068,7 @@ describe('RA-295 individual work item page', () => {
   // RA-359 part 2. A withdrawn/terminal item reports the new `Cancelled` SLA
   // state (management-be) while KEEPING its `slaDueDate`. The header's "Due date"
   // must not present that frozen date as a live deadline: the cell still
-  // renders (so the layout is stable) but its value degrades to the em dash,
+  // renders (so the layout is stable) but its value degrades to the hyphen,
   // exactly as for a work item whose clock never started. This does NOT
   // reintroduce the RA-295-removed SLA badge — asserted above.
   test('suppresses the header Due date for a Cancelled SLA (withdrawn item)', async () => {
@@ -5502,13 +5512,14 @@ describe('RA-295 individual work item page', () => {
     expect(authority).toContain('(harry@example.com)')
   })
 
-  test('RA-292 AC03: an application with no authorisers renders an em dash', async () => {
-    const authority = detailValue(
-      await renderWithSites([], { prns: { plannedTonnageBand: 'UpTo5000' } }),
-      'authority-to-issue'
+  test('RA-292 AC03: an application with no authorisers renders a hyphen', async () => {
+    const page = await renderWithSites([], {
+      prns: { plannedTonnageBand: 'UpTo5000' }
+    })
+    expect(detailValue(page, 'authority-to-issue')).not.toContain(
+      'authority-to-issue-contact'
     )
-    expect(authority).not.toContain('authority-to-issue-contact')
-    expect(authority).toContain('—')
+    expect(testIdText(page, 'app-detail-value-authority-to-issue')).toBe('-')
   })
 
   test('RA-292 AC04: renders every ORS detail field with its own hook', async () => {
@@ -5596,9 +5607,10 @@ describe('RA-295 individual work item page', () => {
       'overseas-site-repatriated-loads',
       'overseas-site-eu-country'
     ]) {
-      expect(ors, `${testId} should be omitted, not em-dashed`).not.toContain(
-        testId
-      )
+      expect(
+        ors,
+        `${testId} should be omitted, not shown as a hyphen`
+      ).not.toContain(testId)
     }
   })
 

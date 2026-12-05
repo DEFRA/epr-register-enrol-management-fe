@@ -14,7 +14,9 @@
 {# `routes/work-items/standard-lifecycle-view-model.js`. A type's        #}
 {# own template extends this one (re-accreditation's does) and can put  #}
 {# extra CTAs between Duly make and Make Determination with the         #}
-{# `lifecycleActionsExtra` block.                                        #}
+{# `lifecycleActionsExtra` block, and action links (RA-848: add-ORS's    #}
+{# Query) in the link row under the lifecycle buttons with the          #}
+{# `lifecycleActionLinks` block.                                         #}
 {#                                                                      #}
 {# The `data-testid` hooks are an EXTERNAL CONTRACT consumed by the      #}
 {# mgmt-tests and fe-tests journey suites. Every type renders them, so  #}
@@ -159,6 +161,10 @@
         }) }}
       </div>
     {% endif %}
+    {# RA-848. Action links (`app-case-panel__action-links`) under Duly    #}
+    {# make / Make Determination, whichever the state offers, where the    #}
+    {# generic link row sits on re-accreditation.                          #}
+    {% block lifecycleActionLinks %}{% endblock %}
     {# RA-495. A type with no generic actions (add-ORS, update-ORS) sets  #}
     {# `lifecycleHidesGenericActions` in its layout (ors-detail-layout), #}
     {# the generic list and its "No actions" line never render under the #}

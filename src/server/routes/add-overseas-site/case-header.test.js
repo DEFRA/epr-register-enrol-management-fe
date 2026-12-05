@@ -12,7 +12,7 @@ import {
 
 import { buildAddOverseasSiteHeader } from './case-header.js'
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 const SHARED_HEADER = {
   backHref: '/work-items',
@@ -90,7 +90,7 @@ describe('RA-739 / RA-495: add-ORS case header', () => {
   test('titles with the dash when there is no site', () => {
     const item = addOrs()
     delete item.payload.site
-    expect(headerFor(item).title).toBe(EM_DASH)
+    expect(headerFor(item).title).toBe(NO_VALUE)
   })
 
   test('has the ten meta items, in the order re-accreditation shares', () => {
@@ -99,7 +99,7 @@ describe('RA-739 / RA-495: add-ORS case header', () => {
       ['Application type', 'Add registered ORS to accreditation'],
       ['Status', 'Not started'],
       ['Assigned to', 'Unassigned'],
-      ['Due date', EM_DASH],
+      ['Due date', NO_VALUE],
       ['Accreditation number', 'ACC-1'],
       ['Material', 'Plastic'],
       ['Charge', '£328.00'],
@@ -148,7 +148,7 @@ describe('RA-739 / RA-495: add-ORS case header', () => {
     expect(headerFor(item).meta[4]).toEqual({
       key: 'accreditation-number',
       label: 'Accreditation number',
-      value: EM_DASH
+      value: NO_VALUE
     })
   })
 
@@ -173,7 +173,7 @@ describe('RA-739 / RA-495: add-ORS case header', () => {
     item.payload.site = { siteName: 'Denmark PR' }
     const header = headerFor(item)
     for (const key of ['material', 'accreditation-number', 'charge']) {
-      expect(metaValue(header, key), key).toBe(EM_DASH)
+      expect(metaValue(header, key), key).toBe(NO_VALUE)
     }
   })
 
@@ -191,6 +191,6 @@ describe('RA-739 / RA-495: add-ORS case header', () => {
     ).toBe('11 Mar 2027')
     expect(
       metaValue(headerFor(addOrs({ ...due, slaState: 'Cancelled' })), 'due-on')
-    ).toBe(EM_DASH)
+    ).toBe(NO_VALUE)
   })
 })

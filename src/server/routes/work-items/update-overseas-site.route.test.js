@@ -52,7 +52,7 @@ const DULY_MAKE_URL = `/work-items/update-overseas-site/${ID}/duly-make`
 const DECISION_URL = `/work-items/update-overseas-site/${ID}/decision`
 const CONFIRM_URL = `/work-items/update-overseas-site/${ID}/confirm-contact`
 const FORM = { 'content-type': 'application/x-www-form-urlencoded' }
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 const squash = (text) => text.replace(/\s+/g, ' ').trim()
 
@@ -291,7 +291,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       const card = $(`[data-work-item-id="${ID}"]`)
 
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        'Request type: Update registered ORS'
+        'Application type: Update registered ORS'
       )
       expect(squash(card.find('[data-testid="application-site"]').text())).toBe(
         'Denmark PR (007)'
@@ -336,7 +336,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
 
       const card = cheerio.load(result)(`[data-work-item-id="${ID}"]`)
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        `Request type: ${label}`
+        `Application type: ${label}`
       )
     })
 
@@ -422,7 +422,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         'Application type: Update registered ORS',
         'Status: Not started',
         'Assigned to: Unassigned',
-        `Due date: ${EM_DASH}`,
+        `Due date: ${NO_VALUE}`,
         'Accreditation number: ACC-REP-PL-0007',
         'Location: Ejbyvvej 12, Industrial Park, Copenhagen, Denmark',
         'Material: Plastic',
@@ -684,7 +684,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
 
       expect(
         squash($('[data-testid="update-ors-requested-contact-phone"]').text())
-      ).toBe(EM_DASH)
+      ).toBe(NO_VALUE)
       expect(
         $('[data-testid="update-ors-row-contact-phone"]').attr('data-changed')
       ).toBe('true')
@@ -799,8 +799,8 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       ).toEqual(['Update approved ORS', 'Update registered ORS'])
     })
 
-    // management-be's `takesPaymentDate` decides; the module's
-    // `paymentDate: false` is only the fallback.
+    // management-be's `takesPaymentDate` decides; the module
+    // having no payment details to read is only the fallback.
     test('asks for the payment date when management-be says the work item takes one', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: anUpdateItem() })
       getDulyMakeDetails.mockResolvedValue(

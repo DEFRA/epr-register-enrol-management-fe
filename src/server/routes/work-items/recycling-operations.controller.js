@@ -23,7 +23,7 @@ import { recyclingOperationLabel } from './recycling-operations.schema.js'
 import { overseasSitesOf } from './overseas-sites.js'
 
 const VIEW = 'work-items/recycling-operations'
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 /**
  * GDS's typical default for a list of compound/multi-line items (per the
@@ -85,7 +85,7 @@ export function buildRecyclingOperationsSite(site, workItemId) {
 
   return {
     siteId: site?.siteId ?? null,
-    siteName: site?.siteName || EM_DASH,
+    siteName: site?.siteName || NO_VALUE,
     codes,
     // AC6: full human-readable label text, not the bare code.
     codeLabels: codes.map(recyclingOperationLabel),
@@ -94,7 +94,7 @@ export function buildRecyclingOperationsSite(site, workItemId) {
     hasCodes: codes.length > 0,
     interimSite: showInterimSite
       ? {
-          siteName: site.interimSite.siteName || EM_DASH,
+          siteName: site.interimSite.siteName || NO_VALUE,
           addressLine: interimSiteAddressLine(site.interimSite)
         }
       : null,

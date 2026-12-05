@@ -245,6 +245,20 @@ ORS" when it is true, and otherwise, the flag's absence included, "Update
 registered ORS". Add-ORS is always "Add registered ORS to
 accreditation".
 
+RA-659. The New registered ORS type (`add-new-overseas-site/module.js`,
+management-be's `add-new-overseas-site`) labels each item "New registered
+ORS", or "New approved ORS" when its site's `selected` is true (RA-667).
+Its card is the ORS card; its header is the ORS case header with the
+reference and location, the Registration number and "-" for the charge and
+payment date. Its tabs are the four ORS tabs (RA-797): the Application summary
+lists the requested details only (`routes/add-new-overseas-site/application-summary.js`,
+"Requested details", no previous details), and the Accreditation summary shows
+only the registration-only text (`hasAccreditation` false, so management-be is
+not asked). It is never charged and belongs to no accreditation, so Duly make
+asks for no payment date; a grant takes effect from the grant date
+(management-be pushes the date contact is confirmed). Its contact-confirmed
+banners name what happened to the site (provisional copy).
+
 ### Standard lifecycle pages (RA-495)
 
 The Duly make, Make determination, Confirm applicant contact and Change valid
@@ -342,7 +356,9 @@ are the same for every type. The detail controller layers the CTA flags on
 through `routes/work-items/standard-lifecycle-view-model.js`, and the
 `standard-lifecycle/detail.njk` template renders them; a type's own detail
 template extends it (re-accreditation's adds Continue review in the
-`lifecycleActionsExtra` block). A type with no generic actions sets
+`lifecycleActionsExtra` block; add-ORS puts its Query link in the link row under
+the lifecycle buttons with the `lifecycleActionLinks` block). A type with no
+generic actions sets
 `{% set lifecycleHidesGenericActions = true %}` at its template's top level,
 so the generic actions list and its "No actions" line never render under the
 lifecycle CTAs. Re-accreditation opts in with its own type-scoped

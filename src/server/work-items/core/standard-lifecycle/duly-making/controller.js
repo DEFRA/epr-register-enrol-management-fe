@@ -18,11 +18,13 @@
  * a wiring fault) redirect with a flash banner instead: a field error would
  * be actively misleading when the problem is not the field.
  *
- * RA-782. A work item that takes no payment date (an ORS update, which is
- * never charged; an ORS withdrawal is never charged but does take one) has none: the page shows the charge and payment reference as "-", asks for no
+ * RA-782 / RA-659. A work item with no charge (an ORS update, a new
+ * registered ORS) has no payment date (RA-813: an ORS withdrawal is never
+ * charged but does take one): the page shows the charge and payment
+ * reference as "-", asks for no
  * date, and the POST validates and sends none. management-be says which
- * (`takesPaymentDate` on `GET /work-items/{id}/duly-make`); the type's
- * `standardLifecycle.paymentDate` is only the fallback when that is not to
+ * (`takesPaymentDate` on `GET /work-items/{id}/duly-make`, from the work
+ * item's charge, RA-659); `takesPaymentDate(typeId)` is only the fallback when that is not to
  * hand (see `related-work-items.js`). A payment-date rejection of a work
  * item that takes none is a page-level banner: there is no field to bind it
  * to.

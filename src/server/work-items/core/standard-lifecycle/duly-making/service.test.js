@@ -104,14 +104,15 @@ describe('createDulyMakingService', () => {
     expect(dulyMake).not.toHaveBeenCalled()
   })
 
-  // RA-782. A type with no payment date duly makes with none.
+  // RA-782. A type with no payment date (never charged) duly makes with none.
   describe('for a type with no payment date', () => {
     const TYPE_ID = 'no-charge-type'
 
     beforeEach(() => {
       registerWorkItemType({
         id: TYPE_ID,
-        standardLifecycle: { paymentDate: false }
+        // RA-659: no payment details to read, so never charged.
+        standardLifecycle: {}
       })
     })
 

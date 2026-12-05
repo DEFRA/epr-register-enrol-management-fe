@@ -11,6 +11,7 @@ import {
 } from '#/server/work-items/core/registry.js'
 import { addOverseasSiteType } from '#/server/work-items/add-overseas-site/module.js'
 import { updateOverseasSiteType } from '#/server/work-items/update-overseas-site/module.js'
+import { addNewOverseasSiteType } from '#/server/work-items/add-new-overseas-site/module.js'
 import { withdrawOverseasSiteType } from '#/server/work-items/withdraw-overseas-site/module.js'
 
 import {
@@ -19,12 +20,14 @@ import {
   requestedPage
 } from './related-requests.js'
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 describe('RA-770: relatedWorkItemRow', () => {
   beforeAll(() => {
     registerWorkItemType(addOverseasSiteType)
     registerWorkItemType(updateOverseasSiteType)
+    registerWorkItemType(addNewOverseasSiteType)
+    registerWorkItemType(withdrawOverseasSiteType)
   })
   afterAll(() => clearWorkItemRegistry())
 
@@ -61,10 +64,10 @@ describe('RA-770: relatedWorkItemRow', () => {
       chargePence: null
     })
     expect(row).toMatchObject({
-      reference: EM_DASH,
-      site: EM_DASH,
+      reference: NO_VALUE,
+      site: NO_VALUE,
       type: 'not-a-registered-type',
-      charge: EM_DASH
+      charge: NO_VALUE
     })
   })
 
@@ -74,7 +77,7 @@ describe('RA-770: relatedWorkItemRow', () => {
       stateId: 'submitted',
       siteName: 'Belgium PR'
     })
-    expect(row).toMatchObject({ site: 'Belgium PR', type: EM_DASH })
+    expect(row).toMatchObject({ site: 'Belgium PR', type: NO_VALUE })
   })
 
   // RA-681. management-be's related item carries its site's `selected` flag,
@@ -109,34 +112,33 @@ describe('RA-770: relatedWorkItemRow', () => {
     ).toBe('Add registered ORS to accreditation')
   })
 
-  test('shows a £0 charge as £0.00, as the case header does, not as no charge', () => {
+  test('shows a £0 charge on a charged type as £0.00', () => {
     expect(
-      relatedWorkItemRow({ id: 'wi-4', stateId: 'submitted', chargePence: 0 })
-        .charge
+      relatedWorkItemRow({
+        id: 'wi-4',
+        typeId: 'add-overseas-site',
+        stateId: 'submitted',
+        chargePence: 0
+      }).charge
     ).toBe('£0.00')
   })
-})
 
-describe('RA-813: never-charged types', () => {
-  beforeAll(() => {
-    registerWorkItemType(updateOverseasSiteType)
-    registerWorkItemType(withdrawOverseasSiteType)
+  // RA-813: a never-charged type shows no charge, not
+  // "£0.00".
+  test.each([
+    'update-overseas-site',
+    'add-new-overseas-site',
+    'withdraw-overseas-site'
+  ])('shows "-" for a %s charge', (typeId) => {
+    expect(
+      relatedWorkItemRow({
+        id: 'wi-5',
+        typeId,
+        stateId: 'submitted',
+        chargePence: 0
+      }).charge
+    ).toBe('-')
   })
-  afterAll(() => clearWorkItemRegistry())
-
-  test.each(['update-overseas-site', 'withdraw-overseas-site'])(
-    'shows "—" for a %s charge of £0',
-    (typeId) => {
-      expect(
-        relatedWorkItemRow({
-          id: 'wi-5',
-          typeId,
-          stateId: 'submitted',
-          chargePence: 0
-        }).charge
-      ).toBe(EM_DASH)
-    }
-  )
 })
 
 describe('RA-770: buildRelatedRequests', () => {

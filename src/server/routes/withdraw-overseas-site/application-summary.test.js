@@ -63,7 +63,7 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
 
     expect(valuesOf(summary, 'site-name')).toEqual(['Denmark PR'])
     expect(valuesOf(summary, 'contact-name')).toEqual(['John Smith'])
-    expect(valuesOf(summary, 'coordinates')).toEqual(['—'])
+    expect(valuesOf(summary, 'coordinates')).toEqual(['-'])
     expect(summary.rows.at(-1)).toMatchObject({
       key: 'bes-evidence',
       kind: 'files',

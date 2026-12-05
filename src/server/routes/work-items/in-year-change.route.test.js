@@ -201,7 +201,7 @@ function squash(text) {
   return text.replace(/\s+/g, ' ').trim()
 }
 
-const EM_DASH = '—'
+const NO_VALUE = '-'
 
 /** The case tabs as rendered; the active tab has no link. */
 function tabs($) {
@@ -319,7 +319,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         'Denmark PR (007)'
       )
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        'Request type: Add registered ORS to accreditation'
+        'Application type: Add registered ORS to accreditation'
       )
       expect(
         squash(card.find('[data-testid="application-assigned-to"]').text())
@@ -418,7 +418,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
       expect($('[data-testid="submission-reference"]')).toHaveLength(0)
       expect(squash($('[data-testid="application-request"]').text())).toBe(
-        'Request type: Add registered ORS to accreditation'
+        'Application type: Add registered ORS to accreditation'
       )
     })
 
@@ -431,7 +431,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
       expect(
         squash(card.find('[data-testid="application-request"]').text())
-      ).toBe('Request type: Re-accreditation SUB-2026-0009 (2 requests)')
+      ).toBe('Application type: Re-accreditation SUB-2026-0009 (2 requests)')
       expect(
         card
           .find('[data-testid="submission-reference"]')
@@ -495,7 +495,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
               '[data-testid="request-type"] > .app-application-card__meta-label'
             )
             .text()
-        ).toBe('Request type:')
+        ).toBe('Application type:')
       }
     })
 
@@ -511,7 +511,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       )
       expect(card.find('[data-testid="submission-reference"]')).toHaveLength(0)
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        'Request type: Re-accreditation'
+        'Application type: Re-accreditation'
       )
       // The request type is the first line under the header, as on the
       // in-year change card.
@@ -591,7 +591,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         'Application type: Add registered ORS to accreditation',
         'Status: Not started',
         'Assigned to: Unassigned',
-        `Due date: ${EM_DASH}`,
+        `Due date: ${NO_VALUE}`,
         'Accreditation number: ACC-REP-PL-0007',
         'Material: Plastic',
         'Charge: £328.00',
@@ -632,7 +632,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       )
 
       expect(squash($('[data-testid="case-header-due-on"]').text())).toBe(
-        EM_DASH
+        NO_VALUE
       )
     })
 
@@ -647,7 +647,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(
           squash($(`[data-testid="case-header-${key}"]`).text()),
           key
-        ).toBe(EM_DASH)
+        ).toBe(NO_VALUE)
       }
     })
 
@@ -844,7 +844,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(rows).toHaveLength(12)
       expect(rows[0].value).toBe('Denmark PR')
       for (const row of rows.slice(1, -1)) {
-        expect(row.value, row.label).toBe(EM_DASH)
+        expect(row.value, row.label).toBe(NO_VALUE)
       }
       // As re-accreditation words an empty file row.
       expect(rows.at(-1).value).toBe('No documents uploaded.')
@@ -1009,7 +1009,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect($('[data-testid="work-item-actions"]')).toHaveLength(0)
       expect($('[data-testid="work-item-no-actions"]')).toHaveLength(0)
       expect($('[data-testid="action-duly-make"]')).toHaveLength(0)
-      // RA-698: the Raise a query link is the one extra action, in a state
+      // RA-698: the Query link is the one extra action, in a state
       // that can be queried.
       expect($('[data-testid="action-query"]')).toHaveLength(1)
     })
@@ -1422,7 +1422,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
           reference: 'IYC-ORS-2026-00003',
           site: 'Berlin Steel GmbH (003)',
           type: 'Add registered ORS to accreditation',
-          charge: EM_DASH,
+          charge: NO_VALUE,
           status: 'Not started'
         }
       ])
@@ -1434,7 +1434,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       ).toHaveLength(0)
     })
 
-    test('the page has no related change requests section for a single-site submission', async () => {
+    test('the page lists a single-site submission as one related change application', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anAddOrsItem({ submissionSize: 1 })
@@ -1444,11 +1444,12 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
       const $ = await dulyMakePage()
 
-      expect($('[data-testid="duly-making-related"]')).toHaveLength(0)
+      expect($('[data-testid="duly-making-related"]')).toHaveLength(1)
+      expect($('[data-testid="duly-making-related-row"]')).toHaveLength(1)
       expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(1)
     })
 
-    test('the page has no related change requests section when management-be lists none', async () => {
+    test('the page has no related change applications section when management-be lists none', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anAddOrsItem({ submissionSize: 1 })
@@ -1754,7 +1755,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         // under the CTA.
         expect($('[data-testid="work-item-actions"]')).toHaveLength(0)
         expect($('[data-testid="work-item-no-actions"]')).toHaveLength(0)
-        // RA-698: only the Raise a query link rides beside it.
+        // RA-698: only the Query link rides beside it.
         expect($('[data-testid="action-query"]')).toHaveLength(1)
       }
     )
@@ -2111,6 +2112,94 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect($('[data-testid="assignment-closed"]')).toHaveLength(1)
       }
     )
+  })
+
+  // RA-848. The add-ORS query link reads "Query", as on re-accreditation.
+  describe('the add-ORS Query link', () => {
+    const DETAIL_URL = `/work-items/${ADD_ORS_ID}`
+    const QUERY_URL = `/work-items/${ADD_ORS_ID}/query`
+
+    async function detailPage(stateId, headers = {}) {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: {
+          ...anAddOrsItem({ assignedToName: 'Test Standard User' }),
+          assignedToId: 'test-standard-id',
+          stateId
+        }
+      })
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: DETAIL_URL,
+        headers
+      })
+      expect(statusCode).toBe(statusCodes.ok)
+      return cheerio.load(result)
+    }
+
+    test.each(['submitted', 'duly-made', 'assessment-started'])(
+      'reads Query in a %s application',
+      async (stateId) => {
+        const $ = await detailPage(stateId)
+
+        const link = $('[data-testid="action-query"]')
+        expect(link).toHaveLength(1)
+        expect(squash(link.text())).toBe('Query')
+        expect(link.attr('href')).toBe(QUERY_URL)
+        expect($('[data-testid="add-overseas-site-query-cta"]')).toHaveLength(1)
+        expect($('body').text()).not.toContain('Raise a query')
+      }
+    )
+
+    // Always in the action link row under the lifecycle buttons, as on
+    // re-accreditation, whichever button the state offers.
+    test.each([
+      ['submitted', 'duly-make-cta'],
+      ['duly-made', 'log-decision-cta'],
+      ['assessment-started', 'log-decision-cta']
+    ])(
+      'sits in the link row under the buttons in a %s application',
+      async (stateId, ctaTestId) => {
+        const $ = await detailPage(stateId)
+
+        const ids = $('[data-testid="actions-panel"] [data-testid]')
+          .map((_, el) => $(el).attr('data-testid'))
+          .get()
+        expect(ids).toContain(ctaTestId)
+        expect(ids.indexOf('action-query')).toBeGreaterThan(
+          ids.indexOf(ctaTestId)
+        )
+        expect(ids.at(-1)).toBe('action-query')
+        expect(
+          $('[data-testid="add-overseas-site-query-cta"]').hasClass(
+            'app-case-panel__action-links'
+          )
+        ).toBe(true)
+      }
+    )
+
+    test.each(['queried', 'updated', 'approved', 'rejected'])(
+      'is not offered in a %s application',
+      async (stateId) => {
+        const $ = await detailPage(stateId)
+
+        expect($('[data-testid="action-query"]')).toHaveLength(0)
+        expect($('[data-testid="add-overseas-site-query-cta"]')).toHaveLength(0)
+      }
+    )
+
+    test('is inert for a read-only user', async () => {
+      const $ = await detailPage('submitted', {
+        'x-test-user-role': 'support-readonly'
+      })
+
+      const link = $('[data-testid="action-query"]')
+      expect(link).toHaveLength(1)
+      expect(squash(link.text())).toBe('Query')
+      expect(link.is('a')).toBe(false)
+      expect(link.attr('href')).toBeUndefined()
+      expect(link.hasClass('app-action-link--disabled')).toBe(true)
+    })
   })
 
   // RA-800. Correcting the valid from date of an approved add-ORS while it

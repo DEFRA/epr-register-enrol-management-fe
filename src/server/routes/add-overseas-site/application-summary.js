@@ -5,7 +5,7 @@ import {
 } from '#/server/work-items/core/standard-workflow.js'
 import { buildOperatorResponse } from './operator-response.js'
 import {
-  EM_DASH,
+  NO_VALUE,
   buildInterimSites,
   filesIn
 } from '#/server/routes/work-items/application-summary.js'
@@ -75,7 +75,7 @@ function validFromEntry(workItem) {
     return null
   }
   const value = formatHeaderDate(workItem?.payload?.effectiveDate)
-  return value === EM_DASH
+  return value === NO_VALUE
     ? null
     : { key: 'valid-from', label: 'Valid from date', value }
 }

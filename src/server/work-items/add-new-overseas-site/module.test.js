@@ -1,0 +1,76 @@
+import { vi } from 'vitest'
+
+import { assertValidWorkItemModule } from '../core/module.js'
+import {
+  assertCurrentTemplateVersionIsRegistered,
+  clearDetailTemplateRegistry
+} from '../core/templates.js'
+import { standardWorkflow } from '../core/standard-workflow.js'
+import { requestTypeLabel } from '../core/request-type-label.js'
+import { workItemModules } from '../modules.js'
+import { addNewOverseasSiteModule, addNewOverseasSiteType } from './module.js'
+
+describe('add-new-overseas-site module (RA-659 / RA-796)', () => {
+  afterEach(() => {
+    clearDetailTemplateRegistry()
+  })
+
+  test('declares the New registered ORS case type configuration', () => {
+    expect(addNewOverseasSiteType).toMatchObject({
+      id: 'add-new-overseas-site',
+      displayName: 'New registered ORS',
+      category: 'in-year-change',
+      templateVersion: 'v1',
+      cardAlwaysShowsSubmittedOn: true
+    })
+    expect(addNewOverseasSiteType.states).toBe(standardWorkflow.states)
+    expect(addNewOverseasSiteType.transitions).toBe(
+      standardWorkflow.transitions
+    )
+  })
+
+  test('is wired into the application', () => {
+    expect(workItemModules).toContain(addNewOverseasSiteModule)
+  })
+
+  test('belongs to no accreditation', () => {
+    expect(addNewOverseasSiteType.hasAccreditation({})).toBe(false)
+  })
+
+  // RA-681. One typeId, the label from the site's selected flag.
+  test.each([
+    [{ site: { selected: false } }, 'New registered ORS'],
+    [{ site: {} }, 'New registered ORS'],
+    [undefined, 'New registered ORS'],
+    [{ site: { selected: true } }, 'New approved ORS']
+  ])('labels payload %j "%s"', (payload, label) => {
+    expect(requestTypeLabel(addNewOverseasSiteType, payload)).toBe(label)
+  })
+
+  test('is a valid module that registers its detail template and its Standard-lifecycle pages', async () => {
+    expect(() =>
+      assertValidWorkItemModule(addNewOverseasSiteModule)
+    ).not.toThrow()
+    const server = { route: vi.fn() }
+
+    await addNewOverseasSiteModule.register(server)
+
+    expect(() =>
+      assertCurrentTemplateVersionIsRegistered(
+        addNewOverseasSiteType.id,
+        addNewOverseasSiteType.templateVersion
+      )
+    ).not.toThrow()
+    const routes = server.route.mock.calls.flatMap(([mounted]) => mounted)
+    expect(routes.map((r) => `${r.method} ${r.path}`)).toContain(
+      'GET /work-items/add-new-overseas-site/{id}/duly-make'
+    )
+  })
+
+  test('opts into the Standard lifecycle with no payment details and no valid from date', () => {
+    const { standardLifecycle } = addNewOverseasSiteType
+    expect(standardLifecycle.readPaymentDetails).toBeUndefined()
+    expect(standardLifecycle.relatedWorkItems).toBe(true)
+    expect(standardLifecycle.effectiveDate).toBe(false)
+  })
+})

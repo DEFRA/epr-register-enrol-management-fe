@@ -5,6 +5,7 @@ import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.
 import { buildUpdateOverseasSiteSummary } from '#/server/routes/update-overseas-site/application-summary.js'
 import { buildUpdateOverseasSiteHeader } from '#/server/routes/update-overseas-site/case-header.js'
 import { describeCardSite } from '../core/ors-card-site.js'
+import { describeOrsRequestType } from '../core/ors-request-type.js'
 import {
   ACCREDITATION_SUMMARY_TAB_KEY,
   APPLICATION_HISTORY_TAB_KEY,
@@ -67,12 +68,10 @@ export const updateOverseasSiteType = {
     relatedWorkItems: true,
     // No valid from date: the ORS keeps the date it was accredited from.
     effectiveDate: false,
-    // RA-782 AC4 / RA-682 AC05: nothing is paid, so Duly make asks for no
-    // payment date and shows the charge and payment reference as "-", with
-    // no payment details to read (no `readPaymentDetails`). management-be's
-    // own `takesPaymentDate` decides when the page can read it; this is the
-    // fallback.
-    paymentDate: false,
+    // RA-782 AC4 / RA-682 AC05: nothing is paid, so there are no payment
+    // details to read (no `readPaymentDetails`). Duly make asks for no
+    // payment date and shows the charge and payment reference as "-" because
+    // the charge is 0 (RA-659: management-be's `takesPaymentDate`).
     // Provisional copy: not in the design, pending content design review.
     contactConfirmedBanners: {
       approved: {
@@ -88,18 +87,13 @@ export const updateOverseasSiteType = {
 }
 
 /**
- * The request type label for an update's site. Only an explicit `selected`
- * true says the ORS is approved: without the flag (an item submitted before
- * the operator backend sent it) it reads as registered, the safer of the two
- * when it isn't known (user decision 2026-11-30).
+ * The request type label: "Update approved ORS" or "Update registered ORS".
  *
  * @param {object} payload work item payload
  * @returns {string}
  */
 function describeRequestType(payload) {
-  return payload?.site?.selected === true
-    ? 'Update approved ORS'
-    : 'Update registered ORS'
+  return describeOrsRequestType('Update', payload)
 }
 
 export const updateOverseasSiteModule = {

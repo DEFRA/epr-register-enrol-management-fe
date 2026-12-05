@@ -64,11 +64,11 @@ describe('overseasSiteList', () => {
       expect(byTestId($, 'overseas-site-number')).toHaveLength(0)
     })
 
-    test('renders an em dash when there are no sites', () => {
+    test('renders a hyphen when there are no sites', () => {
       const $ = render([])
 
       expect(byTestId($, 'overseas-site')).toHaveLength(0)
-      expect($.root().text().trim()).toBe('—')
+      expect($.root().text().trim()).toBe('-')
     })
 
     test('lists every interim site with a count, each collapsed', () => {

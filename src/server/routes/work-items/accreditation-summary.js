@@ -4,7 +4,7 @@ import { materialLabel } from '#/server/work-items/core/materials.js'
 import { stateTagClass } from '#/server/work-items/core/state-badge.js'
 import { STATE_APPROVED } from '#/server/work-items/core/standard-workflow.js'
 import {
-  EM_DASH,
+  NO_VALUE,
   buildAuthorityToIssueContacts,
   buildBusinessPlanPairs,
   buildOverseasSites,
@@ -46,11 +46,11 @@ import {
 /** Wording of the tab. */
 export const ACCREDITATION_SUMMARY_HEADING = 'Accreditation summary'
 export const ACCREDITATION_SUMMARY_INTRO =
-  'A summary of the accreditation as it stands today. The changes in this request are not included until the request is granted.'
+  'A summary of the accreditation as it stands today. The changes in this application are not included until the application is granted.'
 export const ACCREDITATION_SUMMARY_UNAVAILABLE =
   'Accreditation summary is not available at the moment.'
 export const ACCREDITATION_SUMMARY_REGISTRATION_ONLY =
-  'This request is for a registration, which has no accreditation, so there is no accreditation summary to show.'
+  'This application is for a registration, which has no accreditation, so there is no accreditation summary to show.'
 
 /**
  * The accreditation status is the constant "Granted", not data. That is only
@@ -64,20 +64,20 @@ const GRANTED_TEXT = 'Granted'
 
 function textOrDash(value) {
   if (value === null || value === undefined) {
-    return EM_DASH
+    return NO_VALUE
   }
   const text = String(value).trim()
-  return text === '' ? EM_DASH : text
+  return text === '' ? NO_VALUE : text
 }
 
 /** `Name (ID)`; the name alone without an ID, the ID alone without a name. */
 function organisationText({ organisationName, organisationNumber }) {
   const name = textOrDash(organisationName)
   const number = textOrDash(organisationNumber)
-  if (number === EM_DASH) {
+  if (number === NO_VALUE) {
     return name
   }
-  return name === EM_DASH ? number : `${name} (${number})`
+  return name === NO_VALUE ? number : `${name} (${number})`
 }
 
 function locationLines(accreditation) {
@@ -156,7 +156,7 @@ function buildBesRow(accreditation, workItemId) {
     label: 'Broadly Equivalent Standards (BES)',
     kind: 'bes-sites',
     sites: sites.map((site) => ({
-      siteName: site?.siteName || EM_DASH,
+      siteName: site?.siteName || NO_VALUE,
       country: site?.country || null,
       files: filesOf(site?.besEvidence).map((file) =>
         summaryFileViewModel(file, workItemId)
@@ -166,7 +166,7 @@ function buildBesRow(accreditation, workItemId) {
 }
 
 function startDateText(accreditationStartDate) {
-  return formatDateGds(accreditationStartDate) || EM_DASH
+  return formatDateGds(accreditationStartDate) || NO_VALUE
 }
 
 /** An interim site without its new marker. */
@@ -345,7 +345,7 @@ function identityRows(accreditation, accreditationStartDate) {
             accreditation.material,
             accreditation.glassRecyclingProcess
           )
-        : EM_DASH
+        : NO_VALUE
     }
   ]
 }
