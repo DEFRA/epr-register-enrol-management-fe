@@ -104,6 +104,8 @@ const EDITABLE_DETAILS = [
   'repatriatedLoads'
 ]
 
+const REPATRIATED_LOADS = 'repatriated-loads'
+
 /**
  * The same details by `SITE_FIELDS` key. The location row is the address,
  * which is editable, plus the country, which is not: its country comes from
@@ -115,7 +117,7 @@ const EDITABLE_KEYS = new Set([
   'contact-name',
   'contact-email',
   'contact-phone',
-  'repatriated-loads'
+  REPATRIATED_LOADS
 ])
 
 /** RA-683: a registered ORS's update holds these as well. */
@@ -152,7 +154,7 @@ const GROUPS = [
     keys: [
       'recycling-operation',
       'basel-codes',
-      'repatriated-loads',
+      REPATRIATED_LOADS,
       'conditions-of-export'
     ]
   }
@@ -170,7 +172,7 @@ function siteGroups(site, details, editableKeys, registered) {
     title,
     // RA-683: a registered ORS has no arrangements for rejected loads.
     rows: keys
-      .filter((fieldKey) => !(registered && fieldKey === 'repatriated-loads'))
+      .filter((fieldKey) => !(registered && fieldKey === REPATRIATED_LOADS))
       .map((fieldKey) => {
         const { label, read } = SITE_FIELDS_BY_KEY.get(fieldKey)
         const editable = editableKeys.has(fieldKey)
