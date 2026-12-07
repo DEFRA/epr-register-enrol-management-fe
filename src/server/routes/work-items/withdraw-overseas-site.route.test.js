@@ -482,7 +482,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
-    test('the approval banner and Request ID show on Confirm applicant contact (Xw2)', async () => {
+    test('the approval banner and Request ID show on Confirm applicant contact', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anItemIn('assessment-started')
@@ -527,7 +527,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
-    test('the page clears a typed date when Refused is chosen (AC09)', async () => {
+    test('marks the form to clear a typed date on Refused (AC09)', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anItemIn('assessment-started')
@@ -612,7 +612,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="approval-summary"]')).toHaveLength(0)
     })
 
-    test('a refusal awaiting contact: "Request refused" and no valid to date (AC09)', async () => {
+    test('a refusal awaiting contact: "Request refused" and no valid to date (AC10)', async () => {
       const $ = await detailPage(withEffectiveDate('rejected-pending-contact'))
 
       expect(

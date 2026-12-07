@@ -104,7 +104,7 @@ describe('makeSubmitConfirmContactController success banner', () => {
   })
 })
 
-// RA-812 (Xw2): an approval that came straight here (AC04) shows the banner
+// RA-812: an approval that came straight here (AC04) shows the banner
 // the decision flashed, and a type on the RA-795 design names its case
 // "Request ID".
 describe('makeShowConfirmContactController', () => {

@@ -718,7 +718,7 @@ describe('the effective date on add-ORS', () => {
 })
 
 // RA-812: an ORS withdrawal goes straight on to Confirm applicant contact
-// after an approval (AC04), carrying the approval's banner with it (Xw2), and
+// after an approval (AC04), carrying the approval's banner with it, and
 // its page clears a typed date when Refused is chosen (AC09).
 describe('an ORS withdrawal (RA-812)', () => {
   const WITHDRAWAL_DECISION_HREF =
@@ -739,7 +739,7 @@ describe('an ORS withdrawal (RA-812)', () => {
   const submitFor = (typeId, options) =>
     makeSubmitStandardDecisionController({ typeId, ...options })
 
-  test('its page clears a typed date on Refused (AC09)', async () => {
+  test('its page is marked to clear a typed date on Refused (AC09)', async () => {
     mockWithdrawal()
     const h = makeToolkit()
 
@@ -766,7 +766,7 @@ describe('an ORS withdrawal (RA-812)', () => {
     )
   })
 
-  test('an approval flashes "Request approved" with the Request ID and goes on to Confirm applicant contact (Xw2)', async () => {
+  test('an approval flashes "Request approved" with the Request ID and goes on to Confirm applicant contact', async () => {
     mockWithdrawal()
     const recordWorkItemDecision = vi
       .fn()

@@ -148,8 +148,8 @@ function captionFor(typeId, applicationRef) {
 }
 
 /**
- * RA-812 (Xw2): the one-time banner the decision flashed when an approval
- * came straight here (`confirmContactAfterApproval`). Read only once the
+ * RA-812: the approval's banner on Confirm contact, flashed once by the
+ * decision when an approval came straight here (`confirmContactAfterApproval`). Read only once the
  * page is shown: an item no longer pending contact goes to the detail page,
  * which shows the banner instead.
  */

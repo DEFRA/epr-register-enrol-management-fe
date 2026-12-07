@@ -147,11 +147,11 @@ const DEFAULT_APPROVED_BANNER = Object.freeze({
 })
 
 /**
- * RA-812 (Xw2): an approval that goes straight on to Confirm applicant
- * contact skips the detail page and its pending-contact banner, so the
- * confirm page shows the same copy once, as change-valid-from's "Updated"
- * banner does: the type's own pending-contact copy and, on the RA-795
- * design, "Request ID: …".
+ * RA-812, the approval's banner on Confirm contact: an approval that goes
+ * straight on to Confirm applicant contact skips the detail page and its
+ * pending-contact banner, so the confirm page shows the same copy once, as
+ * change-valid-from's "Updated" banner does: the type's own pending-contact
+ * copy and, on the RA-795 design, "Request ID: …".
  */
 function approvedBanner(typeId, applicationRef) {
   const copy =
