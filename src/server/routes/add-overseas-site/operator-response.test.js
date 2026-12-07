@@ -137,6 +137,46 @@ describe('buildOperatorResponse', () => {
     ])
   })
 
+  test('names an interim site the request changes by its requested name (RA-667)', () => {
+    const response = buildOperatorResponse({
+      workItem: {
+        id: 'wi-1',
+        payload: {
+          site: {
+            interimSites: [
+              { siteId: 1, siteNumber: '002', siteName: 'Interim One' }
+            ],
+            interimSiteChanges: [
+              {
+                changeId: 'c-1',
+                action: 'change',
+                interimSiteId: 1,
+                proposed: { siteName: 'Interim Renamed' }
+              }
+            ]
+          },
+          latestQueryResponse: {
+            interimSiteChanges: [
+              {
+                siteId: 1,
+                siteNumber: '002',
+                changes: { postcode: { from: 'AA1', to: 'BB2' } }
+              }
+            ]
+          }
+        }
+      }
+    })
+
+    expect(response.interimSites).toEqual([
+      expect.objectContaining({
+        siteNumber: '002',
+        isNew: false,
+        siteName: 'Interim Renamed'
+      })
+    ])
+  })
+
   test('links the new BES files for download from the work item', () => {
     const response = buildOperatorResponse({ workItem: workItem(LATEST) })
 

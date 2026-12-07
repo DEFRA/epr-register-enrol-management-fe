@@ -74,11 +74,13 @@ function changeRows(changes) {
   })
 }
 
+// The interim site's name as the request leaves it: an added one's, or (RA-667)
+// the requested name of an existing one the request changes, else its own.
 function interimSiteName(site, response) {
+  const changes = Array.isArray(site?.interimSiteChanges)
+    ? site.interimSiteChanges
+    : []
   if (response.changeId != null) {
-    const changes = Array.isArray(site?.interimSiteChanges)
-      ? site.interimSiteChanges
-      : []
     const added = changes.find(
       (change) =>
         change?.action === 'add' &&
@@ -94,7 +96,13 @@ function interimSiteName(site, response) {
       (response.siteId != null && s.siteId === response.siteId) ||
       (response.siteNumber != null && s.siteNumber === response.siteNumber)
   )
-  return found?.siteName ?? null
+  const changed = changes.find(
+    (change) =>
+      change?.action === 'change' &&
+      found?.siteId != null &&
+      String(change.interimSiteId) === String(found.siteId)
+  )
+  return changed?.proposed?.siteName ?? found?.siteName ?? null
 }
 
 function submitterOf(response) {
