@@ -1,7 +1,9 @@
 import {
   besFileViewModel,
+  buildOrsInterimSite,
   orDash,
-  SITE_FIELDS
+  SITE_FIELDS,
+  withShortAddressOnlyForRepeatedNames
 } from '#/server/routes/work-items/ors-summary-rows.js'
 import {
   filesIn,
@@ -22,10 +24,12 @@ import {
  * RA-667. A New approved ORS (`site.selected`) adds the accreditation
  * answers, in re-accreditation's shape as add-ORS's (Basel/OECD codes,
  * rejected or returned loads, conditions of export), and its BES evidence.
+ * Task 012: and the interim sites it adds, as cards with no site number ("-")
+ * until the grant numbers them. Every one is new, so none is tagged.
  *
  * @param {object} args
  * @param {object} args.workItem decorated work item
- * @returns {{ rows: object[] }}
+ * @returns {{ rows: object[], interimSites: object[] }}
  */
 export function buildAddNewOverseasSiteSummary({ workItem }) {
   const site = workItem?.payload?.site ?? {}
@@ -40,8 +44,22 @@ export function buildAddNewOverseasSiteSummary({ workItem }) {
     values: orDash(read(site))
   }))
   return {
-    rows: approved ? [...rows, besEvidenceRow(site, workItem?.id ?? '')] : rows
+    rows: approved ? [...rows, besEvidenceRow(site, workItem?.id ?? '')] : rows,
+    interimSites: approved ? addedInterimSites(site) : []
   }
+}
+
+function addedInterimSites(site) {
+  const changes = Array.isArray(site.interimSiteChanges)
+    ? site.interimSiteChanges
+    : []
+  return withShortAddressOnlyForRepeatedNames(
+    changes
+      .filter((change) => change?.action === 'add' && change.proposed)
+      .map((change) =>
+        buildOrsInterimSite({ ...change.proposed, siteNumber: null })
+      )
+  )
 }
 
 function besEvidenceRow(site, workItemId) {

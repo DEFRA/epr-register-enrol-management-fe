@@ -677,6 +677,53 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       ).toHaveLength(1)
     })
 
+    // Task 012: the interim sites it adds, as cards with no site number until
+    // the grant numbers them.
+    test('the Application summary shows its interim sites with Site number "-"', async () => {
+      const item = anApprovedItem()
+      item.payload.site.interimSiteChanges = [
+        {
+          changeId: 'c1',
+          action: 'add',
+          interimSiteId: null,
+          proposed: {
+            siteName: 'Vigo Depot',
+            addressLine1: '1 Calle Mayor',
+            townOrCity: 'Vigo',
+            country: 'Spain',
+            contactName: 'Luis Perez',
+            contactEmail: 'luis@example.com',
+            contactPhone: '0123456789',
+            operationCodes: ['R3', 'R13']
+          }
+        }
+      ]
+      const $ = await detailPage(item)
+
+      expect(squash($('[data-testid="interim-sites-heading"]').text())).toBe(
+        'Interim sites (1)'
+      )
+      const card = $('[data-testid="interim-site"]')
+      expect(card).toHaveLength(1)
+      expect(
+        squash(card.find('[data-testid="interim-site-name"]').text())
+      ).toBe('Vigo Depot')
+      expect(
+        squash(card.find('[data-testid="interim-site-site-number"]').text())
+      ).toBe(NO_VALUE)
+      expect(
+        squash(card.find('[data-testid="interim-site-contact-name"]').text())
+      ).toBe('Luis Perez')
+    })
+
+    test('with no interim sites, or as a New registered ORS, there is no interim section', async () => {
+      const approved = await detailPage(anApprovedItem())
+      expect(approved('[data-testid="interim-sites"]')).toHaveLength(0)
+
+      const registered = await detailPage()
+      expect(registered('[data-testid="interim-sites"]')).toHaveLength(0)
+    })
+
     test('a New registered ORS has no accreditation answers', async () => {
       const $ = await detailPage()
 

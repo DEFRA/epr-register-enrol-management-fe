@@ -14,7 +14,7 @@
 {# ------------------------------------------------------------------- #}
 {% extends 'work-items/ors-detail-layout.njk' %}
 
-{% from "work-items/summary-macros.njk" import documentItem, newPrefix, siteDetails %}
+{% from "work-items/summary-macros.njk" import documentItem, newPrefix %}
 {% from "action-link/macro.njk" import appActionLink %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
 
@@ -151,27 +151,5 @@
 
   {# Interim sites the operator has not withdrawn, then RA-667 the ones the #}
   {# request adds, each tagged with what the request does; no section without any. #}
-  {% if applicationSummary.interimSites.length %}
-    <div class="govuk-!-margin-top-8" data-testid="interim-sites">
-      <h2 class="govuk-heading-m" data-testid="interim-sites-heading">Interim sites ({{ applicationSummary.interimSites.length }})</h2>
-      {# Always open, with no left border (user, 2026-11-20): the name    #}
-      {# is the heading, plus the short address only when two interim    #}
-      {# sites share a name, then the site's rows as borderless.         #}
-      {% for interimSite in applicationSummary.interimSites %}
-        <div class="govuk-!-margin-bottom-4" data-testid="interim-site">
-          <h3 class="govuk-heading-s govuk-!-margin-bottom-2">
-            <span data-testid="interim-site-name">{{ interimSite.siteName }}</span>
-            {% if interimSite.tag %}
-              <strong class="govuk-tag {{ interimSite.tag.classes }} govuk-!-margin-left-2" data-testid="interim-site-tag">{{ interimSite.tag.text }}</strong>
-            {% endif %}
-            {% if interimSite.shortAddress %}
-              <br>
-              <span class="govuk-!-font-weight-regular" data-testid="interim-site-summary-address">{{ interimSite.shortAddress }}</span>
-            {% endif %}
-          </h3>
-          {{ siteDetails(interimSite.details, 'interim-site') }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
+  {% include "work-items/ors-interim-sites.njk" %}
 {% endblock %}
