@@ -1,8 +1,12 @@
 import {
+  besFileViewModel,
   orDash,
   SITE_FIELDS
 } from '#/server/routes/work-items/ors-summary-rows.js'
-import { interimSiteAddressLines } from '#/server/routes/work-items/application-summary.js'
+import {
+  filesIn,
+  interimSiteAddressLines
+} from '#/server/routes/work-items/application-summary.js'
 
 /**
  * RA-659 / RA-797 AC2. The New registered ORS's Application summary: the
@@ -15,18 +19,39 @@ import { interimSiteAddressLines } from '#/server/routes/work-items/application-
  * (RA-659): name, address parts, country, coordinates, contact and
  * recycling operations.
  *
+ * RA-667. A New approved ORS (`site.selected`) adds the accreditation
+ * answers, in re-accreditation's shape as add-ORS's (Basel/OECD codes,
+ * rejected or returned loads, conditions of export), and its BES evidence.
+ *
  * @param {object} args
  * @param {object} args.workItem decorated work item
- * @returns {{ rows: { key: string, label: string, values: string[] }[] }}
+ * @returns {{ rows: object[] }}
  */
 export function buildAddNewOverseasSiteSummary({ workItem }) {
   const site = workItem?.payload?.site ?? {}
+  const approved = site.selected === true
+  const details = approved
+    ? [...REQUESTED_DETAILS, ...ACCREDITATION_DETAILS]
+    : REQUESTED_DETAILS
+  const rows = details.map(([key, label, read]) => ({
+    key,
+    label,
+    kind: 'lines',
+    values: orDash(read(site))
+  }))
   return {
-    rows: REQUESTED_DETAILS.map(([key, label, read]) => ({
-      key,
-      label,
-      values: orDash(read(site))
-    }))
+    rows: approved ? [...rows, besEvidenceRow(site, workItem?.id ?? '')] : rows
+  }
+}
+
+function besEvidenceRow(site, workItemId) {
+  return {
+    key: 'bes-evidence',
+    label: 'Evidence of broadly equivalent standards',
+    kind: 'files',
+    files: filesIn(site.besEvidence).map((file) =>
+      besFileViewModel(file, workItemId)
+    )
   }
 }
 
@@ -49,4 +74,10 @@ const REQUESTED_DETAILS = [
   sharedField('contact-email'),
   sharedField('contact-phone'),
   sharedField('recycling-operation')
+]
+
+const ACCREDITATION_DETAILS = [
+  sharedField('basel-codes'),
+  sharedField('repatriated-loads'),
+  sharedField('conditions-of-export')
 ]

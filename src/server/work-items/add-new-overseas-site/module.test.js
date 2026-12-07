@@ -67,10 +67,27 @@ describe('add-new-overseas-site module (RA-659 / RA-796)', () => {
     )
   })
 
-  test('opts into the Standard lifecycle with no payment details and no valid from date', () => {
+  test('opts into the Standard lifecycle with no valid from date', () => {
     const { standardLifecycle } = addNewOverseasSiteType
-    expect(standardLifecycle.readPaymentDetails).toBeUndefined()
     expect(standardLifecycle.relatedWorkItems).toBe(true)
     expect(standardLifecycle.effectiveDate).toBe(false)
+  })
+
+  // RA-667: only a new approved ORS is charged.
+  test.each([
+    [{ site: { selected: false, chargePence: 0 } }, null],
+    [{ site: {} }, null],
+    [undefined, null],
+    [
+      {
+        paymentReference: 'PR/PK/EXP/500030',
+        site: { selected: true, chargePence: 32800 }
+      },
+      { chargePence: 32800, paymentReference: 'PR/PK/EXP/500030' }
+    ]
+  ])('reads payload %j payment details as %j', (payload, details) => {
+    expect(
+      addNewOverseasSiteType.standardLifecycle.readPaymentDetails({ payload })
+    ).toEqual(details)
   })
 })

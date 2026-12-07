@@ -603,4 +603,148 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       }
     )
   })
+
+  // RA-667: a New approved ORS, a new ORS the operator is adding to their
+  // accreditation, is charged and carries the accreditation answers.
+  describe('a New approved ORS (RA-667)', () => {
+    function anApprovedItem() {
+      const item = aNewOrsItem()
+      item.payload.accreditationReference = 'A26EX0500030001PL'
+      item.payload.chargePence = 32800
+      item.payload.paymentReference = 'PR/PK/EXP/500030'
+      Object.assign(item.payload.site, {
+        selected: true,
+        country: 'India',
+        code1: 'B3011',
+        code2: 'B3020',
+        repatriatedLoads: 'Returned to the UK.',
+        conditionsOfExport: false,
+        besEvidence: {
+          files: [
+            {
+              fileId: 'f1',
+              filename: 'bes.pdf',
+              scanStatus: 'Clean',
+              besEvidenceValidFromDate: '2026-01-01',
+              besEvidenceExpiryDate: '2027-01-01'
+            }
+          ]
+        },
+        chargePence: 32800
+      })
+      return item
+    }
+
+    test('the header has the Accreditation number and the £328.00 charge', async () => {
+      const $ = await detailPage(anApprovedItem())
+
+      const meta = $(
+        '[data-testid="case-header-meta"] .app-case-header__meta-item'
+      )
+        .map((_, el) => squash($(el).text()))
+        .get()
+      expect(meta).toContain('Application type: New approved ORS')
+      expect(meta).toContain('Accreditation number: A26EX0500030001PL')
+      expect(meta).toContain('Charge: £328.00')
+      expect(meta.join(' ')).not.toContain('Registration number')
+    })
+
+    test('the Application summary adds the accreditation answers and BES evidence', async () => {
+      const $ = await detailPage(anApprovedItem())
+
+      const value = (key) =>
+        squash($(`[data-testid="requested-details-${key}"]`).text())
+      expect(value('site-name')).toBe('Lisbon Plastics')
+      expect(value('basel-codes')).toBe('B3011, B3020')
+      expect(value('repatriated-loads')).toBe('Returned to the UK.')
+      expect(value('conditions-of-export')).toBe('No')
+      expect(value('bes-evidence')).toContain('bes.pdf')
+    })
+
+    test('an answer it does not have shows the dash', async () => {
+      const item = anApprovedItem()
+      delete item.payload.site.conditionsOfExport
+      item.payload.site.besEvidence = { files: [] }
+      const $ = await detailPage(item)
+
+      expect(
+        squash(
+          $('[data-testid="requested-details-conditions-of-export"]').text()
+        )
+      ).toBe(NO_VALUE)
+      expect(
+        $('[data-testid="requested-details-documents-none"]')
+      ).toHaveLength(1)
+    })
+
+    test('a New registered ORS has no accreditation answers', async () => {
+      const $ = await detailPage()
+
+      expect($('[data-testid="requested-details-basel-codes"]')).toHaveLength(0)
+      expect($('[data-testid="requested-details-bes-evidence"]')).toHaveLength(
+        0
+      )
+    })
+
+    test('Duly make shows its charge and payment reference and asks for the payment date', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: anApprovedItem() })
+      getDulyMakeDetails.mockResolvedValue({
+        ok: true,
+        details: {
+          workItemId: ID,
+          chargePence: 32800,
+          takesPaymentDate: true,
+          relatedWorkItems: [
+            {
+              id: ID,
+              typeId: 'add-new-overseas-site',
+              stateId: 'submitted',
+              applicationReference: 'IYC-ORS-2026-00016',
+              siteName: 'Lisbon Plastics',
+              orsId: '016',
+              selected: true,
+              chargePence: 32800
+            },
+            {
+              id: SIBLING_ID,
+              typeId: 'add-new-overseas-site',
+              stateId: 'submitted',
+              applicationReference: 'IYC-ORS-2026-00017',
+              siteName: 'Porto Polymers',
+              orsId: '017',
+              selected: false,
+              chargePence: 0
+            }
+          ]
+        }
+      })
+
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: DULY_MAKE_URL
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect(
+        squash($('[data-testid="duly-making-charge-amount"]').text())
+      ).toBe('£328.00')
+      expect(
+        squash($('[data-testid="duly-making-payment-reference"]').text())
+      ).toBe('PR/PK/EXP/500030')
+      expect(
+        $('[data-testid="duly-making-payment-date"]').length
+      ).toBeGreaterThan(0)
+      expect(
+        $('[data-testid="duly-making-related-type"]')
+          .map((_, el) => squash($(el).text()))
+          .get()
+      ).toEqual(['New approved ORS', 'New registered ORS'])
+      expect(
+        $('[data-testid="duly-making-related-charge"]')
+          .map((_, el) => squash($(el).text()))
+          .get()
+      ).toEqual(['£328.00', '-'])
+    })
+  })
 })

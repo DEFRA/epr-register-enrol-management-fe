@@ -29,6 +29,12 @@ const DETAIL_TEMPLATE_V1 = 'add-new-overseas-site/detail-v1'
  * number), and the four ORS tabs (RA-797): the Application summary lists the
  * requested details only, and the Accreditation summary shows no
  * accreditation (`hasAccreditation` false), only its registration-only text.
+ *
+ * RA-667. A "New approved ORS" (its site's `selected` flag true) is also
+ * added to the accreditation, so it is charged as an add-ORS is: its header
+ * has the Accreditation number and its own charge and payment date, its Duly
+ * make page shows its charge and payment reference, and its Application
+ * summary adds the accreditation answers and BES evidence.
  */
 export const addNewOverseasSiteType = {
   id: 'add-new-overseas-site',
@@ -43,12 +49,14 @@ export const addNewOverseasSiteType = {
   initialState: standardWorkflow.initialState,
   states: standardWorkflow.states,
   transitions: standardWorkflow.transitions,
-  buildCaseHeader: (args) =>
-    buildOrsCaseHeader(args, {
+  buildCaseHeader: (args) => {
+    const approved = isNewApprovedOrs(args.workItem?.payload)
+    return buildOrsCaseHeader(args, {
       withReferenceAndLocation: true,
-      charged: false,
-      registrationOnly: true
-    }),
+      charged: approved,
+      registrationOnly: !approved
+    })
+  },
   caseTabs: [
     APPLICATION_SUMMARY_TAB_KEY,
     ACCREDITATION_SUMMARY_TAB_KEY,
@@ -63,9 +71,18 @@ export const addNewOverseasSiteType = {
   standardLifecycle: {
     // The Duly make page lists every work item from the same submission.
     relatedWorkItems: true,
+    // RA-667: a new approved ORS's charge is its site's own and its payment
+    // reference the whole request's, as add-ORS's. A new registered ORS has
+    // none: Duly make asks it for no payment date because its charge is 0.
+    readPaymentDetails: (workItem) =>
+      isNewApprovedOrs(workItem?.payload)
+        ? {
+            chargePence: workItem.payload.site.chargePence,
+            paymentReference: workItem.payload.paymentReference
+          }
+        : null,
     // A grant takes effect from the grant date (contact confirmed); the
-    // caseworker enters no date. Nothing is paid, so there are no payment
-    // details: Duly make asks for no payment date because the charge is 0.
+    // caseworker enters no date.
     effectiveDate: false,
     // Provisional copy: not in the design, pending content design review.
     contactConfirmedBanners: {
@@ -79,6 +96,16 @@ export const addNewOverseasSiteType = {
       }
     }
   }
+}
+
+/**
+ * RA-667: a new ORS the operator is adding to their accreditation.
+ *
+ * @param {object} payload work item payload
+ * @returns {boolean}
+ */
+export function isNewApprovedOrs(payload) {
+  return payload?.site?.selected === true
 }
 
 /**

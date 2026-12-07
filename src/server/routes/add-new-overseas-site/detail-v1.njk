@@ -5,11 +5,14 @@
 {# Application summary as the "Requested details" of Figma's Case      #}
 {# Management service summary frame (`applicationSummary`, built by    #}
 {# the type's own summary builder). A new site has nothing to compare, #}
-{# so there are no previous details.                                    #}
+{# so there are no previous details. RA-667: a New approved ORS adds   #}
+{# its accreditation answers and its BES evidence files.               #}
 {#                                                                      #}
 {# `data-state-id` carries the raw state id for the journey tests.      #}
 {# ------------------------------------------------------------------- #}
 {% extends 'work-items/ors-detail-layout.njk' %}
+
+{% from "work-items/summary-macros.njk" import documentItem %}
 
 {% block content %}
   <div data-testid="add-new-overseas-site-detail"
@@ -25,7 +28,17 @@
       <div class="govuk-summary-list__row">
         <dt class="govuk-summary-list__key">{{ row.label }}</dt>
         <dd class="govuk-summary-list__value" data-testid="requested-details-{{ row.key }}">
-          {% for line in row.values %}<p class="govuk-body govuk-!-margin-bottom-0">{{ line }}</p>{% endfor %}
+          {% if row.kind == 'files' %}
+            {% if row.files.length %}
+              <ul class="govuk-list govuk-!-margin-bottom-0">
+                {% for file in row.files %}{{ documentItem(file, showDates=true) }}{% endfor %}
+              </ul>
+            {% else %}
+              <p class="govuk-body govuk-!-margin-bottom-0" data-testid="requested-details-documents-none">No documents uploaded.</p>
+            {% endif %}
+          {% else %}
+            {% for line in row.values %}<p class="govuk-body govuk-!-margin-bottom-0">{{ line }}</p>{% endfor %}
+          {% endif %}
         </dd>
       </div>
     {% endfor %}
