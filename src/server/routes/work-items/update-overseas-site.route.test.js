@@ -291,7 +291,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       const card = $(`[data-work-item-id="${ID}"]`)
 
       expect(squash(card.find('[data-testid="request-type"]').text())).toBe(
-        'Application type: Update registered ORS'
+        'Application type: Update approved ORS'
       )
       expect(squash(card.find('[data-testid="application-site"]').text())).toBe(
         'Denmark PR (007)'
@@ -419,7 +419,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         .map((_, el) => squash($(el).text()))
         .get()
       expect(meta).toEqual([
-        'Application type: Update registered ORS',
+        'Application type: Update approved ORS',
         'Status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
@@ -764,7 +764,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         $('[data-testid="duly-making-related-type"]')
           .map((_, el) => squash($(el).text()))
           .get()
-      ).toEqual(['Update registered ORS', 'Update registered ORS'])
+      ).toEqual(['Update approved ORS', 'Update approved ORS'])
     })
 
     // RA-681. Each related row's label comes from its own site's flag.
