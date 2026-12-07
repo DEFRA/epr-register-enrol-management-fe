@@ -8,9 +8,18 @@
  *
  * @param {string} verb the label's first word, e.g. 'New' or 'Update'
  * @param {object} payload work item payload
+ * @param {object} [options]
+ * @param {boolean} [options.approvedWhenUnknown] reads a site as approved
+ *   unless its `selected` is false
  * @returns {string}
  */
-export function describeOrsRequestType(verb, payload) {
-  const kind = payload?.site?.selected === true ? 'approved' : 'registered'
+export function describeOrsRequestType(
+  verb,
+  payload,
+  { approvedWhenUnknown = false } = {}
+) {
+  const selected = payload?.site?.selected
+  const approved = approvedWhenUnknown ? selected !== false : selected === true
+  const kind = approved ? 'approved' : 'registered'
   return `${verb} ${kind} ORS`
 }
