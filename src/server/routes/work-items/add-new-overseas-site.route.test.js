@@ -897,6 +897,44 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
 
         expect($('[data-testid="change-valid-from-link"]')).toHaveLength(1)
       })
+
+      // RA-667 review (po9.22): its grant adds it to the accreditation too.
+      test.each([
+        [
+          'approved-pending-contact',
+          'approved',
+          'The applicant has been contacted and the overseas reprocessing site has been added to their registration and accreditation.'
+        ],
+        [
+          'rejected-pending-contact',
+          'rejected',
+          'The applicant has been contacted and the overseas reprocessing site has not been added to their registration or accreditation.'
+        ]
+      ])(
+        'confirming contact on a %s New approved ORS names the accreditation too',
+        async (stateId, closedStateId, text) => {
+          getWorkItem.mockResolvedValue({
+            ok: true,
+            workItem: anApprovedItemIn(stateId)
+          })
+          confirmWorkItemApplicantContact.mockResolvedValue({
+            ok: true,
+            workItem: anApprovedItemIn(closedStateId)
+          })
+
+          const posted = await postForm(CONFIRM_URL, 'applicantContacted=yes')
+
+          expect(confirmWorkItemApplicantContact).toHaveBeenCalledTimes(1)
+          getWorkItem.mockResolvedValue({
+            ok: true,
+            workItem: anApprovedItemIn(closedStateId)
+          })
+          const $ = await followRedirect(posted)
+          expect(
+            squash($('[data-testid="work-item-flash-banner"]').text())
+          ).toContain(text)
+        }
+      )
     })
   })
 

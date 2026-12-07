@@ -82,20 +82,22 @@ const OUTCOME_BY_PENDING_STATE = Object.freeze({
 
 /**
  * The success banner for confirming contact on a `typeId` work item in
- * `pendingStateId`: the type's own copy for that outcome, else the default.
+ * its pending state: the type's own copy for that outcome, else the default.
+ * RA-667: a type's copy may be a function of the work item, for a type whose
+ * outcome differs by item.
  *
  * @param {string} typeId
- * @param {string} pendingStateId
+ * @param {object} workItem the work item as it was before confirming
  * @returns {{ type: 'success', title: string, text: string } | null}
  */
-function contactConfirmedBanner(typeId, pendingStateId) {
-  const outcome = OUTCOME_BY_PENDING_STATE[pendingStateId]
+function contactConfirmedBanner(typeId, workItem) {
+  const outcome = OUTCOME_BY_PENDING_STATE[workItem.stateId]
   if (!outcome) {
     return null
   }
-  const copy =
-    getStandardLifecycle(typeId)?.contactConfirmedBanners?.[outcome] ??
-    DEFAULT_CONTACT_CONFIRMED_BANNERS[outcome]
+  const banners = getStandardLifecycle(typeId)?.contactConfirmedBanners
+  const typeCopy = typeof banners === 'function' ? banners(workItem) : banners
+  const copy = typeCopy?.[outcome] ?? DEFAULT_CONTACT_CONFIRMED_BANNERS[outcome]
   return { type: 'success', title: copy.title, text: copy.text }
 }
 
@@ -272,7 +274,7 @@ export function makeSubmitConfirmContactController({
       })
 
       if (result.ok) {
-        const banner = contactConfirmedBanner(typeId, workItem.stateId)
+        const banner = contactConfirmedBanner(typeId, workItem)
         if (banner) {
           request.yar?.flash?.('flashBanner', banner)
         }

@@ -24,7 +24,8 @@
  *     relatedWorkItems: true,
  *     // Optional. The "Applicant contacted" success banner's copy by
  *     // outcome, `{ title, text }` each; an outcome left out keeps the
- *     // default (accreditation granted / refused).
+ *     // default (accreditation granted / refused). RA-667: or a function of
+ *     // the work item, for a type whose copy differs by item.
  *     contactConfirmedBanners: { approved, rejected },
  *     // Optional. RA-495 AC6: when true the Make determination page asks
  *     // for a valid from date, required on approval and hidden on refusal
