@@ -36,7 +36,8 @@ const DETAIL_TEMPLATE_V1 = 'add-new-overseas-site/detail-v1'
  * added to the accreditation, so it is charged as an add-ORS is: its header
  * has the Accreditation number and its own charge and payment date, its Duly
  * make page shows its charge and payment reference, and its Application
- * summary adds the accreditation answers and BES evidence.
+ * summary adds the accreditation answers and BES evidence. Its Accreditation
+ * summary shows the accreditation it joins (`hasAccreditation` true).
  *
  * RA-667 task 013. Both kinds are queried as an add-ORS is (RA-698): the
  * Query link and Continue review (`applyAddOverseasSiteViewModel`), the
@@ -70,8 +71,9 @@ export const addNewOverseasSiteType = {
     RELATED_REQUESTS_TAB_KEY,
     APPLICATION_HISTORY_TAB_KEY
   ],
-  // A new registered ORS belongs to no accreditation.
-  hasAccreditation: () => false,
+  // A new registered ORS belongs to no accreditation. RA-667: a new approved
+  // ORS joins one, which its Accreditation summary shows.
+  hasAccreditation: (payload) => isNewApprovedOrs(payload),
   buildApplicationSummary: buildAddNewOverseasSiteSummary,
   describeCardSite,
   cardAlwaysShowsSubmittedOn: true,

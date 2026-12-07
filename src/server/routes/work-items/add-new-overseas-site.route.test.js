@@ -653,6 +653,40 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       expect(meta.join(' ')).not.toContain('Registration number')
     })
 
+    // RA-667 review (po9.21): it joins an accreditation, so the tab shows that
+    // accreditation, read live, as for the other accreditation changes.
+    test('the Accreditation summary shows the accreditation it joins', async () => {
+      getAccreditationSummary.mockResolvedValueOnce({
+        ok: true,
+        accreditation: {
+          organisationName: 'Acme Recycling Ltd',
+          organisationNumber: 500030,
+          accreditationNumber: 'A26EX0500030001PL',
+          registrationNumber: 'R26EX0500030001PL',
+          accreditationYear: 2026,
+          wasteProcessingType: 'exporter',
+          material: 'plastic',
+          overseasSites: []
+        },
+        accreditationStartDate: '2026-01-01'
+      })
+
+      const $ = await detailPage(
+        anApprovedItem(),
+        `${DETAIL_URL}/accreditation-summary`
+      )
+
+      expect(getAccreditationSummary).toHaveBeenCalledWith(
+        expect.objectContaining({ workItemId: ID })
+      )
+      expect(
+        $('[data-testid="accreditation-summary-unavailable"]')
+      ).toHaveLength(0)
+      expect(
+        squash($('[data-testid="acc-summary-row-accreditation-number"]').text())
+      ).toContain('A26EX0500030001PL')
+    })
+
     test('the Application summary adds the accreditation answers and BES evidence', async () => {
       const $ = await detailPage(anApprovedItem())
 
