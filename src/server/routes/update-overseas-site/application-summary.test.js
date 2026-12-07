@@ -573,3 +573,68 @@ describe('buildUpdateOverseasSiteSummary (RA-782)', () => {
     expect(summary.interimSites).toEqual([])
   })
 })
+
+describe('buildUpdateOverseasSiteSummary: a registered ORS (RA-683)', () => {
+  const registered = (overrides = {}) =>
+    aSite({
+      selected: false,
+      previous: {
+        siteName: 'Denmark PR',
+        addressLine1: 'Ejbyvvej 12',
+        townOrCity: 'Copenhagen',
+        country: 'Denmark',
+        coordinates: '55.6761, 12.5683',
+        contactName: 'John Smith',
+        contactEmail: 'john.smith@denmarkpr.com',
+        contactPhone: '+23 2489 2862',
+        operationCodes: ['R5', 'R13']
+      },
+      proposed: {
+        siteName: 'Denmark PR',
+        addressLine1: 'Ejbyvvej 12',
+        townOrCity: 'Copenhagen',
+        stateOrRegion: 'Sjælland',
+        postcode: '2100',
+        country: 'Sweden',
+        coordinates: '59.3293, 18.0686',
+        contactName: 'John Smith',
+        contactEmail: 'john.smith@denmarkpr.com',
+        contactPhone: '+23 2489 2862',
+        operationCodes: ['R3']
+      },
+      ...overrides
+    })
+
+  test('uses the registered ORS intro', () => {
+    expect(summaryFor(registered()).intro).toBe(
+      'The operator wants to change the details of registered ORS 007. Each changed detail is marked.'
+    )
+  })
+
+  test('marks the country, coordinates and recycling operations as changed too', () => {
+    const rows = rowsByKey(summaryFor(registered()))
+
+    expect(rows.location.changed).toBe(true)
+    expect(rows.location.requested.join(' ')).toContain('Sweden')
+    expect(rows.coordinates.changed).toBe(true)
+    expect(rows.coordinates.requested).toEqual(['59.3293, 18.0686'])
+    expect(rows['recycling-operation'].changed).toBe(true)
+    expect(rows['recycling-operation'].requested).toEqual(['R3'])
+    expect(rows['site-name'].changed).toBe(false)
+  })
+
+  test('leaves out rejected loads, BES evidence and interim sites', () => {
+    const summary = summaryFor(registered())
+
+    expect(rowsByKey(summary)['repatriated-loads']).toBeUndefined()
+    expect(summary.besEvidence).toBeNull()
+    expect(summary.interimSites).toEqual([])
+  })
+
+  test('an approved ORS still keeps its country and coordinates locked', () => {
+    const rows = rowsByKey(summaryFor(aSite({ selected: true })))
+
+    expect(rows.coordinates.changed).toBe(false)
+    expect(rows['repatriated-loads']).toBeDefined()
+  })
+})

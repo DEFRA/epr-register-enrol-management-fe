@@ -93,7 +93,11 @@ export const updateOverseasSiteType = {
  * @returns {string}
  */
 function describeRequestType(payload) {
-  return describeOrsRequestType('Update', payload)
+  // RA-683: only an approved ORS could be updated before registered ones, and
+  // management-be fills a missing flag as approved, as the summary reads it.
+  return describeOrsRequestType('Update', payload, {
+    approvedWhenUnknown: true
+  })
 }
 
 export const updateOverseasSiteModule = {

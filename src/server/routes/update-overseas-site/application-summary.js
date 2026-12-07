@@ -38,19 +38,46 @@ import {
  *
  * @param {object} args
  * @param {object} args.workItem decorated work item
- * @returns {{ intro: string, groups: object[], besEvidence: object, interimSites: object[] }}
+ * RA-683: an update to a registered ORS (`site.selected` is not true) can
+ * change every detail, country, coordinates and recycling operations too, so
+ * those compare as well; it has no rejected loads, BES evidence or interim
+ * site changes, so those are left out (`besEvidence` is null).
+ *
+ * @returns {{ intro: string, groups: object[], besEvidence: object|null, interimSites: object[] }}
  */
 export function buildUpdateOverseasSiteSummary({ workItem }) {
   const payload = workItem?.payload ?? {}
   const site = payload.site ?? {}
   const workItemId = workItem?.id ?? ''
 
+  if (isRegisteredOrs(site)) {
+    return {
+      intro: registeredIntro(site),
+      groups: siteGroups(site, REGISTERED_DETAILS, REGISTERED_KEYS, true),
+      besEvidence: null,
+      interimSites: []
+    }
+  }
   return {
     intro: introFor(site, payload.accreditationYear),
-    groups: siteGroups(site),
+    groups: siteGroups(site, EDITABLE_DETAILS, EDITABLE_KEYS, false),
     besEvidence: besEvidence(site, workItemId),
     interimSites: interimSites(site)
   }
+}
+
+/**
+ * RA-683: a registered ORS is one the operator backend says is not approved on
+ * an accreditation. An item with no flag was submitted before registered ORSs
+ * could be updated (RA-659 / RA-681), when only an approved ORS could be, so
+ * it is read as approved.
+ */
+const isRegisteredOrs = (site) => site.selected === false
+
+// Provisional copy: not in the design, pending content design review.
+function registeredIntro(site) {
+  const orsId = firstLineOr(site.orsId, NO_VALUE)
+  return `The operator wants to change the details of registered ORS ${orsId}. Each changed detail is marked.`
 }
 
 function introFor(site, year) {
@@ -77,6 +104,8 @@ const EDITABLE_DETAILS = [
   'repatriatedLoads'
 ]
 
+const REPATRIATED_LOADS = 'repatriated-loads'
+
 /**
  * The same details by `SITE_FIELDS` key. The location row is the address,
  * which is editable, plus the country, which is not: its country comes from
@@ -88,7 +117,23 @@ const EDITABLE_KEYS = new Set([
   'contact-name',
   'contact-email',
   'contact-phone',
-  'repatriated-loads'
+  REPATRIATED_LOADS
+])
+
+/** RA-683: a registered ORS's update holds these as well. */
+const REGISTERED_DETAILS = [
+  ...EDITABLE_DETAILS,
+  'stateOrRegion',
+  'postcode',
+  'country',
+  'coordinates',
+  'operationCodes'
+]
+
+const REGISTERED_KEYS = new Set([
+  ...EDITABLE_KEYS,
+  'coordinates',
+  'recycling-operation'
 ])
 
 /** The design's groups, as the operator's journey has them. */
@@ -109,7 +154,7 @@ const GROUPS = [
     keys: [
       'recycling-operation',
       'basel-codes',
-      'repatriated-loads',
+      REPATRIATED_LOADS,
       'conditions-of-export'
     ]
   }
@@ -119,22 +164,25 @@ const SITE_FIELDS_BY_KEY = new Map(
   SITE_FIELDS.map(([key, label, read]) => [key, { label, read }])
 )
 
-function siteGroups(site) {
-  const current = withEditableDetails(site, site.previous)
-  const requested = withEditableDetails(site, site.proposed)
+function siteGroups(site, details, editableKeys, registered) {
+  const current = withEditableDetails(site, site.previous, details)
+  const requested = withEditableDetails(site, site.proposed, details)
   return GROUPS.map(({ key, title, keys }) => ({
     key,
     title,
-    rows: keys.map((fieldKey) => {
-      const { label, read } = SITE_FIELDS_BY_KEY.get(fieldKey)
-      const editable = EDITABLE_KEYS.has(fieldKey)
-      return compareRow(
-        fieldKey,
-        label,
-        read(editable ? current : site),
-        read(editable ? requested : site)
-      )
-    })
+    // RA-683: a registered ORS has no arrangements for rejected loads.
+    rows: keys
+      .filter((fieldKey) => !(registered && fieldKey === REPATRIATED_LOADS))
+      .map((fieldKey) => {
+        const { label, read } = SITE_FIELDS_BY_KEY.get(fieldKey)
+        const editable = editableKeys.has(fieldKey)
+        return compareRow(
+          fieldKey,
+          label,
+          read(editable ? current : site),
+          read(editable ? requested : site)
+        )
+      })
   }))
 }
 
@@ -143,15 +191,13 @@ function siteGroups(site) {
  * from `details` read as empty (the operator cleared it). Only when there is
  * no `details` at all are the site's own shown.
  */
-function withEditableDetails(site, details) {
+function withEditableDetails(site, details, keys) {
   if (!isDetails(details)) {
     return site
   }
   return {
     ...site,
-    ...Object.fromEntries(
-      EDITABLE_DETAILS.map((key) => [key, details[key] ?? null])
-    )
+    ...Object.fromEntries(keys.map((key) => [key, details[key] ?? null]))
   }
 }
 

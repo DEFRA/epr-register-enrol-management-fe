@@ -240,9 +240,10 @@ files under `payload.site.besEvidence.files`.
 `add-overseas-site/module.js` is the example.
 
 RA-681. The ORS update type (`update-overseas-site/module.js`) labels each
-item from its site's `selected` with `describeRequestType`: "Update approved
-ORS" when it is true, and otherwise, the flag's absence included, "Update
-registered ORS". Add-ORS is always "Add registered ORS to
+item from its site's `selected` with `describeRequestType`: "Update registered
+ORS" when it is false, and otherwise "Update approved ORS". A missing flag
+means approved (RA-683): the label, the Application summary and the case header
+all read it so, as management-be does. Add-ORS is always "Add registered ORS to
 accreditation".
 
 RA-659. The New registered ORS type (`add-new-overseas-site/module.js`,
@@ -404,6 +405,13 @@ and each interim site's short address when two share a name. There is no
 Query action.
 
 ### ORS update (RA-767 / RA-782)
+
+RA-683. An update of a **registered** ORS (`payload.site.selected` false) has a
+different summary and header from the approved one described below. Its intro
+names the registered ORS; it compares the country, coordinates, state or region,
+postcode and recycling operations as well as the editable details; and it has no
+rejected loads row, BES evidence or interim site sections. Its case header shows
+the registration number in place of the accreditation number.
 
 `update-overseas-site/module.js` ("Update ORS") is add-ORS's
 card, tabs and header (`routes/update-overseas-site/case-header.js`: the

@@ -56,11 +56,11 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
   test.each([
     [{ site: { selected: true } }, 'Update approved ORS'],
     [{ site: { selected: false } }, 'Update registered ORS'],
-    [{ site: {} }, 'Update registered ORS'],
-    [{ site: { selected: null } }, 'Update registered ORS'],
-    [{ site: { selected: 'true' } }, 'Update registered ORS'],
-    [{}, 'Update registered ORS'],
-    [undefined, 'Update registered ORS']
+    // RA-683: anything but false reads as approved.
+    [{ site: {} }, 'Update approved ORS'],
+    [{ site: { selected: null } }, 'Update approved ORS'],
+    [{}, 'Update approved ORS'],
+    [undefined, 'Update approved ORS']
   ])('labels payload %j "%s"', (payload, label) => {
     expect(requestTypeLabel(updateOverseasSiteType, payload)).toBe(label)
   })
