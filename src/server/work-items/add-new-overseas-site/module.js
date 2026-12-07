@@ -81,9 +81,11 @@ export const addNewOverseasSiteType = {
             paymentReference: workItem.payload.paymentReference
           }
         : null,
-    // A grant takes effect from the grant date (contact confirmed); the
-    // caseworker enters no date.
-    effectiveDate: false,
+    // A New registered ORS's grant takes effect from the grant date (contact
+    // confirmed); the caseworker enters no date. RA-667: a New approved ORS is
+    // approved onto the accreditation from the Valid from date the caseworker
+    // enters on approval, as an add-ORS is.
+    effectiveDate: (workItem) => isNewApprovedOrs(workItem?.payload),
     // Provisional copy: not in the design, pending content design review.
     contactConfirmedBanners: {
       approved: {

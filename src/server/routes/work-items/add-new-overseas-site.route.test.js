@@ -746,5 +746,106 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
           .get()
       ).toEqual(['£328.00', '-'])
     })
+
+    // RA-667 task 011: approving it is approving it onto the accreditation, so
+    // the regulator enters the Valid from date, as for an add-ORS.
+    describe('determination', () => {
+      const anApprovedItemIn = (stateId, payload = {}) => {
+        const item = anApprovedItem()
+        item.stateId = stateId
+        item.assignedToId = 'test-standard-id'
+        item.assignedToName = 'Test Standard User'
+        Object.assign(item.payload, payload)
+        return item
+      }
+
+      test('the Make determination page asks for the Valid from date', async () => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('duly-made')
+        })
+
+        const { result, statusCode } = await server.inject({
+          method: 'GET',
+          url: DECISION_URL
+        })
+
+        expect(statusCode).toBe(statusCodes.ok)
+        const $ = cheerio.load(result)
+        const group = $('[data-testid="log-decision-effective-date-group"]')
+        expect(group).toHaveLength(1)
+        expect(squash(group.text())).toContain('Valid from date')
+      })
+
+      test('an approval without a Valid from date is refused in place', async () => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('assessment-started')
+        })
+
+        const { result, statusCode } = await postForm(
+          DECISION_URL,
+          'decision=approved'
+        )
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        const $ = cheerio.load(result)
+        expect(
+          squash($('[data-testid="effective-date-error"]').text())
+        ).toContain('Enter the valid from date')
+        expect(recordWorkItemDecision).not.toHaveBeenCalled()
+      })
+
+      test('an approval sends the entered Valid from date', async () => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('assessment-started')
+        })
+        recordWorkItemDecision.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('approved-pending-contact')
+        })
+
+        const { statusCode } = await postForm(
+          DECISION_URL,
+          'decision=approved&effective-date-day=2&effective-date-month=3&effective-date-year=2026'
+        )
+
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(recordWorkItemDecision.mock.calls[0][0]).toMatchObject({
+          workItemId: ID,
+          outcome: 'approved',
+          effectiveDate: '2026-03-02'
+        })
+      })
+
+      test('a refusal takes no Valid from date', async () => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('assessment-started')
+        })
+        recordWorkItemDecision.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('rejected-pending-contact')
+        })
+
+        const { statusCode } = await postForm(DECISION_URL, 'decision=rejected')
+
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(
+          recordWorkItemDecision.mock.calls[0][0].effectiveDate ?? null
+        ).toBeNull()
+      })
+
+      test('an approval awaiting contact offers Change valid from date', async () => {
+        const $ = await detailPage(
+          anApprovedItemIn('approved-pending-contact', {
+            effectiveDate: '2026-03-02'
+          })
+        )
+
+        expect($('[data-testid="change-valid-from-link"]')).toHaveLength(1)
+      })
+    })
   })
 })

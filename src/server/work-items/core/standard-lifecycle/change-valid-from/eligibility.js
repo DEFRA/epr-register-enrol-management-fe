@@ -57,7 +57,7 @@ export function evaluateChangeValidFromEligibility(workItem, { typeId }) {
     return { allowed: false, reason: scoped.reason }
   }
 
-  if (!takesEffectiveDate(typeId)) {
+  if (!takesEffectiveDate(typeId, workItem)) {
     return { allowed: false, reason: 'not-supported' }
   }
 
