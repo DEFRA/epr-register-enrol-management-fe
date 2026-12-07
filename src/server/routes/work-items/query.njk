@@ -31,8 +31,13 @@
         {# RA-698. An add-ORS item is one ORS, so the query is the combined   #}
         {# ORS + BES one: show the ORS, one fixed scope, no checkboxes.        #}
         <p class="govuk-body" data-testid="query-lead">
+          {% if addOrs.includesBes %}
           Ask the operator to update this overseas reprocessing site or its
           BES evidence. You'll get a notification when the operator resubmits.
+          {% else %}
+          Ask the operator to update this overseas reprocessing site. You'll
+          get a notification when the operator resubmits.
+          {% endif %}
         </p>
 
         <dl class="govuk-summary-list" data-testid="query-ors">
@@ -50,7 +55,7 @@
           </div>
           <div class="govuk-summary-list__row">
             <dt class="govuk-summary-list__key">Query scope</dt>
-            <dd class="govuk-summary-list__value" data-testid="query-scope">Overseas reprocessing site and BES evidence</dd>
+            <dd class="govuk-summary-list__value" data-testid="query-scope">{{ "Overseas reprocessing site and BES evidence" if addOrs.includesBes else "Overseas reprocessing site" }}</dd>
           </div>
         </dl>
       {% else %}

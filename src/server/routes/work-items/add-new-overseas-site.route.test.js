@@ -28,7 +28,9 @@ vi.mock(
     dulyMakeWorkItem: vi.fn(),
     getDulyMakeDetails: vi.fn(),
     recordWorkItemDecision: vi.fn(),
-    confirmWorkItemApplicantContact: vi.fn()
+    confirmWorkItemApplicantContact: vi.fn(),
+    raiseWorkItemQuery: vi.fn(),
+    continueReviewWorkItem: vi.fn()
   })
 )
 
@@ -42,7 +44,9 @@ const {
   dulyMakeWorkItem,
   getDulyMakeDetails,
   recordWorkItemDecision,
-  confirmWorkItemApplicantContact
+  confirmWorkItemApplicantContact,
+  raiseWorkItemQuery,
+  continueReviewWorkItem
 } = await import('#/server/common/helpers/backend-api/backend-api.js')
 
 const ID = '65900001-0000-4000-8000-000000000001'
@@ -893,6 +897,174 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
 
         expect($('[data-testid="change-valid-from-link"]')).toHaveLength(1)
       })
+    })
+  })
+
+  // RA-667 task 013: both new ORS types are queried as an add-ORS is (RA-698):
+  // Query before and after duly making, the reason-only query, the operator's
+  // response and Continue review.
+  describe('querying a new ORS (RA-667)', () => {
+    const QUERY_URL = `/work-items/${ID}/query`
+    const CONTINUE_URL = `/work-items/add-new-overseas-site/${ID}/continue-review`
+
+    function anItem({ approved = false, stateId = 'submitted', ...rest } = {}) {
+      const item = aNewOrsItem({
+        stateId,
+        assignedToName: 'Test Standard User'
+      })
+      item.assignedToId = 'test-standard-id'
+      Object.assign(item, rest)
+      if (approved) {
+        item.payload.accreditationReference = 'A26EX0500030001PL'
+        item.payload.chargePence = 32800
+        Object.assign(item.payload.site, {
+          selected: true,
+          country: 'India',
+          code1: 'B3011',
+          chargePence: 32800,
+          besEvidence: { files: [] }
+        })
+      }
+      return item
+    }
+
+    test.each([
+      [false, 'submitted'],
+      [false, 'duly-made'],
+      [true, 'submitted'],
+      [true, 'assessment-started']
+    ])(
+      'offers Query (approved: %s) in a %s application',
+      async (approved, stateId) => {
+        const $ = await detailPage(anItem({ approved, stateId }))
+
+        const link = $('[data-testid="action-query"]')
+        expect(squash(link.text())).toBe('Query')
+        expect(link.attr('href')).toBe(QUERY_URL)
+      }
+    )
+
+    test.each(['queried', 'updated', 'approved'])(
+      'does not offer Query in a %s application',
+      async (stateId) => {
+        const $ = await detailPage(anItem({ stateId }))
+
+        expect($('[data-testid="action-query"]')).toHaveLength(0)
+      }
+    )
+
+    test('the query form names the ORS and asks for a reason alone', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItem({ approved: true })
+      })
+
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: QUERY_URL
+      })
+      const $ = cheerio.load(result)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(squash($('[data-testid="query-ors-name"]').text())).toBe(
+        'Lisbon Plastics'
+      )
+      expect(squash($('[data-testid="query-scope"]').text())).toBe(
+        'Overseas reprocessing site and BES evidence'
+      )
+      expect($('input[name="sections"]')).toHaveLength(0)
+    })
+
+    test('a New registered ORS query has no BES part', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: anItem() })
+
+      const { result } = await server.inject({ method: 'GET', url: QUERY_URL })
+      const $ = cheerio.load(result)
+
+      expect(squash($('[data-testid="query-scope"]').text())).toBe(
+        'Overseas reprocessing site'
+      )
+      expect(squash($('[data-testid="query-lead"]').text())).not.toContain(
+        'BES'
+      )
+    })
+
+    test('posts the reason alone to the backend', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: anItem() })
+      raiseWorkItemQuery.mockResolvedValue({ ok: true, workItem: anItem() })
+
+      const { statusCode, headers } = await postForm(
+        QUERY_URL,
+        new URLSearchParams({ reason: 'Check the address' }).toString()
+      )
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(DETAIL_URL)
+      const [args] = raiseWorkItemQuery.mock.calls[0]
+      expect(args).toMatchObject({
+        workItemId: ID,
+        typeId: 'add-new-overseas-site',
+        reason: 'Check the address'
+      })
+      expect(args.sections).toBeUndefined()
+    })
+
+    test('an answered query offers Continue review and shows the operator response', async () => {
+      const item = anItem({
+        approved: true,
+        stateId: 'updated',
+        originStateId: 'assessment-started'
+      })
+      item.payload.latestQueryResponse = {
+        submittedAt: '2026-12-03T10:00:00Z',
+        responderContactDetails: { fullName: 'Ada Operator', role: 'Director' },
+        siteChanges: { siteName: { from: 'Old name', to: 'Lisbon Plastics' } },
+        interimSiteChanges: [],
+        besEvidenceFiles: [
+          { fileId: 'file-2', filename: 'new-bes.pdf', s3Key: 'bes/file-2.pdf' }
+        ]
+      }
+
+      const $ = await detailPage(item)
+
+      const form = $(
+        '[data-testid="add-overseas-site-continue-review-cta"] form'
+      )
+      expect(form.attr('action')).toBe(CONTINUE_URL)
+      expect(
+        squash($('[data-testid="operator-response-heading"]').text())
+      ).toBe('Operator response to query')
+      expect(
+        squash($('[data-testid="operator-response-new-siteName"]').text())
+      ).toBe('Lisbon Plastics')
+      expect(
+        squash($('[data-testid="operator-response-bes-files"]').text())
+      ).toContain('new-bes.pdf')
+    })
+
+    test('an item answered before it was duly made offers no Continue review', async () => {
+      const $ = await detailPage(
+        anItem({ stateId: 'updated', originStateId: 'submitted' })
+      )
+
+      expect(
+        $('[data-testid="add-overseas-site-continue-review-cta"]')
+      ).toHaveLength(0)
+    })
+
+    test('Continue review posts to the backend and returns to the case', async () => {
+      continueReviewWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItem({ stateId: 'assessment-in-progress' })
+      })
+
+      const { statusCode, headers } = await postForm(CONTINUE_URL, '')
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(DETAIL_URL)
+      expect(continueReviewWorkItem).toHaveBeenCalledWith(
+        expect.objectContaining({ workItemId: ID })
+      )
     })
   })
 })

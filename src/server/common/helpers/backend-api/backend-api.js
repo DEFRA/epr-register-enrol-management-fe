@@ -4,7 +4,7 @@ import { config } from '#/config/config.js'
 import { createLogger } from '../logging/logger.js'
 import { signRequestHeaders } from './sign-request.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { ADD_OVERSEAS_SITE_TYPE_ID } from '#/server/work-items/add-overseas-site/type-id.js'
+import { isOrsQueryType } from '#/server/work-items/add-overseas-site/type-id.js'
 import {
   NATION_ROLE_MAP,
   ROLE_STANDARD,
@@ -995,7 +995,8 @@ export async function extendWorkItemSla({
  * Wraps `POST /work-items/re-accreditation/{id}/query`.
  * Body: { sections: string[], reason: string }.
  *
- * RA-698: for `typeId` 'add-overseas-site' it wraps the type-less
+ * RA-698: for `typeId` 'add-overseas-site' (RA-667: or
+ * 'add-new-overseas-site') it wraps the type-less
  * `POST /work-items/{id}/query` with body `{ reason }` instead.
  *
  * The backend resolves the appropriate state transition itself, so no
@@ -1028,7 +1029,8 @@ export async function raiseWorkItemQuery({
   // RA-698: add-ORS uses the type-less Standard-lifecycle endpoint, whose
   // body is the reason alone: the item is one ORS, so the query is implicitly
   // the combined ORS + BES one and carries no section keys.
-  const isAddOrs = typeId === ADD_OVERSEAS_SITE_TYPE_ID
+  // RA-667: and a new ORS (approved or registered).
+  const isAddOrs = isOrsQueryType(typeId)
   const root = `${baseUrl.replace(/\/$/, '')}/work-items`
   const url = isAddOrs
     ? `${root}/${encodeURIComponent(workItemId)}/query`

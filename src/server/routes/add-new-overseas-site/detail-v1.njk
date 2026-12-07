@@ -6,7 +6,8 @@
 {# Management service summary frame (`applicationSummary`, built by    #}
 {# the type's own summary builder). A new site has nothing to compare, #}
 {# so there are no previous details. RA-667: a New approved ORS adds   #}
-{# its accreditation answers and its BES evidence files.               #}
+{# its accreditation answers and its BES evidence files. Task 013: the #}
+{# Query and Continue review actions and the operator's response.      #}
 {#                                                                      #}
 {# `data-state-id` carries the raw state id for the journey tests.      #}
 {# ------------------------------------------------------------------- #}
@@ -21,7 +22,19 @@
   </div>
 {% endblock %}
 
+{# RA-667 task 013. Continue review and Query, as add-ORS's (RA-698). #}
+{% block lifecycleActionsExtra %}
+  {% include "work-items/ors-continue-review-cta.njk" %}
+{% endblock %}
+
+{% block lifecycleActionLinks %}
+  {% include "work-items/ors-query-cta.njk" %}
+{% endblock %}
+
 {% block applicationSummary %}
+  {# RA-667 task 013. The operator's response to a query, as add-ORS's. #}
+  {% include "work-items/ors-operator-response.njk" %}
+
   <h2 class="govuk-heading-m" data-testid="requested-details-heading">Requested details</h2>
   <dl class="govuk-summary-list" data-testid="requested-details">
     {% for row in applicationSummary.rows %}

@@ -14,4 +14,15 @@ describe('buildAddOverseasSiteContinueReviewRoutes (RA-698)', () => {
     expect(post.options.payload.allow).toBe('application/x-www-form-urlencoded')
     expect(typeof post.handler).toBe('function')
   })
+
+  // RA-667: a new ORS registers the same route under its own type id.
+  test('takes another type id for its path', () => {
+    const [post] = buildAddOverseasSiteContinueReviewRoutes(
+      'add-new-overseas-site'
+    )
+
+    expect(post.path).toBe(
+      '/work-items/add-new-overseas-site/{id}/continue-review'
+    )
+  })
 })

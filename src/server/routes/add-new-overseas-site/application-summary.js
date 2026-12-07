@@ -1,3 +1,4 @@
+import { buildOperatorResponse } from '#/server/routes/add-overseas-site/operator-response.js'
 import {
   besFileViewModel,
   buildOrsInterimSite,
@@ -29,7 +30,9 @@ import {
  *
  * @param {object} args
  * @param {object} args.workItem decorated work item
- * @returns {{ rows: object[], interimSites: object[] }}
+ * Task 013: and the operator's latest response to a query, as add-ORS's.
+ *
+ * @returns {{ operatorResponse: object | null, rows: object[], interimSites: object[] }}
  */
 export function buildAddNewOverseasSiteSummary({ workItem }) {
   const site = workItem?.payload?.site ?? {}
@@ -44,6 +47,7 @@ export function buildAddNewOverseasSiteSummary({ workItem }) {
     values: orDash(read(site))
   }))
   return {
+    operatorResponse: buildOperatorResponse({ workItem }),
     rows: approved ? [...rows, besEvidenceRow(site, workItem?.id ?? '')] : rows,
     interimSites: approved ? addedInterimSites(site) : []
   }

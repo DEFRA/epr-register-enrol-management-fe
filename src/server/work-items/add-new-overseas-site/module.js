@@ -2,6 +2,8 @@ import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
+import { buildAddOverseasSiteContinueReviewRoutes } from '../add-overseas-site/continue-review-routes.js'
+import { ADD_NEW_OVERSEAS_SITE_TYPE_ID } from './type-id.js'
 import { describeCardSite } from '../core/ors-card-site.js'
 import { describeOrsRequestType } from '../core/ors-request-type.js'
 import { buildOrsCaseHeader } from '#/server/routes/work-items/ors-case-header.js'
@@ -35,9 +37,14 @@ const DETAIL_TEMPLATE_V1 = 'add-new-overseas-site/detail-v1'
  * has the Accreditation number and its own charge and payment date, its Duly
  * make page shows its charge and payment reference, and its Application
  * summary adds the accreditation answers and BES evidence.
+ *
+ * RA-667 task 013. Both kinds are queried as an add-ORS is (RA-698): the
+ * Query link and Continue review (`applyAddOverseasSiteViewModel`), the
+ * reason-only query, and the operator's response above the Application
+ * summary.
  */
 export const addNewOverseasSiteType = {
-  id: 'add-new-overseas-site',
+  id: ADD_NEW_OVERSEAS_SITE_TYPE_ID,
   // RA-681. Kept in step with management-be's `AddNewOverseasSiteType`.
   // `describeRequestType` labels each item from its site's `selected` flag,
   // ready for RA-667's "New approved ORS".
@@ -126,6 +133,9 @@ export const addNewOverseasSiteModule = {
     registerModuleDetailTemplates(addNewOverseasSiteType.id, {
       v1: DETAIL_TEMPLATE_V1
     })
-    server.route(buildStandardLifecycleRoutes(addNewOverseasSiteType.id))
+    server.route([
+      ...buildStandardLifecycleRoutes(addNewOverseasSiteType.id),
+      ...buildAddOverseasSiteContinueReviewRoutes(addNewOverseasSiteType.id)
+    ])
   }
 }

@@ -3,6 +3,8 @@
  * has answered a query. Reuses the re-accreditation controller (body-less
  * POST, PRG redirect to the detail page); only the backend call differs: the
  * type-less `POST /work-items/{id}/continue-review`.
+ *
+ * RA-667: a new ORS registers the same route under its own type id.
  */
 
 import { requireStandard } from '#/server/common/helpers/auth/auth-scopes.js'
@@ -12,11 +14,13 @@ import { makeContinueReviewController } from '../core/continue-review/controller
 import { createContinueReviewService } from '../core/continue-review/service.js'
 import { ADD_OVERSEAS_SITE_TYPE_ID } from './type-id.js'
 
-export function buildAddOverseasSiteContinueReviewRoutes() {
+export function buildAddOverseasSiteContinueReviewRoutes(
+  typeId = ADD_OVERSEAS_SITE_TYPE_ID
+) {
   return [
     {
       method: 'POST',
-      path: `/work-items/${ADD_OVERSEAS_SITE_TYPE_ID}/{id}/continue-review`,
+      path: `/work-items/${typeId}/{id}/continue-review`,
       options: {
         ...requireStandard,
         payload: {

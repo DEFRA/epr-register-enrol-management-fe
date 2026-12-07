@@ -1,0 +1,17 @@
+{# RA-698 / RA-667. "Continue review", the way out of `updated` once the  #}
+{# operator has answered an ORS query (add-ORS and new ORS). The          #}
+{# `data-testid` hooks are an external contract.                          #}
+{% from "govuk/components/button/macro.njk" import govukButton %}
+{% if workItem.canContinueReview %}
+  <div data-testid="add-overseas-site-continue-review-cta">
+    <form method="post" action="{{ workItem.continueReviewHref }}" novalidate>
+      <input type="hidden" name="crumb" value="{{ crumb }}" />
+      {{ govukButton({
+        text: "Continue review",
+        classes: "app-case-panel__primary-action",
+        disabled: user.isReadOnly,
+        attributes: { "data-testid": "action-continue-review" }
+      }) }}
+    </form>
+  </div>
+{% endif %}

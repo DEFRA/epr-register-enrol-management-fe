@@ -1,4 +1,4 @@
-import { ADD_OVERSEAS_SITE_TYPE_ID } from '#/server/work-items/add-overseas-site/type-id.js'
+import { isOrsQueryType } from '#/server/work-items/add-overseas-site/type-id.js'
 import {
   canQueryWorkItem,
   isContinueReviewState,
@@ -17,13 +17,16 @@ import {
  *
  * Both read the RAW backend DTO (`source`), as the routes do, so a button
  * never disagrees with the URL behind it. Any other type is returned as is.
+ *
+ * RA-667: a new ORS (approved or registered) has the same affordances, its
+ * Continue review posting to its own type's route.
  */
 export function applyAddOverseasSiteViewModel({
   workItem,
   source = workItem,
   route
 }) {
-  if (workItem.typeId !== ADD_OVERSEAS_SITE_TYPE_ID) {
+  if (!isOrsQueryType(workItem.typeId)) {
     return workItem
   }
   return {
@@ -33,6 +36,6 @@ export function applyAddOverseasSiteViewModel({
     canContinueReview:
       isContinueReviewState(source?.stateId) &&
       !isPreDulyMadeWaypoint(source?.originStateId),
-    continueReviewHref: `/work-items/${ADD_OVERSEAS_SITE_TYPE_ID}/${encodeURIComponent(workItem.id)}/continue-review`
+    continueReviewHref: `/work-items/${workItem.typeId}/${encodeURIComponent(workItem.id)}/continue-review`
   }
 }
