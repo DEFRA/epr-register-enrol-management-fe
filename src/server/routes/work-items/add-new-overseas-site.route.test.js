@@ -1042,6 +1042,33 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       ).toContain('new-bes.pdf')
     })
 
+    // RA-667 task 014: a New registered ORS answered after duly making.
+    test('an answered New registered ORS query offers Continue review and shows the response with no BES part', async () => {
+      const item = anItem({
+        stateId: 'updated',
+        originStateId: 'duly-made'
+      })
+      item.payload.latestQueryResponse = {
+        submittedAt: '2026-12-03T10:00:00Z',
+        responderContactDetails: { fullName: 'Ada Operator', role: 'Director' },
+        siteChanges: { siteName: { from: 'Old name', to: 'Lisbon Plastics' } },
+        interimSiteChanges: [],
+        besEvidenceFiles: []
+      }
+
+      const $ = await detailPage(item)
+
+      expect(
+        $('[data-testid="add-overseas-site-continue-review-cta"] form').attr(
+          'action'
+        )
+      ).toBe(CONTINUE_URL)
+      expect(
+        squash($('[data-testid="operator-response-new-siteName"]').text())
+      ).toBe('Lisbon Plastics')
+      expect($('[data-testid="operator-response-bes-files"]')).toHaveLength(0)
+    })
+
     test('an item answered before it was duly made offers no Continue review', async () => {
       const $ = await detailPage(
         anItem({ stateId: 'updated', originStateId: 'submitted' })

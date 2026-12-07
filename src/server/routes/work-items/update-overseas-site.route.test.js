@@ -433,6 +433,23 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       ])
     })
 
+    // RA-667 task 014: an ORS update still can't be queried; that is RA-856.
+    test.each(['submitted', 'duly-made', 'assessment-started'])(
+      'offers no Query in a %s application assigned to the user',
+      async (stateId) => {
+        const item = anUpdateItem()
+        Object.assign(item, {
+          stateId,
+          assignedToId: 'test-standard-id',
+          assignedToName: 'Test Standard User'
+        })
+
+        const $ = await detailPage(item)
+
+        expect($('[data-testid="action-query"]')).toHaveLength(0)
+      }
+    )
+
     test('has the four add-ORS tabs, with Application summary active', async () => {
       const $ = await detailPage()
 
