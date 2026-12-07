@@ -177,6 +177,28 @@ describe('RA-739: #buildAddOverseasSiteSummary', () => {
       ])
     })
 
+    // RA-667: RA-492 also asks for these when the ORS holds none.
+    test('marks the Basel/OECD codes and rejected loads rows the operator supplied', () => {
+      const summary = summaryFor(
+        aSite({
+          code1: 'A1181',
+          code2: 'GC030',
+          code3: undefined,
+          repatriatedLoads: 'Back to the UK.',
+          suppliedFields: ['baselCodes', 'rejectedLoadsArrangements']
+        })
+      )
+      expect(
+        summary.rows.filter((row) => row.supplied).map((row) => row.key)
+      ).toEqual(['basel-codes', 'repatriated-loads'])
+      expect(
+        summary.rows.find((row) => row.key === 'basel-codes').values
+      ).toEqual(['A1181, GC030'])
+      expect(
+        summary.rows.find((row) => row.key === 'repatriated-loads').values
+      ).toEqual(['Back to the UK.'])
+    })
+
     test('marks only the supplied fields', () => {
       expect(suppliedKeys(aSite({ suppliedFields: ['coordinates'] }))).toEqual([
         'coordinates'

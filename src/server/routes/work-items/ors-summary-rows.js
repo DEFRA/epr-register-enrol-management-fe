@@ -75,12 +75,15 @@ export const SITE_FIELDS = [
     'basel-codes',
     'Basel/OECD codes',
     (site) =>
-      joined([site.code1, site.code2, site.code3].flatMap(toDisplayLines))
+      joined([site.code1, site.code2, site.code3].flatMap(toDisplayLines)),
+    // RA-667: the operator backend's names, when supplied on an add-ORS request.
+    'baselCodes'
   ],
   [
     'repatriated-loads',
     'Arrangements for rejected or returned loads',
-    (site) => toDisplayLines(site.repatriatedLoads)
+    (site) => toDisplayLines(site.repatriatedLoads),
+    'rejectedLoadsArrangements'
   ],
   [
     'conditions-of-export',
