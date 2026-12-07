@@ -947,6 +947,49 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       ])
     })
 
+    // RA-667: the add's interim site changes, tagged, its new sites with Site
+    // number "-" until the grant numbers them.
+    test('tags the interim sites the request changes and lists the ones it adds', async () => {
+      const item = anAddOrsItem()
+      const [bharat] = item.payload.site.interimSites
+      item.payload.site.interimSiteChanges = [
+        {
+          changeId: 'c1',
+          action: 'change',
+          interimSiteId: bharat.siteId,
+          proposed: { ...bharat, siteName: 'Bharat Hub' }
+        },
+        {
+          changeId: 'c2',
+          action: 'add',
+          proposed: {
+            ...bharat,
+            siteId: null,
+            siteNumber: null,
+            siteName: 'Marseille Hub'
+          }
+        }
+      ]
+      const $ = await summaryPage(item)
+
+      expect(squash($('[data-testid="interim-sites-heading"]').text())).toBe(
+        'Interim sites (2)'
+      )
+      const sites = $('[data-testid="interim-site"]')
+        .map((_, el) => [
+          [
+            squash($(el).find('[data-testid="interim-site-name"]').text()),
+            squash($(el).find('[data-testid="interim-site-tag"]').text()),
+            squash($(el).find('.govuk-summary-list__value').first().text())
+          ]
+        ])
+        .get()
+      expect(sites).toEqual([
+        ['Bharat Hub', 'Changed', 'SN-0101'],
+        ['Marseille Hub', 'New interim site', '-']
+      ])
+    })
+
     test('shows the short address only for interim sites that share a name', async () => {
       const item = anAddOrsItem()
       const [bharat] = item.payload.site.interimSites

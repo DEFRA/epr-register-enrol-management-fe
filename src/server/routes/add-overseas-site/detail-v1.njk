@@ -149,7 +149,8 @@
     {% endfor %}
   </dl>
 
-  {# Interim sites the operator has not withdrawn; no section without any. #}
+  {# Interim sites the operator has not withdrawn, then RA-667 the ones the #}
+  {# request adds, each tagged with what the request does; no section without any. #}
   {% if applicationSummary.interimSites.length %}
     <div class="govuk-!-margin-top-8" data-testid="interim-sites">
       <h2 class="govuk-heading-m" data-testid="interim-sites-heading">Interim sites ({{ applicationSummary.interimSites.length }})</h2>
@@ -160,6 +161,9 @@
         <div class="govuk-!-margin-bottom-4" data-testid="interim-site">
           <h3 class="govuk-heading-s govuk-!-margin-bottom-2">
             <span data-testid="interim-site-name">{{ interimSite.siteName }}</span>
+            {% if interimSite.tag %}
+              <strong class="govuk-tag {{ interimSite.tag.classes }} govuk-!-margin-left-2" data-testid="interim-site-tag">{{ interimSite.tag.text }}</strong>
+            {% endif %}
             {% if interimSite.shortAddress %}
               <br>
               <span class="govuk-!-font-weight-regular" data-testid="interim-site-summary-address">{{ interimSite.shortAddress }}</span>
