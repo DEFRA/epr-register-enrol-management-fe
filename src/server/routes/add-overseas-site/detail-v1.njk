@@ -84,7 +84,7 @@
         </dl>
       {% endif %}
       {% for interim in response.interimSites %}
-        <h3 class="govuk-heading-s" data-testid="operator-response-interim-site">Interim site {{ interim.siteNumber }}{% if interim.siteName %}: {{ interim.siteName }}{% endif %}</h3>
+        <h3 class="govuk-heading-s" data-testid="operator-response-interim-site">{% if interim.isNew %}New interim site{% else %}Interim site {{ interim.siteNumber }}{% endif %}{% if interim.siteName %}: {{ interim.siteName }}{% endif %}</h3>
         <dl class="govuk-summary-list">
           {% for change in interim.changes %}
             <div class="govuk-summary-list__row">

@@ -84,6 +84,7 @@ describe('buildOperatorResponse', () => {
     expect(response.interimSites).toEqual([
       {
         siteNumber: '002',
+        isNew: false,
         siteName: 'Interim One',
         changes: [
           {
@@ -91,6 +92,45 @@ describe('buildOperatorResponse', () => {
             label: 'Postcode',
             oldValue: 'AA1',
             newValue: 'BB2'
+          }
+        ]
+      }
+    ])
+  })
+
+  test('names an interim site the request adds by its add change (RA-667)', () => {
+    const response = buildOperatorResponse({
+      workItem: {
+        id: 'wi-1',
+        payload: {
+          site: {
+            interimSiteChanges: [
+              { changeId: 'c-1', action: 'add', proposed: { siteName: 'Hub' } }
+            ]
+          },
+          latestQueryResponse: {
+            interimSiteChanges: [
+              {
+                changeId: 'c-1',
+                changes: { siteName: { from: 'Hb', to: 'Hub' } }
+              }
+            ]
+          }
+        }
+      }
+    })
+
+    expect(response.interimSites).toEqual([
+      {
+        siteNumber: null,
+        isNew: true,
+        siteName: 'Hub',
+        changes: [
+          {
+            key: 'siteName',
+            label: 'ORS name',
+            oldValue: 'Hb',
+            newValue: 'Hub'
           }
         ]
       }
