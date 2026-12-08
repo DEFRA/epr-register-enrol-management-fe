@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { clearWorkItemRegistry, registerWorkItemType } from '../../registry.js'
 import { addOverseasSiteType } from '../../../add-overseas-site/module.js'
 import { reAccreditationType } from '../../../re-accreditation/module.js'
+import { updateOverseasSiteType } from '../../../update-overseas-site/module.js'
 import {
   evaluateChangeValidFromEligibility,
   readValidFromDate
@@ -51,6 +52,7 @@ describe('evaluateChangeValidFromEligibility', () => {
     clearWorkItemRegistry()
     registerWorkItemType(addOverseasSiteType)
     registerWorkItemType(reAccreditationType)
+    registerWorkItemType(updateOverseasSiteType)
   })
 
   test('allows an approved case awaiting applicant contact with a date', () => {
@@ -90,10 +92,19 @@ describe('evaluateChangeValidFromEligibility', () => {
   test('refuses a type that does not take a valid-from date (opt-in)', () => {
     expect(
       evaluateChangeValidFromEligibility(
+        anItem({ typeId: 'update-overseas-site' }),
+        { typeId: 'update-overseas-site' }
+      )
+    ).toEqual({ allowed: false, reason: 'not-supported' })
+  })
+
+  test('allows a re-accreditation (RA-854)', () => {
+    expect(
+      evaluateChangeValidFromEligibility(
         anItem({ typeId: 're-accreditation' }),
         { typeId: 're-accreditation' }
       )
-    ).toEqual({ allowed: false, reason: 'not-supported' })
+    ).toEqual({ allowed: true })
   })
 
   test('refuses when the type is not registered', () => {

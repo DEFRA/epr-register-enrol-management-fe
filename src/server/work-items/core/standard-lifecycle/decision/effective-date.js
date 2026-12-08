@@ -1,10 +1,10 @@
 /**
  * RA-495 AC6: the effective date on the Make determination page, for a type
- * whose `standardLifecycle.effectiveDate` is true (add-ORS; re-accreditation
- * does not take one).
+ * whose `standardLifecycle.effectiveDate` is true (add-ORS, withdrawal and,
+ * since RA-854, re-accreditation).
  *
  * An approval must name it: the date the operator's accreditation shows the
- * site as accredited from. RA-795: it must fall between 1 January and
+ * site, or for re-accreditation the accreditation itself, as accredited from. RA-795: it must fall between 1 January and
  * 31 December (inclusive) of the work item's accreditation year, so it may be
  * before the submission date or in the future. A refusal is not asked for one
  * (the field is hidden when Refused is selected, and nothing is sent);
@@ -51,6 +51,23 @@ const EFFECTIVE_DATE_ERROR_CODES = new Set([
   ERROR_BEFORE_YEAR_START,
   ERROR_AFTER_YEAR_END
 ])
+
+/**
+ * RA-854: a `YYYY-MM-DD` string as the three date-input values (unpadded, as
+ * a caseworker would type them), or `null` when it is not one.
+ *
+ * @param {unknown} iso
+ * @returns {{ day: string, month: string, year: string } | null}
+ */
+export function splitIsoDate(iso) {
+  const match =
+    typeof iso === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso) : null
+  if (!match) {
+    return null
+  }
+  const [, year, month, day] = match
+  return { day: String(Number(day)), month: String(Number(month)), year }
+}
 
 /**
  * Is this an effective-date rejection from management-be (bind it to the

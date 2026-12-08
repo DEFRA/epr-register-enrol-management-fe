@@ -72,7 +72,7 @@ function aDecidableWorkItem(overrides = {}) {
     id: 'wi-1',
     typeId: 're-accreditation',
     stateId: 'assessment-in-progress',
-    payload: { applicationReference: 'RA-REF-001' },
+    payload: { applicationReference: 'RA-REF-001', accreditationYear: 2027 },
     ...overrides
   }
 }
@@ -95,7 +95,16 @@ function makeToolkit() {
 function makeRequest(payload = {}) {
   return {
     params: { id: 'wi-1' },
-    payload,
+    // RA-854: an approval names a valid from date unless a test says otherwise.
+    payload:
+      payload.decision === 'approved' && !('effective-date-day' in payload)
+        ? {
+            'effective-date-day': '1',
+            'effective-date-month': '3',
+            'effective-date-year': '2027',
+            ...payload
+          }
+        : payload,
     yar: { flash: vi.fn() }
   }
 }
@@ -117,10 +126,25 @@ describe('makeShowDecisionController', () => {
           decisionNote: '',
           effectiveDate: { day: '', month: '', year: '' }
         },
-        // Re-accreditation takes no effective date (RA-495 AC6).
-        showEffectiveDate: false,
+        showEffectiveDate: true,
         errorSummary: null,
         breadcrumbs: EXPECTED_BREADCRUMBS
+      })
+    )
+  })
+
+  test('pre-fills the date management-be defaults (RA-854 AC03, AC04)', async () => {
+    mockDecidable({ defaultEffectiveDate: '2027-01-01' })
+    const h = makeToolkit()
+
+    await makeShowDecisionController().handler(makeRequest(), h)
+
+    expect(h.view).toHaveBeenCalledWith(
+      'standard-lifecycle/decision/index',
+      expect.objectContaining({
+        values: expect.objectContaining({
+          effectiveDate: { day: '1', month: '1', year: '2027' }
+        })
       })
     )
   })
@@ -201,7 +225,7 @@ describe('makeSubmitDecisionController', () => {
       workItemId: 'wi-1',
       outcome: 'approved',
       decisionNote: '',
-      effectiveDate: null,
+      effectiveDate: '2027-03-01',
       user: { id: 'u-1', name: 'Alice' }
     })
     expect(request.yar.flash).not.toHaveBeenCalledWith(
@@ -302,7 +326,7 @@ describe('makeSubmitDecisionController', () => {
         values: {
           decision: 'approved',
           decisionNote: longNote,
-          effectiveDate: { day: '', month: '', year: '' }
+          effectiveDate: { day: '1', month: '3', year: '2027' }
         },
         // RA-505: the re-render is still the same page, so it keeps the same
         // trail — this is the path a regression is most likely to miss.
