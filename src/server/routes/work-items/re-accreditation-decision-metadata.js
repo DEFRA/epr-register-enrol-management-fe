@@ -34,6 +34,12 @@ const logger = createLogger()
 // from an earlier build still carries step 1 values for them.
 const APPROVED_STATE_IDS = new Set(['approved', STATE_APPROVED_PENDING_CONTACT])
 
+// RA-854: the date the caseworker approved from, known from step 1.
+function formatValidFromDate(workItem) {
+  const validFrom = readValidFromDate(workItem)
+  return validFrom ? formatDate(validFrom.iso, 'd MMMM yyyy') : null
+}
+
 export function buildDecisionMetadata(workItem) {
   if (!APPROVED_STATE_IDS.has(workItem.stateId)) {
     return null
@@ -52,9 +58,6 @@ export function buildDecisionMetadata(workItem) {
     typeof payload.accreditationYear === 'number'
       ? payload.accreditationYear
       : null
-
-  // RA-854: the date the caseworker approved from, known from step 1.
-  const validFromDate = readValidFromDate(workItem)
 
   if (
     !accreditationId &&
@@ -89,8 +92,6 @@ export function buildDecisionMetadata(workItem) {
     accreditationStartDate,
     accreditationStartDateFormatted,
     accreditationYear,
-    validFromDateFormatted: validFromDate
-      ? formatDate(validFromDate.iso, 'd MMMM yyyy')
-      : null
+    validFromDateFormatted: formatValidFromDate(workItem)
   }
 }
