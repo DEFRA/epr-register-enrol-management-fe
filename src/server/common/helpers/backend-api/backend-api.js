@@ -865,10 +865,8 @@ export async function recordWorkItemDecision({
  * email. A repeat call on an item already applied answers 200 +
  * `x-idempotent-replay: true`; any state other than pending contact is a 409.
  *
- * Same result shape as {@link dulyMakeWorkItem}, including `errorCode`
- * (po9.31): a 409 with `operator-journey-refused` is the operator journey
- * refusing the change for its record's current state, which no retry fixes;
- * any other failure has a null one.
+ * Same result shape as {@link continueReviewReAccreditation}: there is no
+ * field to bind a failure to, so no `errorCode`.
  */
 export async function confirmWorkItemApplicantContact({
   workItemId,
@@ -888,7 +886,7 @@ export async function confirmWorkItemApplicantContact({
     user,
     timeoutMs,
     fetchImpl,
-    withErrorCode: true
+    withErrorCode: false
   })
 }
 

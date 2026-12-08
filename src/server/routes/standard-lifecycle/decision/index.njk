@@ -5,7 +5,6 @@
 {% from "govuk/components/date-input/macro.njk" import govukDateInput %}
 {% from "govuk/components/character-count/macro.njk" import govukCharacterCount %}
 {% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
-{% from "govuk/components/inset-text/macro.njk" import govukInsetText %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
 
 {# ----------------------------------------------------------------- #}
@@ -54,16 +53,6 @@
         attributes: { "data-testid": "log-decision-warning" }
       }) }}
 
-      {# po9.31. The operator's accreditation is no longer Approved, so this  #}
-      {# change cannot be granted on it: the Approved radio is not rendered   #}
-      {# and this says why. Refused stays.                                    #}
-      {% if approvalBlocked %}
-        {{ govukInsetText({
-          text: approvalBlockedMessage,
-          attributes: { "data-testid": "log-decision-approval-blocked" }
-        }) }}
-      {% endif %}
-
       <form method="post"
             action="{{ formAction }}"
             class="app-decision-form"
@@ -76,20 +65,6 @@
         {# controller). govuk-frontend would otherwise derive it from `name`, #}
         {# giving `decision`; pinning both ids keeps the summary link and the #}
         {# radio in step and makes the testids stable for mgmt-tests.         #}
-        {% set approvedItem = {
-          id: "decision-approved",
-          value: "approved",
-          text: "Approved",
-          checked: values.decision == "approved",
-          attributes: { "data-testid": "decision-approved" }
-        } %}
-        {% set refusedItem = {
-          id: "decision-refused",
-          value: "rejected",
-          text: "Refused",
-          checked: values.decision == "rejected",
-          attributes: { "data-testid": "decision-refused" }
-        } %}
         {{ govukRadios({
           name: "decision",
           fieldset: {
@@ -98,7 +73,22 @@
               classes: "govuk-fieldset__legend--m"
             }
           },
-          items: [refusedItem] if approvalBlocked else [approvedItem, refusedItem],
+          items: [
+            {
+              id: "decision-approved",
+              value: "approved",
+              text: "Approved",
+              checked: values.decision == "approved",
+              attributes: { "data-testid": "decision-approved" }
+            },
+            {
+              id: "decision-refused",
+              value: "rejected",
+              text: "Refused",
+              checked: values.decision == "rejected",
+              attributes: { "data-testid": "decision-refused" }
+            }
+          ],
           errorMessage: { text: fieldErrors["decision"], attributes: { "data-testid": "decision-error" } } if fieldErrors["decision"] else null
         }) }}
 

@@ -37,10 +37,7 @@ import {
   getStandardLifecycle,
   lifecyclePageHref
 } from '../lifecycle.js'
-import {
-  createConfirmContactService,
-  OPERATOR_JOURNEY_REFUSED
-} from './service.js'
+import { createConfirmContactService } from './service.js'
 
 const VIEW_PATH = 'standard-lifecycle/confirm-contact/index'
 const NOT_FOUND_VIEW = 'work-items/not-found'
@@ -195,16 +192,7 @@ async function loadPendingWorkItem(request, h, user, typeId) {
   return { workItem: result.workItem }
 }
 
-// po9.31. Placeholder copy, pending a content review (see bd). The operator
-// journey refused the change for its record's current state, so confirming
-// again cannot succeed: no "try again".
-const OPERATOR_JOURNEY_REFUSED_TEXT =
-  "This change can't be applied because the operator's record has changed. Contact support."
-
 function failureBannerFor(result) {
-  if (result.errorCode === OPERATOR_JOURNEY_REFUSED) {
-    return { title: FAILED_TITLE, text: OPERATOR_JOURNEY_REFUSED_TEXT }
-  }
   if (result.outcome === 'conflict') {
     return {
       title: FAILED_TITLE,

@@ -7,9 +7,7 @@
  *  - GET: render the decision page: an Approved / Refused radio group and a
  *    primary submit. RA-495 AC6: a type that takes one (add-ORS) also gets
  *    an effective date, required on approval and hidden on refusal. Fetches the work item up front so the page can show its
- *    reference and so a stale link cannot reach the form. po9.31: for a change
- *    to an accreditation whose accreditation is no longer Approved, Approved
- *    is not offered and the page says why (`./approval-block.js`); Refused is.
+ *    reference and so a stale link cannot reach the form.
  *
  *  - POST: validate that a choice was made, re-check eligibility, then ask
  *    the service to record it. PRG-redirects back to the detail page with a
@@ -45,10 +43,6 @@ import {
 } from '../lifecycle.js'
 import { createDecisionService, DECISION_NOTE_MAX_LENGTH } from './service.js'
 import {
-  APPROVAL_BLOCKED_MESSAGE,
-  isApprovalBlocked
-} from './approval-block.js'
-import {
   EFFECTIVE_DATE_ANCHOR,
   EFFECTIVE_DATE_ID,
   accreditationYearOf,
@@ -72,9 +66,6 @@ const DECISION_FAILED_TITLE = 'Could not log a decision'
 // which is the id govuk-frontend generates for the first item — not the
 // fieldset. Kept as a constant so the template and the summary cannot drift.
 const DECISION_FIELD_ANCHOR = '#decision-approved'
-// po9.31. With approval blocked the Approved radio is not rendered, so the
-// summary links to the only one left.
-const REFUSED_FIELD_ANCHOR = '#decision-refused'
 const MISSING_DECISION_MESSAGE = 'Select the decision for this application'
 
 // RA-203. The note's own anchor. `govukCharacterCount` renders its textarea
@@ -197,14 +188,6 @@ export function makeShowDecisionController({ typeId }) {
         return h.redirect(detailHref(id))
       }
 
-      // po9.31. Read after the eligibility guard, so a page that redirects
-      // never asks.
-      const approvalBlocked = await isApprovalBlocked({
-        typeId,
-        workItem,
-        user
-      })
-
       return h.view(VIEW_PATH, {
         pageTitle: PAGE_TITLE,
         heading: PAGE_HEADING,
@@ -213,9 +196,7 @@ export function makeShowDecisionController({ typeId }) {
         formAction: decisionHref(typeId, id),
         cancelHref: detailHref(id),
         values: { decision: null, decisionNote: '', effectiveDate: EMPTY_DATE },
-        ...approvalView(approvalBlocked),
-        showEffectiveDate:
-          !approvalBlocked && takesEffectiveDate(typeId, workItem),
+        showEffectiveDate: takesEffectiveDate(typeId, workItem),
         effectiveDateLabel: effectiveDateLabel(typeId),
         effectiveDateId: EFFECTIVE_DATE_ID,
         decisionNoteMaxLength: DECISION_NOTE_MAX_LENGTH,
@@ -267,13 +248,6 @@ export function makeSubmitDecisionController({
 
       const workItem = current.workItem
       const applicationRef = workItem.payload?.applicationReference
-      // po9.31. Read here, not only for an approval: a re-render of the form
-      // for any error must keep the Approved radio hidden.
-      const approvalBlocked = await isApprovalBlocked({
-        typeId,
-        workItem,
-        user
-      })
 
       // Validate EVERY field before rendering, then show all the errors at
       // once. Returning on the first failure would make a user who missed the
@@ -289,8 +263,7 @@ export function makeSubmitDecisionController({
         decision,
         decisionNote,
         effectiveDateInput,
-        accreditationYear: accreditationYearOf(workItem),
-        approvalBlocked
+        accreditationYear: accreditationYearOf(workItem)
       })
 
       // Render in place — a redirect would lose the form and the user would
@@ -305,8 +278,7 @@ export function makeSubmitDecisionController({
           decisionNote,
           effectiveDateInput,
           errorItems,
-          fieldErrors,
-          approvalBlocked
+          fieldErrors
         })
       }
 
@@ -385,8 +357,7 @@ export function makeSubmitDecisionController({
           decisionNote,
           effectiveDateInput,
           errorItems: [{ text: message, href: EFFECTIVE_DATE_ANCHOR }],
-          fieldErrors: { effectiveDate: message },
-          approvalBlocked
+          fieldErrors: { effectiveDate: message }
         })
       }
 
@@ -420,34 +391,23 @@ function validateDecisionForm({
   decision,
   decisionNote,
   effectiveDateInput,
-  accreditationYear,
-  approvalBlocked
+  accreditationYear
 }) {
   const fieldErrors = {}
   const errorItems = []
-  const decisionAnchor = approvalBlocked
-    ? REFUSED_FIELD_ANCHOR
-    : DECISION_FIELD_ANCHOR
 
   if (!isValidDecisionOutcome(decision)) {
     fieldErrors.decision = MISSING_DECISION_MESSAGE
-    errorItems.push({ text: MISSING_DECISION_MESSAGE, href: decisionAnchor })
-  } else if (approvalBlocked && decision === 'approved') {
-    // po9.31. A stale form, or one posted by hand: the page offered no
-    // Approved radio. Refused in place, so the caseworker can refuse instead.
-    fieldErrors.decision = APPROVAL_BLOCKED_MESSAGE
-    errorItems.push({ text: APPROVAL_BLOCKED_MESSAGE, href: decisionAnchor })
+    errorItems.push({
+      text: MISSING_DECISION_MESSAGE,
+      href: DECISION_FIELD_ANCHOR
+    })
   }
 
   // RA-495 AC6. Only an approval takes the date: on a refusal the field
-  // is hidden, and whatever it holds is neither checked nor sent. Nor is it
-  // when approval is blocked (po9.31).
+  // is hidden, and whatever it holds is neither checked nor sent.
   let effectiveDate = null
-  if (
-    !approvalBlocked &&
-    takesEffectiveDate(typeId, workItem) &&
-    decision === 'approved'
-  ) {
+  if (takesEffectiveDate(typeId, workItem) && decision === 'approved') {
     const checked = validateEffectiveDate(effectiveDateInput, accreditationYear)
     if (checked.ok) {
       effectiveDate = checked.value
@@ -503,8 +463,7 @@ function renderWithErrors(
     decisionNote,
     effectiveDateInput,
     errorItems,
-    fieldErrors,
-    approvalBlocked = false
+    fieldErrors
   }
 ) {
   return h
@@ -516,9 +475,7 @@ function renderWithErrors(
       formAction: decisionHref(typeId, id),
       cancelHref: detailHref(id),
       decisionNoteMaxLength: DECISION_NOTE_MAX_LENGTH,
-      ...approvalView(approvalBlocked),
-      showEffectiveDate:
-        !approvalBlocked && takesEffectiveDate(typeId, workItem),
+      showEffectiveDate: takesEffectiveDate(typeId, workItem),
       effectiveDateLabel: effectiveDateLabel(typeId),
       effectiveDateId: EFFECTIVE_DATE_ID,
       // The decision itself is deliberately NOT echoed back unless valid: an
@@ -529,11 +486,7 @@ function renderWithErrors(
       // failed would destroy what they need to edit. Nunjucks auto-escapes
       // them on the way out.
       values: {
-        decision:
-          isValidDecisionOutcome(decision) &&
-          !(approvalBlocked && decision === 'approved')
-            ? decision
-            : null,
+        decision: isValidDecisionOutcome(decision) ? decision : null,
         decisionNote,
         effectiveDate: effectiveDateInput
       },
@@ -544,17 +497,6 @@ function renderWithErrors(
       fieldErrors
     })
     .code(400)
-}
-
-/**
- * po9.31. The page's approval-blocked state: when blocked, the Approved
- * radio is not rendered and the message says why.
- */
-function approvalView(approvalBlocked) {
-  return {
-    approvalBlocked,
-    approvalBlockedMessage: approvalBlocked ? APPROVAL_BLOCKED_MESSAGE : null
-  }
 }
 
 function bannerForFailure(result) {

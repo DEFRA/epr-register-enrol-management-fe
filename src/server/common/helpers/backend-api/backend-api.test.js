@@ -1988,7 +1988,6 @@ describe('#confirmWorkItemApplicantContact for re-accreditation (RA-527)', () =>
       ok: false,
       reason: 'server',
       status: 500,
-      errorCode: null,
       message: 'The operator journey could not be notified.'
     })
   })
@@ -2012,7 +2011,6 @@ describe('#confirmWorkItemApplicantContact for re-accreditation (RA-527)', () =>
       ok: false,
       reason: 'conflict',
       status: 409,
-      errorCode: null,
       message: 'Not pending contact'
     })
   })
@@ -2792,36 +2790,6 @@ describe('Standard-lifecycle endpoints (RA-495)', () => {
     expect(result).toEqual({ ok: true, workItem })
   })
 
-  // po9.31: the operator journey refused the change for its record's current
-  // state. management-be names it, so the controller can say it cannot be
-  // retried rather than "try again".
-  test('#confirmWorkItemApplicantContact surfaces the errorCode of a refused change', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 409,
-      json: () =>
-        Promise.resolve({
-          errorCode: 'operator-journey-refused',
-          detail: 'The operator journey refused the change.'
-        })
-    })
-
-    const result = await confirmWorkItemApplicantContact({
-      workItemId: 'wi-1',
-      baseUrl: 'http://backend:8085',
-      timeoutMs: 1000,
-      fetchImpl
-    })
-
-    expect(result).toEqual({
-      ok: false,
-      reason: 'conflict',
-      status: 409,
-      errorCode: 'operator-journey-refused',
-      message: 'The operator journey refused the change.'
-    })
-  })
-
   test('#confirmWorkItemApplicantContact maps a generic 500 to reason server', async () => {
     const fetchImpl = vi.fn().mockResolvedValue({
       ok: false,
@@ -2843,7 +2811,6 @@ describe('Standard-lifecycle endpoints (RA-495)', () => {
       ok: false,
       reason: 'server',
       status: 500,
-      errorCode: null,
       message: 'The operator journey could not be notified.'
     })
   })

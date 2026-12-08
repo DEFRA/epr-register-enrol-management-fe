@@ -978,29 +978,6 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       ).toHaveLength(0)
     })
 
-    // po9.31: an update changes the accreditation, so approval is blocked when
-    // it is no longer Approved, as for a New approved ORS.
-    test('the Make determination page offers only Refused when the accreditation is no longer Approved', async () => {
-      getAccreditationSummary.mockResolvedValueOnce({ ok: false, status: 404 })
-      getWorkItem.mockResolvedValue({
-        ok: true,
-        workItem: anItemIn('assessment-started')
-      })
-
-      const { result, statusCode } = await server.inject({
-        method: 'GET',
-        url: DECISION_URL
-      })
-
-      expect(statusCode).toBe(statusCodes.ok)
-      const $ = cheerio.load(result)
-      expect(
-        $('[data-testid="log-decision-approval-blocked"]').text()
-      ).toContain("operator's accreditation is no longer approved")
-      expect($('[data-testid="decision-approved"]')).toHaveLength(0)
-      expect($('[data-testid="decision-refused"]')).toHaveLength(1)
-    })
-
     test('approving records the decision with no valid from date', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
