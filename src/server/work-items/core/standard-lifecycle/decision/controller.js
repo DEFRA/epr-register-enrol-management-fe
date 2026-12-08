@@ -55,6 +55,7 @@ import {
   accreditationYearOf,
   effectiveDateMessage,
   isEffectiveDateErrorCode,
+  splitIsoDate,
   validateEffectiveDate
 } from './effective-date.js'
 
@@ -227,7 +228,13 @@ export function makeShowDecisionController({ typeId }) {
         workItem: { ...workItem, applicationRef },
         formAction: decisionHref(typeId, id),
         cancelHref: detailHref(id),
-        values: { decision: null, decisionNote: '', effectiveDate: EMPTY_DATE },
+        values: {
+          decision: null,
+          decisionNote: '',
+          // RA-854: management-be names a default for the types that have one.
+          effectiveDate:
+            splitIsoDate(workItem.defaultEffectiveDate) ?? EMPTY_DATE
+        },
         showEffectiveDate: takesEffectiveDate(typeId),
         effectiveDateLabel: effectiveDateLabel(typeId),
         effectiveDateId: EFFECTIVE_DATE_ID,

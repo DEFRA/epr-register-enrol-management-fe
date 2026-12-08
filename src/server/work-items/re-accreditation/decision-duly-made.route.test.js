@@ -50,7 +50,10 @@ function aWorkItem(overrides = {}) {
     typeId: 're-accreditation',
     stateId: 'duly-made',
     templateVersion: 'v16',
-    payload: { applicationReference: 'RA-000000595' },
+    payload: {
+      applicationReference: 'RA-000000595',
+      accreditationYear: 2027
+    },
     availableActions: [],
     ...overrides
   }
@@ -393,11 +396,16 @@ function recordBackendCalls(workItem) {
   return calls
 }
 
+// RA-854: an approval names a valid from date.
+const VALID_FROM =
+  '&effective-date-day=1&effective-date-month=3&effective-date-year=2027'
+
 async function submitDecision(decision, extra = '') {
+  const date = decision === 'approved' ? VALID_FROM : ''
   return injectWithCrumb(server, {
     method: 'POST',
     url: DECISION_URL,
-    payload: `decision=${decision}${extra}`,
+    payload: `decision=${decision}${date}${extra}`,
     headers: { 'content-type': 'application/x-www-form-urlencoded' }
   })
 }

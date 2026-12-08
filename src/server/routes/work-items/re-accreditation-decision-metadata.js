@@ -19,6 +19,7 @@
 import { formatDate } from '#/config/nunjucks/filters/format-date.js'
 import { unwrapMongoDate } from '#/server/common/helpers/format/mongo-date.js'
 import { createLogger } from '#/server/common/helpers/logging/logger.js'
+import { readValidFromDate } from '#/server/work-items/core/standard-lifecycle/change-valid-from/eligibility.js'
 import { STATE_APPROVED_PENDING_CONTACT } from '#/server/work-items/re-accreditation/states.js'
 
 // Its own logger instance rather than one passed in: this module is a pure
@@ -52,6 +53,9 @@ export function buildDecisionMetadata(workItem) {
       ? payload.accreditationYear
       : null
 
+  // RA-854: the date the caseworker approved from, known from step 1.
+  const validFromDate = readValidFromDate(workItem)
+
   if (
     !accreditationId &&
     !accreditationStartDate &&
@@ -84,6 +88,9 @@ export function buildDecisionMetadata(workItem) {
     accreditationId: accreditationId ?? '-',
     accreditationStartDate,
     accreditationStartDateFormatted,
-    accreditationYear
+    accreditationYear,
+    validFromDateFormatted: validFromDate
+      ? formatDate(validFromDate.iso, 'd MMMM yyyy')
+      : null
   }
 }

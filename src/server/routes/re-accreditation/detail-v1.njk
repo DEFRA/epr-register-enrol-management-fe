@@ -134,6 +134,19 @@
         }
       }
     ] %}
+    {# RA-854. First, and shown from step 1; items approved before it have none. #}
+    {% if workItem.decisionMetadata.validFromDateFormatted %}
+    {% set metadataRows = [
+      {
+        key: { text: "Valid from date" },
+        value: {
+          html: '<span data-testid="re-accreditation-valid-from-date">'
+                + (workItem.decisionMetadata.validFromDateFormatted | escape)
+                + '</span>'
+        }
+      }
+    ].concat(metadataRows) %}
+    {% endif %}
     {% if workItem.decisionMetadata.showIssuedDetails %}
     {% set metadataRows = metadataRows.concat([
       {
