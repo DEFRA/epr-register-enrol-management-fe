@@ -237,6 +237,10 @@ actions card only when there is a lifecycle step or an outcome to show. Both
 templates import their summary macros from
 `work-items/summary-macros.njk`. The file download route also finds BES
 files under `payload.site.besEvidence.files`.
+An interim site the add (or a New approved ORS) brings shows Site number "-"
+until it is Granted, then the number the operator journey's grant gave it,
+which management-be stamps on its `payload.site.interimSiteChanges` `add`
+entry as `interimSiteNumber` at confirm contact (`grantedSiteNumber`).
 `add-overseas-site/module.js` is the example.
 
 RA-681. The ORS update type (`update-overseas-site/module.js`) labels each

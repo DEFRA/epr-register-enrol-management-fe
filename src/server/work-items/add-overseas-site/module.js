@@ -14,7 +14,7 @@ import {
 } from '#/server/routes/work-items/case-header.js'
 
 import { ADD_OVERSEAS_SITE_TYPE_ID } from './type-id.js'
-import { buildAddOverseasSiteContinueReviewRoutes } from './continue-review-routes.js'
+import { buildOrsContinueReviewRoutes } from '../core/continue-review/ors-routes.js'
 
 const DETAIL_TEMPLATE_V1 = 'add-overseas-site/detail-v1'
 const DETAIL_TEMPLATE_V3 = 'add-overseas-site/detail-v3'
@@ -116,7 +116,7 @@ export const addOverseasSiteModule = {
     })
     server.route([
       ...buildStandardLifecycleRoutes(addOverseasSiteType.id),
-      ...buildAddOverseasSiteContinueReviewRoutes()
+      ...buildOrsContinueReviewRoutes(addOverseasSiteType.id)
     ])
   }
 }

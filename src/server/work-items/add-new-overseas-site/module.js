@@ -2,7 +2,7 @@ import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
-import { buildAddOverseasSiteContinueReviewRoutes } from '../add-overseas-site/continue-review-routes.js'
+import { buildOrsContinueReviewRoutes } from '../core/continue-review/ors-routes.js'
 import { ADD_NEW_OVERSEAS_SITE_TYPE_ID } from './type-id.js'
 import { describeCardSite } from '../core/ors-card-site.js'
 import { describeOrsRequestType } from '../core/ors-request-type.js'
@@ -154,7 +154,7 @@ export const addNewOverseasSiteModule = {
     })
     server.route([
       ...buildStandardLifecycleRoutes(addNewOverseasSiteType.id),
-      ...buildAddOverseasSiteContinueReviewRoutes(addNewOverseasSiteType.id)
+      ...buildOrsContinueReviewRoutes(addNewOverseasSiteType.id)
     ])
   }
 }

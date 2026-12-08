@@ -4,7 +4,7 @@ import { config } from '#/config/config.js'
 import { createLogger } from '../logging/logger.js'
 import { signRequestHeaders } from './sign-request.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
-import { isOrsQueryType } from '#/server/work-items/add-overseas-site/type-id.js'
+import { isOrsQueryType } from '#/server/work-items/core/ors-query-type.js'
 import {
   NATION_ROLE_MAP,
   ROLE_STANDARD,

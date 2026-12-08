@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest'
 
-import { buildAddOverseasSiteContinueReviewRoutes } from './continue-review-routes.js'
+import { buildOrsContinueReviewRoutes } from './ors-routes.js'
 
-describe('buildAddOverseasSiteContinueReviewRoutes (RA-698)', () => {
+describe('buildOrsContinueReviewRoutes (RA-698)', () => {
   test('is a single standard-scoped, form-encoded POST', () => {
-    const routes = buildAddOverseasSiteContinueReviewRoutes()
+    const routes = buildOrsContinueReviewRoutes('add-overseas-site')
 
     expect(routes).toHaveLength(1)
     const [post] = routes
@@ -17,9 +17,7 @@ describe('buildAddOverseasSiteContinueReviewRoutes (RA-698)', () => {
 
   // RA-667: a new ORS registers the same route under its own type id.
   test('takes another type id for its path', () => {
-    const [post] = buildAddOverseasSiteContinueReviewRoutes(
-      'add-new-overseas-site'
-    )
+    const [post] = buildOrsContinueReviewRoutes('add-new-overseas-site')
 
     expect(post.path).toBe(
       '/work-items/add-new-overseas-site/{id}/continue-review'

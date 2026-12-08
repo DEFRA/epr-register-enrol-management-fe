@@ -1,4 +1,4 @@
-import { isOrsQueryType } from '#/server/work-items/add-overseas-site/type-id.js'
+import { isOrsQueryType } from '#/server/work-items/core/ors-query-type.js'
 import {
   canQueryWorkItem,
   isContinueReviewState,

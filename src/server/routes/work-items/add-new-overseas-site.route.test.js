@@ -754,6 +754,36 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       ).toBe('Luis Perez')
     })
 
+    test('once Granted, each interim site shows the number the grant gave it', async () => {
+      const item = anApprovedItem()
+      item.stateId = 'approved'
+      item.payload.effectiveDate = '2026-03-02'
+      item.payload.site.interimSiteChanges = [
+        {
+          changeId: 'c1',
+          action: 'add',
+          interimSiteId: 902599,
+          interimSiteNumber: '004',
+          proposed: { siteName: 'Vigo Depot', country: 'Spain' }
+        },
+        {
+          changeId: 'c2',
+          action: 'add',
+          interimSiteId: 902600,
+          interimSiteNumber: '005',
+          proposed: { siteName: 'Porto Depot', country: 'Portugal' }
+        }
+      ]
+      const $ = await detailPage(item)
+
+      const numbers = $('[data-testid="interim-site"]')
+        .map((_, el) =>
+          squash($(el).find('[data-testid="interim-site-site-number"]').text())
+        )
+        .get()
+      expect(numbers).toEqual(['004', '005'])
+    })
+
     test('with no interim sites, or as a New registered ORS, there is no interim section', async () => {
       const approved = await detailPage(anApprovedItem())
       expect(approved('[data-testid="interim-sites"]')).toHaveLength(0)

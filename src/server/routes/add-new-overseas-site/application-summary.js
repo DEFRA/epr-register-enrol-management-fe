@@ -1,5 +1,8 @@
 import { buildOperatorResponse } from '#/server/routes/add-overseas-site/operator-response.js'
-import { validFromEntry } from '#/server/routes/add-overseas-site/application-summary.js'
+import {
+  grantedSiteNumber,
+  validFromEntry
+} from '#/server/routes/add-overseas-site/application-summary.js'
 import {
   besFileViewModel,
   buildOrsInterimSite,
@@ -27,7 +30,8 @@ import {
  * answers, in re-accreditation's shape as add-ORS's (Basel/OECD codes,
  * rejected or returned loads, conditions of export), and its BES evidence.
  * Task 012: and the interim sites it adds, as cards with no site number ("-")
- * until the grant numbers them. Every one is new, so none is tagged.
+ * until the grant numbers them (`grantedSiteNumber`). Every one is new, so
+ * none is tagged.
  *
  * @param {object} args
  * @param {object} args.workItem decorated work item
@@ -66,7 +70,10 @@ function addedInterimSites(site) {
     changes
       .filter((change) => change?.action === 'add' && change.proposed)
       .map((change) =>
-        buildOrsInterimSite({ ...change.proposed, siteNumber: null })
+        buildOrsInterimSite({
+          ...change.proposed,
+          siteNumber: grantedSiteNumber(change)
+        })
       )
   )
 }

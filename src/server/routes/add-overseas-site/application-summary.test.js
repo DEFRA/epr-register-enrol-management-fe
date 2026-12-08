@@ -442,6 +442,33 @@ describe('RA-739: #buildAddOverseasSiteSummary', () => {
         })
       })
 
+      test('an added site shows the number the grant gave it once there is one', () => {
+        const granted = aSite({
+          interimSiteChanges: [
+            {
+              changeId: 'c3',
+              action: 'add',
+              interimSiteId: 902599,
+              interimSiteNumber: '003',
+              proposed: anInterimSite({
+                siteId: undefined,
+                siteNumber: undefined,
+                siteName: 'Marseille Hub'
+              })
+            }
+          ]
+        })
+
+        const added = summaryFor(granted).interimSites.at(-1)
+
+        expect(added.siteName).toBe('Marseille Hub')
+        expect(added.details[0]).toEqual({
+          key: 'site-number',
+          label: 'Site number',
+          values: ['003']
+        })
+      })
+
       test('an unchanged site has no tag', () => {
         const unchanged = summaryFor(
           aSite({

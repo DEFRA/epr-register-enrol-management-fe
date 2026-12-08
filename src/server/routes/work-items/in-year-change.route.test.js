@@ -990,6 +990,36 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       ])
     })
 
+    test('once Granted, an added interim site shows the number the grant gave it', async () => {
+      const item = anAddOrsItem()
+      item.stateId = 'approved'
+      item.payload.effectiveDate = '2026-06-15'
+      const [bharat] = item.payload.site.interimSites
+      item.payload.site.interimSiteChanges = [
+        {
+          changeId: 'c2',
+          action: 'add',
+          interimSiteId: 902599,
+          interimSiteNumber: '003',
+          proposed: {
+            ...bharat,
+            siteId: null,
+            siteNumber: null,
+            siteName: 'Marseille Hub'
+          }
+        }
+      ]
+      const $ = await summaryPage(item)
+
+      const added = $('[data-testid="interim-site"]').last()
+      expect(
+        squash(added.find('[data-testid="interim-site-name"]').text())
+      ).toBe('Marseille Hub')
+      expect(
+        squash(added.find('[data-testid="interim-site-site-number"]').text())
+      ).toBe('003')
+    })
+
     test('shows the short address only for interim sites that share a name', async () => {
       const item = anAddOrsItem()
       const [bharat] = item.payload.site.interimSites

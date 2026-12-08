@@ -89,11 +89,26 @@ function interimSites(site) {
     .filter((change) => change.action === 'add')
     .map((change) =>
       tagged(
-        buildOrsInterimSite({ ...change.proposed, siteNumber: null }),
+        buildOrsInterimSite({
+          ...change.proposed,
+          siteNumber: grantedSiteNumber(change)
+        }),
         'add'
       )
     )
   return [...existing, ...added]
+}
+
+/**
+ * The number the operator journey's grant gave an interim site an add
+ * created: management-be stores it on the `add` change
+ * (`interimSiteNumber`) when contact is confirmed. Null, so "-", until then.
+ *
+ * @param {{ interimSiteNumber?: string | null }} change
+ * @returns {string | null}
+ */
+export function grantedSiteNumber(change) {
+  return change?.interimSiteNumber || null
 }
 
 function tagged(interimSite, action) {

@@ -31,7 +31,7 @@ import {
   isExporterApplication,
   overseasSiteAddressLines
 } from './application-summary.js'
-import { isOrsQueryType } from '#/server/work-items/add-overseas-site/type-id.js'
+import { isOrsQueryType } from '#/server/work-items/core/ors-query-type.js'
 import { ADD_NEW_OVERSEAS_SITE_TYPE_ID } from '#/server/work-items/add-new-overseas-site/type-id.js'
 import {
   evaluateQueryEligibility,
