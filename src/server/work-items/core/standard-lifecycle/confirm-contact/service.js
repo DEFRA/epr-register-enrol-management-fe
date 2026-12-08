@@ -12,7 +12,11 @@
  * status codes:
  *  - { ok: true, workItem }   on success, including the backend's idempotent
  *    replay for an item already applied.
- *  - { ok: false, outcome, status?, message }
+ *  - { ok: false, outcome, status?, errorCode, message }
+ *
+ * po9.31: `errorCode` is {@link OPERATOR_JOURNEY_REFUSED} when the operator
+ * journey refused the change for its record's current state. Nothing changed,
+ * but unlike every other failure a retry cannot succeed. Null otherwise.
  *
  * Constructor takes a lazy backend-client getter so tests can stub the call
  * without mocking `undici`.
@@ -20,6 +24,9 @@
 
 import { toOutcome } from '../../backend-outcome.js'
 import { lifecycleBackendCall } from '../lifecycle.js'
+
+/** management-be's `errorCode` for a change the operator journey refused (po9.31). */
+export const OPERATOR_JOURNEY_REFUSED = 'operator-journey-refused'
 
 /**
  * @param {object} options
@@ -52,6 +59,7 @@ export function createConfirmContactService({
         ok: false,
         outcome: toOutcome(result.reason),
         status: result.status,
+        errorCode: result.errorCode ?? null,
         message: result.message ?? 'Confirming applicant contact failed'
       }
     }

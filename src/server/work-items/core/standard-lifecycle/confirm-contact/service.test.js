@@ -74,7 +74,13 @@ describe('createConfirmContactService (RA-527)', () => {
         confirmContact
       }).confirmApplicantContact({ workItemId: 'wi-1' })
 
-      expect(result).toEqual({ ok: false, outcome, status, message: 'nope' })
+      expect(result).toEqual({
+        ok: false,
+        outcome,
+        status,
+        errorCode: null,
+        message: 'nope'
+      })
     }
   )
 

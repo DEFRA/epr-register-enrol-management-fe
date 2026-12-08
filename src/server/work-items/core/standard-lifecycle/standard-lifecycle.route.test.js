@@ -562,4 +562,33 @@ describe('RA-495: Confirm applicant contact for a non-re-accreditation Standard 
       squash($('[data-testid="confirm-contact-failure-banner"]').text())
     ).toContain('Nothing has been changed. Try again.')
   })
+
+  // po9.31: the operator journey refused the change for its record's current
+  // state (e.g. the accreditation was withdrawn after the determination). A
+  // retry gets the same answer, so the banner sends the caseworker to support
+  // and offers no "try again".
+  test('POST re-renders a refused change with no try again, pointing to support', async () => {
+    getWorkItem.mockResolvedValue(
+      okWorkItem({ stateId: 'approved-pending-contact' })
+    )
+    confirmWorkItemApplicantContact.mockResolvedValue({
+      ok: false,
+      reason: 'conflict',
+      status: 409,
+      errorCode: 'operator-journey-refused',
+      message: 'The operator journey refused the change.'
+    })
+
+    const response = await postForm(CONFIRM_URL, 'applicantContacted=yes')
+
+    expect(response.statusCode).toBe(statusCodes.conflict)
+    const $ = cheerio.load(response.result)
+    const banner = squash(
+      $('[data-testid="confirm-contact-failure-banner"]').text()
+    )
+    expect(banner).toContain(
+      "This change can't be applied because the operator's record has changed. Contact support."
+    )
+    expect(banner).not.toMatch(/try again/i)
+  })
 })

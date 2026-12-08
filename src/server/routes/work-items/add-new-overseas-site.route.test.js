@@ -529,6 +529,9 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       expect(
         $('[data-testid="log-decision-effective-date-group"]')
       ).toHaveLength(0)
+      // po9.31: a registration-only change has no accreditation to go stale.
+      expect(getAccreditationSummary).not.toHaveBeenCalled()
+      expect($('[data-testid="decision-approved"]')).toHaveLength(1)
     })
 
     test.each([
@@ -920,6 +923,115 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
         expect(
           recordWorkItemDecision.mock.calls[0][0].effectiveDate ?? null
         ).toBeNull()
+      })
+
+      // po9.31: the operator backend refuses to grant a New approved ORS on an
+      // accreditation no longer Approved, so approval is blocked up front,
+      // read live through the Accreditation summary's read (a 404 is "no
+      // Approved accreditation"). Refusal stays available.
+      describe('when the accreditation is no longer Approved (po9.31)', () => {
+        const BLOCKED_TEXT =
+          "You can't approve this application because the operator's accreditation is no longer approved. You can still refuse it."
+
+        beforeEach(() => {
+          getAccreditationSummary.mockResolvedValue({ ok: false, status: 404 })
+        })
+
+        afterEach(() => {
+          getAccreditationSummary.mockReset()
+        })
+
+        test('the Make determination page says why and offers only Refused', async () => {
+          getWorkItem.mockResolvedValue({
+            ok: true,
+            workItem: anApprovedItemIn('assessment-started')
+          })
+
+          const { result, statusCode } = await server.inject({
+            method: 'GET',
+            url: DECISION_URL
+          })
+
+          expect(statusCode).toBe(statusCodes.ok)
+          expect(getAccreditationSummary).toHaveBeenCalledWith(
+            expect.objectContaining({ workItemId: ID })
+          )
+          const $ = cheerio.load(result)
+          expect(
+            squash($('[data-testid="log-decision-approval-blocked"]').text())
+          ).toContain(BLOCKED_TEXT)
+          expect($('[data-testid="decision-approved"]')).toHaveLength(0)
+          expect($('[data-testid="decision-refused"]')).toHaveLength(1)
+          expect(
+            $('[data-testid="log-decision-effective-date-group"]')
+          ).toHaveLength(0)
+        })
+
+        test('an approval is refused in place and never sent', async () => {
+          getWorkItem.mockResolvedValue({
+            ok: true,
+            workItem: anApprovedItemIn('assessment-started')
+          })
+
+          const { result, statusCode } = await postForm(
+            DECISION_URL,
+            'decision=approved&effective-date-day=2&effective-date-month=3&effective-date-year=2026'
+          )
+
+          expect(statusCode).toBe(statusCodes.badRequest)
+          const $ = cheerio.load(result)
+          expect(
+            squash($('[data-testid="log-decision-error-summary"]').text())
+          ).toContain(BLOCKED_TEXT)
+          expect($('[data-testid="decision-approved"]')).toHaveLength(0)
+          expect(recordWorkItemDecision).not.toHaveBeenCalled()
+        })
+
+        test('a refusal is still recorded', async () => {
+          getWorkItem.mockResolvedValue({
+            ok: true,
+            workItem: anApprovedItemIn('assessment-started')
+          })
+          recordWorkItemDecision.mockResolvedValue({
+            ok: true,
+            workItem: anApprovedItemIn('rejected-pending-contact')
+          })
+
+          const { statusCode } = await postForm(
+            DECISION_URL,
+            'decision=rejected'
+          )
+
+          expect(statusCode).toBe(statusCodes.redirect)
+          expect(recordWorkItemDecision.mock.calls[0][0]).toMatchObject({
+            outcome: 'rejected'
+          })
+        })
+
+        // The read failing is not the accreditation being withdrawn: approval
+        // stays open, and the operator backend still refuses a stale grant.
+        test('an unavailable read does not block approval', async () => {
+          getAccreditationSummary.mockResolvedValue({
+            ok: false,
+            status: 503,
+            error: 'down'
+          })
+          getWorkItem.mockResolvedValue({
+            ok: true,
+            workItem: anApprovedItemIn('assessment-started')
+          })
+
+          const { result } = await server.inject({
+            method: 'GET',
+            url: DECISION_URL
+          })
+
+          const $ = cheerio.load(result)
+          expect(
+            $('[data-testid="log-decision-approval-blocked"]')
+          ).toHaveLength(0)
+          expect($('[data-testid="decision-approved"]')).toHaveLength(1)
+        })
       })
 
       test('an approval awaiting contact offers Change valid from date', async () => {
