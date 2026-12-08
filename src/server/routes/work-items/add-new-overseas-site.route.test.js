@@ -932,6 +932,45 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
         expect($('[data-testid="change-valid-from-link"]')).toHaveLength(1)
       })
 
+      // As add-ORS's: the Valid from date the determination recorded leads
+      // the Application summary once the case is Approved or Granted.
+      test.each(['approved-pending-contact', 'approved'])(
+        'the Application summary shows the Valid from date in state %s',
+        async (stateId) => {
+          const $ = await detailPage(
+            anApprovedItemIn(stateId, { effectiveDate: '2026-03-02' })
+          )
+
+          const validFrom = $('[data-testid="application-valid-from"]')
+          expect(
+            squash(validFrom.find('.govuk-summary-list__key').text())
+          ).toBe('Valid from date')
+          expect(
+            squash($('[data-testid="app-detail-value-valid-from"]').text())
+          ).toBe('02 Mar 2026')
+        }
+      )
+
+      // A refusal records the submission date as its effective date.
+      test.each(['duly-made', 'rejected-pending-contact', 'rejected'])(
+        'the Application summary shows no Valid from date in state %s',
+        async (stateId) => {
+          const $ = await detailPage(
+            anApprovedItemIn(stateId, { effectiveDate: '2026-03-02' })
+          )
+
+          expect($('[data-testid="application-valid-from"]')).toHaveLength(0)
+        }
+      )
+
+      test('a New registered ORS takes no date, so shows no Valid from date', async () => {
+        const item = aNewOrsItem({ stateId: 'approved' })
+        item.payload.effectiveDate = '2026-03-02'
+        const $ = await detailPage(item)
+
+        expect($('[data-testid="application-valid-from"]')).toHaveLength(0)
+      })
+
       // RA-667 review (po9.22): its grant adds it to the accreditation too.
       test.each([
         [

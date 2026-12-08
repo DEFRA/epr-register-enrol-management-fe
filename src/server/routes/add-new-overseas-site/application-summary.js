@@ -1,4 +1,5 @@
 import { buildOperatorResponse } from '#/server/routes/add-overseas-site/operator-response.js'
+import { validFromEntry } from '#/server/routes/add-overseas-site/application-summary.js'
 import {
   besFileViewModel,
   buildOrsInterimSite,
@@ -31,8 +32,10 @@ import {
  * @param {object} args
  * @param {object} args.workItem decorated work item
  * Task 013: and the operator's latest response to a query, as add-ORS's.
+ * And, once Approved or Granted, the Valid from date the determination
+ * recorded, as add-ORS's (`validFromEntry`).
  *
- * @returns {{ operatorResponse: object | null, rows: object[], interimSites: object[] }}
+ * @returns {{ validFrom: object | null, operatorResponse: object | null, rows: object[], interimSites: object[] }}
  */
 export function buildAddNewOverseasSiteSummary({ workItem }) {
   const site = workItem?.payload?.site ?? {}
@@ -47,6 +50,8 @@ export function buildAddNewOverseasSiteSummary({ workItem }) {
     values: orDash(read(site))
   }))
   return {
+    // A New registered ORS takes no Valid from date, so shows none.
+    validFrom: approved ? validFromEntry(workItem) : null,
     operatorResponse: buildOperatorResponse({ workItem }),
     rows: approved ? [...rows, besEvidenceRow(site, workItem?.id ?? '')] : rows,
     interimSites: approved ? addedInterimSites(site) : []

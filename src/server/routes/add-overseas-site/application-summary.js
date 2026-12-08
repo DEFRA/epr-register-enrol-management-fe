@@ -116,7 +116,7 @@ const APPROVED_STATE_IDS = new Set([
  *
  * @returns {{ key: string, label: string, value: string } | null}
  */
-function validFromEntry(workItem) {
+export function validFromEntry(workItem) {
   if (!APPROVED_STATE_IDS.has(workItem?.stateId)) {
     return null
   }

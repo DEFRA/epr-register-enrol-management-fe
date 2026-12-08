@@ -36,6 +36,10 @@
   {% include "work-items/ors-operator-response.njk" %}
 
   <h2 class="govuk-heading-m" data-testid="requested-details-heading">Requested details</h2>
+  {# A New approved ORS's Valid from date, as add-ORS's, once approved,  #}
+  {# bordered as the requested details below it.                         #}
+  {% set validFromListClass = '' %}
+  {% include "work-items/ors-valid-from.njk" %}
   <dl class="govuk-summary-list" data-testid="requested-details">
     {% for row in applicationSummary.rows %}
       <div class="govuk-summary-list__row">
