@@ -2,8 +2,8 @@
  * RA-813. An ORS withdrawal (`withdraw-overseas-site`) work item is an
  * in-year change: the Applications list renders it with the in-year change
  * card, its detail page has the ORS header and tabs with the ORS and its
- * interim sites read-only, and it follows the Standard lifecycle with a
- * mandatory payment date, "-" for the charge and an effective date on approval.
+ * interim sites read-only, and it follows the Standard lifecycle with no
+ * payment date, "-" for the charge and an effective date on approval.
  *
  * Route-level: the real server and the real module declarations and
  * templates, only the backend API mocked.
@@ -258,9 +258,8 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="action-query"]')).toHaveLength(0)
     })
 
-    test('shows the payment date the caseworker recorded', async () => {
+    test('shows no payment date, as none is taken (AC4b)', async () => {
       const item = aWithdrawal({ stateId: 'duly-made' })
-      item.payload.paymentDate = '2027-02-10T00:00:00Z'
 
       const $ = await detailPage(item)
 
@@ -269,7 +268,8 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
         .map((_, el) => squash($(el).text()))
         .get()
-      expect(meta).toContain('Payment date: 10 Feb 2027')
+      expect(meta).toContain('Payment date: -')
+      expect(meta).toContain('Charge: -')
     })
   })
 
@@ -280,7 +280,7 @@ describe('RA-813: ORS withdrawal applications', () => {
         details: {
           workItemId: ID,
           chargePence: 0,
-          takesPaymentDate: true,
+          takesPaymentDate: false,
           relatedWorkItems: [
             {
               id: ID,
@@ -304,7 +304,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       }
     }
 
-    test('asks for a payment date and shows the charge and payment reference as "-"', async () => {
+    test('asks for no payment date and shows the charge and payment reference as "-"', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: aWithdrawal() })
       getDulyMakeDetails.mockResolvedValue(dulyMakeDetails())
 
@@ -315,7 +315,10 @@ describe('RA-813: ORS withdrawal applications', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       const $ = cheerio.load(result)
-      expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(1)
+      expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(0)
+      expect(squash($('[data-testid="duly-making-lead"]').text())).toBe(
+        'There is no charge for this application, so there is no payment date to add.'
+      )
       expect(
         squash($('[data-testid="duly-making-charge-amount"]').text())
       ).toBe('-')
@@ -329,24 +332,18 @@ describe('RA-813: ORS withdrawal applications', () => {
       ).toEqual(['Withdraw approved ORS', 'Update approved ORS'])
     })
 
-    test('sends the payment date entered', async () => {
+    test('sends no payment date', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: aWithdrawal() })
       getDulyMakeDetails.mockResolvedValue(dulyMakeDetails())
       dulyMakeWorkItem.mockResolvedValue({
         ok: true,
         workItem: aWithdrawal({ stateId: 'duly-made' })
       })
-      const today = new Date()
 
-      await postForm(
-        DULY_MAKE_URL,
-        `payment-date-day=${today.getDate()}&payment-date-month=${today.getMonth() + 1}&payment-date-year=${today.getFullYear()}`
-      )
+      await postForm(DULY_MAKE_URL, '')
 
       expect(dulyMakeWorkItem).toHaveBeenCalledTimes(1)
-      expect(dulyMakeWorkItem.mock.calls[0][0].paymentDate).toMatch(
-        /^\d{4}-\d{2}-\d{2}$/
-      )
+      expect(dulyMakeWorkItem.mock.calls[0][0].paymentDate).toBeNull()
     })
   })
 

@@ -19,9 +19,8 @@
  * be actively misleading when the problem is not the field.
  *
  * RA-782 / RA-659. A work item with no charge (an ORS update, a new
- * registered ORS) has no payment date (RA-813: an ORS withdrawal is never
- * charged but does take one): the page shows the charge and payment
- * reference as "-", asks for no
+ * registered ORS, an ORS withdrawal) has no payment date: the page shows the
+ * charge and payment reference as "-", asks for no
  * date, and the POST validates and sends none. management-be says which
  * (`takesPaymentDate` on `GET /work-items/{id}/duly-make`, from the work
  * item's charge, RA-659); `takesPaymentDate(typeId)` is only the fallback when that is not to
@@ -109,9 +108,6 @@ function flashBanner(request, banner) {
  *
  * RA-782. `withPaymentDate` is false for a work item that takes no payment
  * date (an ORS update, which is never charged).
- *
- * RA-813. A type that takes a payment date but is never charged (an ORS
- * withdrawal) has `readPaymentDetails` return null: both show "-".
  */
 export function buildPaymentDetails(
   workItem,
@@ -121,11 +117,7 @@ export function buildPaymentDetails(
   if (!withPaymentDate) {
     return { chargeAmount: NO_PAYMENT, paymentReference: NO_PAYMENT }
   }
-  const read = getStandardLifecycle(typeId)?.readPaymentDetails?.(workItem)
-  if (read === null) {
-    return { chargeAmount: NO_PAYMENT, paymentReference: NO_PAYMENT }
-  }
-  const raw = read ?? {}
+  const raw = getStandardLifecycle(typeId)?.readPaymentDetails?.(workItem) ?? {}
   // `formatChargeAmount` returns null for absent/non-integer only. A
   // legitimate 0 formats as "£0.00" and must NOT collapse to "Not provided" —
   // `??` rather than `||` is doing real work here.
@@ -442,8 +434,7 @@ async function renderInvalid(
 
 /**
  * The payment details when the work item could not be re-read: nothing to
- * read, so the same rules as `buildPaymentDetails` apply to an empty item
- * (RA-813: "-" for a type that is never charged, "Not provided" otherwise).
+ * read, so the same rules as `buildPaymentDetails` apply to an empty item.
  */
 function unreadPaymentDetails(typeId, withPaymentDate) {
   return buildPaymentDetails({}, typeId, withPaymentDate)
