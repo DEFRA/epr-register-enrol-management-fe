@@ -187,9 +187,10 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     expect(statusCode).toBe(statusCodes.ok)
     const $ = cheerio.load(result)
     expect($('[data-testid="add-new-overseas-site-detail"]')).toHaveLength(1)
-    expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-      'IYC-ORS-2026-00016'
-    )
+    expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+    expect(
+      squash($('[data-testid="case-header-accreditation-ref"]').text())
+    ).toBe('IYC-ORS-2026-00016')
     expect(squash($('[data-testid="case-header-title"]').text())).toBe(
       'Lisbon Plastics (016)'
     )

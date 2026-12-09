@@ -60,7 +60,6 @@ export const addNewOverseasSiteType = {
   buildCaseHeader: (args) => {
     const approved = isNewApprovedOrs(args.workItem?.payload)
     return buildOrsCaseHeader(args, {
-      withReference: true,
       charged: approved,
       registrationOnly: !approved
     })

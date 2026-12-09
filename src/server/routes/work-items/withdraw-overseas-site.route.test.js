@@ -169,13 +169,14 @@ describe('RA-813: ORS withdrawal applications', () => {
   })
 
   describe('detail page (AC1, AC2)', () => {
-    test('has the reference and "-" for the charge, with no location or submission date', async () => {
+    test('has the reference in the breadcrumb only and "-" for the charge, with no location or submission date', async () => {
       const $ = await detailPage()
 
       expect($('[data-testid="withdraw-overseas-site-detail"]')).toHaveLength(1)
-      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-        'IYC-ORS-2026-00005'
-      )
+      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      expect(
+        squash($('[data-testid="case-header-accreditation-ref"]').text())
+      ).toBe('IYC-ORS-2026-00005')
       expect(squash($('[data-testid="case-header-title"]').text())).toBe(
         'Denmark PR (007)'
       )

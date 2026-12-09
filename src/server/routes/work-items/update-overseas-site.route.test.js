@@ -400,13 +400,14 @@ describe('RA-767 / RA-782: ORS update applications', () => {
   })
 
   describe('detail page', () => {
-    test('has the add-ORS header with the reference and "-" for the charge and payment date, and no location', async () => {
+    test('has the add-ORS header, the reference in the breadcrumb only, "-" for the charge and payment date, and no location', async () => {
       const $ = await detailPage()
 
       expect($('[data-testid="update-overseas-site-detail"]')).toHaveLength(1)
-      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-        'IYC-ORS-2026-00004'
-      )
+      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      expect(
+        squash($('[data-testid="case-header-accreditation-ref"]').text())
+      ).toBe('IYC-ORS-2026-00004')
       expect($('[data-testid="case-header-location"]')).toHaveLength(0)
       expect(squash($('[data-testid="case-header-title"]').text())).toBe(
         'Denmark PR (007)'

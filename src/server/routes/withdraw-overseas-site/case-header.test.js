@@ -28,10 +28,11 @@ function metaValue(header, key) {
 }
 
 describe('RA-813: ORS withdrawal case header', () => {
-  test('AC1: shows the reference above the "Site name (ORS ID)" title', () => {
+  test('AC1: titles with "Site name (ORS ID)", with no caption (the breadcrumb has the reference)', () => {
     const header = headerFor({ site: { siteName: 'Denmark PR', orsId: '7' } })
 
-    expect(header.caption).toBe('IYC-ORS-2026-00004')
+    expect(header.caption).toBeUndefined()
+    expect(header.applicationRef).toBe('IYC-ORS-2026-00004')
     expect(header.title).toBe('Denmark PR (7)')
   })
 

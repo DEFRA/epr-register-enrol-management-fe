@@ -17,10 +17,10 @@ import { NO_VALUE } from './application-summary.js'
  * meta items. Shared here rather than in either type's folder, as no type
  * depends on another's.
  *
- * Add-ORS's has no reference caption: the breadcrumb already shows the
- * reference (user, 2026-11-19). The ORS update's has one (RA-782 AC1), and,
- * as it is never paid for, the "no payment" marker for its charge and payment
- * date (AC4). RA-813: the ORS withdrawal's is the update's layout, never
+ * No ORS header has a reference caption above the title: the breadcrumb
+ * already shows the reference (user, 2026-11-19 for add-ORS, 2026-12-09 for
+ * the rest, in place of RA-782 AC1's caption). The ORS update, as it is never
+ * paid for, has the "no payment" marker for its charge and payment date (AC4). RA-813: the ORS withdrawal's is the update's layout, never
  * charged either, so its charge and payment date read "-" too, though the
  * caseworker records a payment date when duly making it (user, 2026-12-09). No header shows the location: every ORS Application summary
  * does (user, 2026-12-09).
@@ -30,8 +30,6 @@ import { NO_VALUE } from './application-summary.js'
  * @param {object} args.workItem decorated work item
  * @param {object|null} args.assignment assignment view model, when available
  * @param {object} [options]
- * @param {boolean} [options.withReference] show the application reference
- *   above the title
  * @param {boolean} [options.charged] false for a type that is never charged
  * @param {boolean} [options.registrationOnly] true for a type that never
  *   belongs to an accreditation. The payload's `accreditationReference` is
@@ -42,16 +40,13 @@ import { NO_VALUE } from './application-summary.js'
 export function buildOrsCaseHeader(
   { header, workItem, assignment },
   {
-    withReference = false,
     charged = true,
     registrationOnly = isRegistrationOnlyChange(workItem?.payload)
   } = {}
 ) {
   const payload = workItem?.payload ?? {}
-  const caption = withReference ? { caption: header.applicationRef } : {}
   return {
     ...header,
-    ...caption,
     title: siteTitle(payload.site),
     meta: meta({
       workItem,

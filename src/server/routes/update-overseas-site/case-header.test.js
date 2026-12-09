@@ -32,10 +32,11 @@ function metaValue(header, key) {
 }
 
 describe('RA-782: ORS update case header', () => {
-  test('AC1: shows the application reference above the title', () => {
+  test('titles with the site, with no caption (the breadcrumb has the reference)', () => {
     const header = headerFor({ site: { siteName: 'Denmark PR', orsId: '7' } })
 
-    expect(header.caption).toBe('IYC-ORS-2026-00004')
+    expect(header.caption).toBeUndefined()
+    expect(header.applicationRef).toBe('IYC-ORS-2026-00004')
     expect(header.title).toBe('Denmark PR (7)')
   })
 
