@@ -21,8 +21,8 @@ import { NO_VALUE } from './application-summary.js'
  * reference (user, 2026-11-19). The ORS update's has one (RA-782 AC1), and,
  * as it is never paid for, the "no payment" marker for its charge and payment
  * date (AC4). RA-813: the ORS withdrawal's is the update's layout, never
- * charged either, but it still takes a payment date, so that shows as for
- * other types. No header shows the location: every ORS Application summary
+ * charged either, so its charge and payment date read "-" too, though the
+ * caseworker records a payment date when duly making it (user, 2026-12-09). No header shows the location: every ORS Application summary
  * does (user, 2026-12-09).
  *
  * @param {object} args the `buildCaseHeader` arguments

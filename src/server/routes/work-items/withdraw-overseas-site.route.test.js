@@ -192,7 +192,7 @@ describe('RA-813: ORS withdrawal applications', () => {
         'Accreditation number: ACC-REP-PL-0007',
         'Material: Plastic',
         'Charge: -',
-        expect.stringMatching(/^Payment date: /)
+        'Payment date: -'
       ])
     })
 
@@ -255,7 +255,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="action-query"]')).toHaveLength(0)
     })
 
-    test('shows the payment date the caseworker recorded', async () => {
+    test('shows the payment date as "-" once duly made, as for every uncharged type', async () => {
       const item = aWithdrawal({ stateId: 'duly-made' })
       item.payload.paymentDate = '2027-02-10T00:00:00Z'
 
@@ -266,7 +266,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
         .map((_, el) => squash($(el).text()))
         .get()
-      expect(meta).toContain('Payment date: 10 Feb 2027')
+      expect(meta).toContain('Payment date: -')
     })
   })
 

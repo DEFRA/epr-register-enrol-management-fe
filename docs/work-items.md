@@ -391,8 +391,9 @@ has not, been added to the accreditation; provisional copy).
 `withdraw-overseas-site/module.js` ("Withdraw approved ORS") is add-ORS's card and
 tabs over management-be's `withdraw-overseas-site` type. Its header
 (`routes/withdraw-overseas-site/case-header.js`) is the update-ORS layout
-(reference caption) with "-" for the charge; the payment date shows as for
-other types, because Duly make takes a mandatory payment date. Its
+(reference caption) with "-" for the charge and payment date, as for every
+uncharged type, though Duly make still takes a mandatory payment date (user,
+2026-12-09). Its
 `readPaymentDetails` returns `null`, which the shared Duly make page shows as
 "-" for the charge and payment reference. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`), called
