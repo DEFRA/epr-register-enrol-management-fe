@@ -35,7 +35,8 @@ import {
 import {
   CONFIRM_CONTACT_PAGE,
   getStandardLifecycle,
-  lifecyclePageHref
+  lifecyclePageHref,
+  usesRequestPresentation
 } from '../lifecycle.js'
 import { createConfirmContactService } from './service.js'
 
@@ -137,6 +138,28 @@ function renderUnavailable(h, id, result) {
     .code(statusCodes.badGateway)
 }
 
+// RA-812 (the RA-795 design): a type on it names its case "Request ID", as
+// its detail page does.
+function captionFor(typeId, applicationRef) {
+  if (!applicationRef) {
+    return null
+  }
+  return usesRequestPresentation(typeId)
+    ? `Request ID: ${applicationRef}`
+    : `Application number: ${applicationRef}`
+}
+
+/**
+ * RA-812: the approval's banner on Confirm contact, flashed once by the
+ * decision when an approval came straight here (`confirmContactAfterApproval`). Read only once the
+ * page is shown: an item no longer pending contact goes to the detail page,
+ * which shows the banner instead.
+ */
+function readFlashBanner(request) {
+  const flashed = request.yar?.flash?.('flashBanner') ?? []
+  return Array.isArray(flashed) && flashed.length > 0 ? flashed[0] : null
+}
+
 /**
  * The confirm page's view model. `errorSummary` / `fieldError` for an
  * unticked box, `failureBanner` for a backend failure.
@@ -144,7 +167,12 @@ function renderUnavailable(h, id, result) {
 function pageView(
   typeId,
   workItem,
-  { errorSummary = null, fieldError = null, failureBanner = null } = {}
+  {
+    errorSummary = null,
+    fieldError = null,
+    failureBanner = null,
+    flashBanner = null
+  } = {}
 ) {
   const id = workItem.id
   const applicationRef = workItem.payload?.applicationReference ?? null
@@ -152,7 +180,7 @@ function pageView(
   return {
     pageTitle: hasError ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
     heading: PAGE_TITLE,
-    caption: applicationRef ? `Application number: ${applicationRef}` : null,
+    caption: captionFor(typeId, applicationRef),
     breadcrumbs: [
       { text: 'Work items', href: WORK_ITEMS_HREF },
       { text: applicationRef ?? 'Work item', href: detailHref(id) },
@@ -163,7 +191,8 @@ function pageView(
     fieldId: CONFIRM_FIELD_ID,
     errorSummary,
     fieldError,
-    failureBanner
+    failureBanner,
+    flashBanner
   }
 }
 
@@ -220,7 +249,10 @@ export function makeShowConfirmContactController({ typeId }) {
       if (response) {
         return response
       }
-      return h.view(VIEW_PATH, pageView(typeId, workItem))
+      return h.view(
+        VIEW_PATH,
+        pageView(typeId, workItem, { flashBanner: readFlashBanner(request) })
+      )
     }
   }
 }

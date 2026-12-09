@@ -362,6 +362,44 @@ describe('assertValidWorkItemModule', () => {
     )
   })
 
+  // RA-812. The pending-contact banners are checked as the success ones are.
+  test('rejects a Standard-lifecycle pending-contact banner with no text', () => {
+    expect(() =>
+      assertValidWorkItemModule(
+        validModule({
+          type: {
+            standardLifecycle: {
+              readPaymentDetails: () => ({}),
+              pendingContactBanners: { approved: { title: 'Request approved' } }
+            }
+          }
+        })
+      )
+    ).toThrow(
+      /`standardLifecycle.pendingContactBanners.approved` must have a string title and text/
+    )
+  })
+
+  // RA-812. A mistyped flag would otherwise read as true.
+  test.each([
+    'confirmContactAfterApproval',
+    'clearDateOnRefusal',
+    'requestPresentation'
+  ])('rejects a Standard-lifecycle %s that is not a boolean', (flag) => {
+    expect(() =>
+      assertValidWorkItemModule(
+        validModule({
+          type: {
+            standardLifecycle: {
+              readPaymentDetails: () => ({}),
+              [flag]: 'true'
+            }
+          }
+        })
+      )
+    ).toThrow(`standardLifecycle.${flag}\` must be a boolean`)
+  })
+
   // RA-659. A type that is never charged has no payment details to read.
   test('accepts a Standard-lifecycle opt-in with no payment details', () => {
     expect(() =>

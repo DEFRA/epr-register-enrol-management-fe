@@ -73,6 +73,8 @@
 
   {# The ORS's own BES evidence, then any the update adds, each with the  #}
   {# "NEW: " prefix (`newPrefix`, see the DESIGN NOTE in summary-macros). #}
+  {# RA-683: a registered ORS has no BES evidence (besEvidence is null). #}
+  {% if applicationSummary.besEvidence %}
   <div class="govuk-!-margin-bottom-6" data-testid="update-ors-bes-evidence">
     <h3 class="govuk-heading-s">Broadly equivalent standards (BES) evidence</h3>
     {% if applicationSummary.besEvidence.files.length %}
@@ -83,6 +85,7 @@
       <p class="govuk-body" data-testid="app-detail-documents-none">No documents uploaded.</p>
     {% endif %}
   </div>
+  {% endif %}
 
   {# Every active interim site and every one the update adds. One       #}
   {# collapsible section each: open when there is something to review,  #}

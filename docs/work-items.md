@@ -248,9 +248,10 @@ entry as `interimSiteNumber` at confirm contact (`grantedSiteNumber`).
 `add-overseas-site/module.js` is the example.
 
 RA-681. The ORS update type (`update-overseas-site/module.js`) labels each
-item from its site's `selected` with `describeRequestType`: "Update approved
-ORS" when it is true, and otherwise, the flag's absence included, "Update
-registered ORS". Add-ORS is always "Add registered ORS to
+item from its site's `selected` with `describeRequestType`: "Update registered
+ORS" when it is false, and otherwise "Update approved ORS". A missing flag
+means approved (RA-683): the label, the Application summary and the case header
+all read it so, as management-be does. Add-ORS is always "Add registered ORS to
 accreditation".
 
 RA-659. The New registered ORS type (`add-new-overseas-site/module.js`,
@@ -306,8 +307,30 @@ export const myType = {
     effectiveDate: true,
     // Optional (RA-813): what that date is called, "Valid from date" by
     // default. The Make determination page, its errors, the change link and
-    // page and the history rows all use it.
-    effectiveDateLabel: 'Withdrawal effective date',
+    // page and the history rows all use it. RA-812: the ORS withdrawal's is
+    // "Valid to date".
+    effectiveDateLabel: 'Valid to date',
+    // Optional (RA-812 AC04): when true a successful approval redirects to
+    // the Confirm applicant contact page instead of the detail page, which
+    // shows the approval's pending-contact banner once (with the Request ID
+    // under `requestPresentation`); a refusal still lands on the detail
+    // page. Default false.
+    confirmContactAfterApproval: true,
+    // Optional (RA-812 AC09): when true choosing Refused clears a typed date
+    // in the browser (`src/client/javascripts/decision-form.js`), and a
+    // refusal re-rendered with errors shows the date boxes empty. Default
+    // false.
+    clearDateOnRefusal: true,
+    // Optional (RA-812, the RA-795 design): the persistent pending-contact
+    // banner by outcome, each `{ title, text }`. An outcome left out keeps
+    // "Application approved" / "Application refused".
+    pendingContactBanners: { approved, rejected },
+    // Optional (RA-812, the RA-795 design): when true the pending-contact
+    // and "Updated" banners show "Request ID: {applicationReference}", and a
+    // granted case of a type with `effectiveDate` shows the Application
+    // Approval section (`standard-lifecycle/approval-summary.njk`: Status
+    // "Granted", Approved by, and the date). Default false.
+    requestPresentation: true,
     // Optional (RA-782): false for a type that takes no payment date (an ORS
     // update, which is never charged). Its Duly make
     // page shows the charge and payment reference as "-", asks for no payment
@@ -373,7 +396,17 @@ other types, because Duly make takes a mandatory payment date. Its
 `readPaymentDetails` returns `null`, which the shared Duly make page shows as
 "-" for the charge and payment reference. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`), called
-"Withdrawal effective date" throughout (`effectiveDateLabel`). Its Application
+"Valid to date" throughout (`effectiveDateLabel`, RA-812), and goes straight on
+to Confirm applicant contact (`confirmContactAfterApproval`), which shows the
+"Request approved" banner with its Request ID once, and names the case
+"Request ID" in its caption; the confirm page's
+Cancel returns to the detail page, where "Change valid to date" corrects the
+date until contact is confirmed. RA-812 also gives it the RA-795 design's
+"Request approved" / "Request refused" banners with the Request ID
+(`REQUEST_PENDING_CONTACT_BANNERS`, `requestPresentation`), the Request ID on
+the "Updated" banner and, once granted, the Application Approval section above
+the Application details. Awaiting contact, the summary shows the date as
+`valid-to` (`app-detail-row-valid-to`). Its Application
 summary (`routes/withdraw-overseas-site/application-summary.js` and
 `detail-v1.njk`) shows the ORS and its interim sites read-only, with an inset
 saying approval removes them all (shown only when the ORS has interim sites),
@@ -381,6 +414,13 @@ and each interim site's short address when two share a name. There is no
 Query action.
 
 ### ORS update (RA-767 / RA-782)
+
+RA-683. An update of a **registered** ORS (`payload.site.selected` false) has a
+different summary and header from the approved one described below. Its intro
+names the registered ORS; it compares the country, coordinates, state or region,
+postcode and recycling operations as well as the editable details; and it has no
+rejected loads row, BES evidence or interim site sections. Its case header shows
+the registration number in place of the accreditation number.
 
 `update-overseas-site/module.js` ("Update ORS") is add-ORS's
 card, tabs and header (`routes/update-overseas-site/case-header.js`: the

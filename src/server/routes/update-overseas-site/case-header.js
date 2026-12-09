@@ -13,6 +13,11 @@ import { buildOrsCaseHeader } from '#/server/routes/work-items/ors-case-header.j
 export function buildUpdateOverseasSiteHeader(args) {
   return buildOrsCaseHeader(args, {
     withReference: true,
-    charged: false
+    charged: false,
+    // RA-683: a registered ORS's update is of the registration, whether or
+    // not the operator is accredited, so its header shows the registration
+    // number.
+    registrationOnly:
+      args.workItem?.payload?.site?.selected === false ? true : undefined
   })
 }

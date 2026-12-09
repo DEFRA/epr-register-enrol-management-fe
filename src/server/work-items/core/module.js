@@ -153,6 +153,15 @@ const STANDARD_LIFECYCLE_BACKEND_STEPS = [
 
 const STANDARD_LIFECYCLE_BANNER_OUTCOMES = ['approved', 'rejected']
 
+// RA-812. A mistyped `confirmContactAfterApproval: 'false'` would otherwise
+// read as true: the same for the refusal's cleared date and the request
+// presentation.
+const STANDARD_LIFECYCLE_FLAGS = [
+  'confirmContactAfterApproval',
+  'clearDateOnRefusal',
+  'requestPresentation'
+]
+
 /**
  * RA-495. A type opting into the shared Standard-lifecycle pages
  * (`standardLifecycle`, see `standard-lifecycle/lifecycle.js`) that says
@@ -170,9 +179,19 @@ function assertValidStandardLifecycle(type) {
     return
   }
   assertNoPaymentDateFlag(type.id, lifecycle)
+  assertStandardLifecycleFlags(type.id, lifecycle)
   assertPaymentDetailsReader(type.id, lifecycle)
   assertStandardLifecycleBackend(type.id, lifecycle.backend)
-  assertContactConfirmedBanners(type.id, lifecycle.contactConfirmedBanners)
+  assertBannerCopy(
+    type.id,
+    'contactConfirmedBanners',
+    lifecycle.contactConfirmedBanners
+  )
+  assertBannerCopy(
+    type.id,
+    'pendingContactBanners',
+    lifecycle.pendingContactBanners
+  )
 }
 
 function assertNoPaymentDateFlag(typeId, lifecycle) {
@@ -180,6 +199,17 @@ function assertNoPaymentDateFlag(typeId, lifecycle) {
     throw new TypeError(
       `Work item type "${typeId}" \`standardLifecycle.paymentDate\` is no longer supported: the payment date follows the charge`
     )
+  }
+}
+
+function assertStandardLifecycleFlags(typeId, lifecycle) {
+  for (const flag of STANDARD_LIFECYCLE_FLAGS) {
+    const value = lifecycle[flag]
+    if (value !== undefined && typeof value !== 'boolean') {
+      throw new TypeError(
+        `Work item type "${typeId}" \`standardLifecycle.${flag}\` must be a boolean`
+      )
+    }
   }
 }
 
@@ -204,12 +234,12 @@ function assertStandardLifecycleBackend(typeId, backend) {
   }
 }
 
-function assertContactConfirmedBanners(typeId, banners) {
+function assertBannerCopy(typeId, option, banners) {
   for (const outcome of STANDARD_LIFECYCLE_BANNER_OUTCOMES) {
     const banner = banners?.[outcome]
     if (banner !== undefined && !isBannerCopy(banner)) {
       throw new TypeError(
-        `Work item type "${typeId}" \`standardLifecycle.contactConfirmedBanners.${outcome}\` must have a string title and text`
+        `Work item type "${typeId}" \`standardLifecycle.${option}.${outcome}\` must have a string title and text`
       )
     }
   }

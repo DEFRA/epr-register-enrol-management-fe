@@ -24,6 +24,7 @@ import {
 } from '#/server/work-items/core/registry.js'
 import { reAccreditationType } from '#/server/work-items/re-accreditation/module.js'
 import { addOverseasSiteType } from '#/server/work-items/add-overseas-site/module.js'
+import { withdrawOverseasSiteType } from '#/server/work-items/withdraw-overseas-site/module.js'
 import { RE_ACCREDITATION_TYPE_ID } from '#/server/work-items/re-accreditation/type-id.js'
 
 import {
@@ -49,6 +50,7 @@ beforeEach(() => {
   clearWorkItemRegistry()
   registerWorkItemType(reAccreditationType)
   registerWorkItemType(addOverseasSiteType)
+  registerWorkItemType(withdrawOverseasSiteType)
 })
 
 const DETAIL_HREF = '/work-items/wi-1'
@@ -70,7 +72,7 @@ function aDecidableWorkItem(overrides = {}) {
     id: 'wi-1',
     typeId: 're-accreditation',
     stateId: 'assessment-in-progress',
-    payload: { applicationReference: 'RA-REF-001' },
+    payload: { applicationReference: 'RA-REF-001', accreditationYear: 2027 },
     ...overrides
   }
 }
@@ -93,7 +95,16 @@ function makeToolkit() {
 function makeRequest(payload = {}) {
   return {
     params: { id: 'wi-1' },
-    payload,
+    // RA-854: an approval names a valid from date unless a test says otherwise.
+    payload:
+      payload.decision === 'approved' && !('effective-date-day' in payload)
+        ? {
+            'effective-date-day': '1',
+            'effective-date-month': '3',
+            'effective-date-year': '2027',
+            ...payload
+          }
+        : payload,
     yar: { flash: vi.fn() }
   }
 }
@@ -115,10 +126,25 @@ describe('makeShowDecisionController', () => {
           decisionNote: '',
           effectiveDate: { day: '', month: '', year: '' }
         },
-        // Re-accreditation takes no effective date (RA-495 AC6).
-        showEffectiveDate: false,
+        showEffectiveDate: true,
         errorSummary: null,
         breadcrumbs: EXPECTED_BREADCRUMBS
+      })
+    )
+  })
+
+  test('pre-fills the date management-be defaults (RA-854 AC03, AC04)', async () => {
+    mockDecidable({ defaultEffectiveDate: '2027-01-01' })
+    const h = makeToolkit()
+
+    await makeShowDecisionController().handler(makeRequest(), h)
+
+    expect(h.view).toHaveBeenCalledWith(
+      'standard-lifecycle/decision/index',
+      expect.objectContaining({
+        values: expect.objectContaining({
+          effectiveDate: { day: '1', month: '1', year: '2027' }
+        })
       })
     )
   })
@@ -199,7 +225,7 @@ describe('makeSubmitDecisionController', () => {
       workItemId: 'wi-1',
       outcome: 'approved',
       decisionNote: '',
-      effectiveDate: null,
+      effectiveDate: '2027-03-01',
       user: { id: 'u-1', name: 'Alice' }
     })
     expect(request.yar.flash).not.toHaveBeenCalledWith(
@@ -300,7 +326,7 @@ describe('makeSubmitDecisionController', () => {
         values: {
           decision: 'approved',
           decisionNote: longNote,
-          effectiveDate: { day: '', month: '', year: '' }
+          effectiveDate: { day: '1', month: '3', year: '2027' }
         },
         // RA-505: the re-render is still the same page, so it keeps the same
         // trail — this is the path a regression is most likely to miss.
@@ -713,4 +739,99 @@ describe('the effective date on add-ORS', () => {
       )
     }
   )
+})
+
+// RA-812: an ORS withdrawal goes straight on to Confirm applicant contact
+// after an approval (AC04), carrying the approval's banner with it, and
+// its page clears a typed date when Refused is chosen (AC09).
+describe('an ORS withdrawal (RA-812)', () => {
+  const WITHDRAWAL_DECISION_HREF =
+    '/work-items/withdraw-overseas-site/wi-1/decision'
+
+  function mockWithdrawal() {
+    mockDecidable({
+      typeId: 'withdraw-overseas-site',
+      submittedAt: '2027-02-12T10:00:00Z',
+      payload: {
+        applicationReference: 'IYC-ORS-2027-00005',
+        accreditationYear: 2027
+      }
+    })
+  }
+
+  const showFor = (typeId) => makeShowStandardDecisionController({ typeId })
+  const submitFor = (typeId, options) =>
+    makeSubmitStandardDecisionController({ typeId, ...options })
+
+  test('its page is marked to clear a typed date on Refused (AC09)', async () => {
+    mockWithdrawal()
+    const h = makeToolkit()
+
+    await showFor('withdraw-overseas-site').handler(makeRequest(), h)
+
+    expect(h.view).toHaveBeenCalledWith(
+      'standard-lifecycle/decision/index',
+      expect.objectContaining({
+        formAction: WITHDRAWAL_DECISION_HREF,
+        clearDateOnRefusal: true
+      })
+    )
+  })
+
+  test('add-ORS keeps a typed date on Refused', async () => {
+    mockDecidable({ typeId: 'add-overseas-site' })
+    const h = makeToolkit()
+
+    await showFor('add-overseas-site').handler(makeRequest(), h)
+
+    expect(h.view).toHaveBeenCalledWith(
+      'standard-lifecycle/decision/index',
+      expect.objectContaining({ clearDateOnRefusal: false })
+    )
+  })
+
+  test('an approval flashes "Request approved" with the Request ID and goes on to Confirm applicant contact', async () => {
+    mockWithdrawal()
+    const recordWorkItemDecision = vi
+      .fn()
+      .mockResolvedValue({ ok: true, workItem: { id: 'wi-1' } })
+    const request = makeRequest({
+      decision: 'approved',
+      'effective-date-day': '1',
+      'effective-date-month': '12',
+      'effective-date-year': '2027'
+    })
+    const h = makeToolkit()
+
+    await submitFor('withdraw-overseas-site', {
+      service: { recordWorkItemDecision }
+    }).handler(request, h)
+
+    expect(h.redirect).toHaveBeenCalledWith(
+      '/work-items/withdraw-overseas-site/wi-1/confirm-contact'
+    )
+    expect(request.yar.flash).toHaveBeenCalledTimes(1)
+    expect(request.yar.flash).toHaveBeenCalledWith('flashBanner', {
+      type: 'success',
+      title: 'Request approved',
+      text: 'The request was approved. You now need to contact the applicant about the decision.',
+      requestId: 'IYC-ORS-2027-00005'
+    })
+  })
+
+  test('a refusal flashes nothing and lands on the detail page', async () => {
+    mockWithdrawal()
+    const recordWorkItemDecision = vi
+      .fn()
+      .mockResolvedValue({ ok: true, workItem: { id: 'wi-1' } })
+    const request = makeRequest({ decision: 'rejected' })
+    const h = makeToolkit()
+
+    await submitFor('withdraw-overseas-site', {
+      service: { recordWorkItemDecision }
+    }).handler(request, h)
+
+    expect(h.redirect).toHaveBeenCalledWith(DETAIL_HREF)
+    expect(request.yar.flash).not.toHaveBeenCalled()
+  })
 })

@@ -10,7 +10,9 @@
 {#                                                                    #}
 {# Step 2 of the two-step determination. Reached from the "Confirm    #}
 {# applicant contact" button on the detail page while an item is      #}
-{# pending contact. Posting the ticked box is what applies the        #}
+{# pending contact, or (RA-812 AC04) straight from the Make           #}
+{# determination page after an approval of a type that asks for it.  #}
+{# Posting the ticked box is what applies the                         #}
 {# determination: the operator sees the outcome, the SLA clock stops  #}
 {# and (for an approval) the Decision email is sent.                  #}
 {#                                                                    #}
@@ -29,6 +31,23 @@
 
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
+
+      {# RA-812: an approval that came straight here shows, once, the #}
+      {# banner the detail page would have, with "Request ID: …" under it  #}
+      {# on the RA-795 design, as the detail page's flash banner does.     #}
+      {% if flashBanner %}
+        {% set flashBannerHtml %}
+          <p class="govuk-notification-banner__heading">{{ flashBanner.text }}</p>
+          <p class="govuk-body" data-testid="confirm-contact-flash-banner-request-id">Request ID: <strong>{{ flashBanner.requestId }}</strong></p>
+        {% endset %}
+        {{ govukNotificationBanner({
+          type: 'success',
+          titleText: flashBanner.title,
+          text: flashBanner.text,
+          html: flashBannerHtml if flashBanner.requestId else null,
+          attributes: { "data-testid": "confirm-contact-flash-banner" }
+        }) }}
+      {% endif %}
 
       {% if errorSummary %}
         {{ govukErrorSummary({

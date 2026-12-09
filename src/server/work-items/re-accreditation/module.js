@@ -48,7 +48,9 @@ export const reAccreditationType = {
       chargePence: workItem?.payload?.chargeAmountPence,
       paymentReference: workItem?.payload?.paymentReference
     }),
-    backend: reAccreditationLifecycleBackend
+    backend: reAccreditationLifecycleBackend,
+    // RA-854. Approving asks for the accreditation's "Valid from date".
+    effectiveDate: true
   }
   // RA-410. `getTasksForState` and the `TASKS_BY_STATE` map it read are
   // gone. The framework no longer asks a type for tasks — `IWorkItemType`

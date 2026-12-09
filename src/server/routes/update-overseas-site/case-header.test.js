@@ -76,3 +76,27 @@ describe('RA-782: ORS update case header', () => {
     expect(metaValue(header, 'payment-date')).toBe('-')
   })
 })
+
+describe('RA-683: a registered ORS update case header', () => {
+  test('shows the registration number, not an accreditation number', () => {
+    const header = headerFor({
+      registrationReference: 'R26EX0500180001PL',
+      accreditationReference: 'A26EX0500180001PL',
+      site: { siteName: 'Denmark PR', orsId: '7', selected: false }
+    })
+
+    expect(metaKeys(header)).toContain('registration-number')
+    expect(metaKeys(header)).not.toContain('accreditation-number')
+    expect(metaValue(header, 'registration-number')).toBe('R26EX0500180001PL')
+  })
+
+  test('an approved ORS keeps the accreditation number', () => {
+    const header = headerFor({
+      registrationReference: 'R26EX0500180001PL',
+      accreditationReference: 'A26EX0500180001PL',
+      site: { siteName: 'Denmark PR', orsId: '7', selected: true }
+    })
+
+    expect(metaValue(header, 'accreditation-number')).toBe('A26EX0500180001PL')
+  })
+})

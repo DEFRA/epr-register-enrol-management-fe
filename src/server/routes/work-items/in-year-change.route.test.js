@@ -2002,6 +2002,25 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       )
     })
 
+    // RA-812 AC09 clears the date for a withdrawal only.
+    test('a refusal re-rendered with errors keeps the typed date', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+
+      const { result, statusCode } = await postForm(
+        DECISION_URL,
+        `decision=rejected&decisionNote=${'x'.repeat(5001)}&effective-date-day=1&effective-date-month=12&effective-date-year=2026`
+      )
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      const $ = cheerio.load(result)
+      expect($('#effective-date-day').val()).toBe('1')
+      expect($('#effective-date-month').val()).toBe('12')
+      expect($('#effective-date-year').val()).toBe('2026')
+    })
+
     test('submitting no decision re-renders the page with the error and records nothing', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
