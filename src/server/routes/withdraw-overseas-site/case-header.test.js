@@ -68,18 +68,18 @@ describe('RA-813: ORS withdrawal case header', () => {
     expect(metaValue(header, 'charge')).toBe('-')
   })
 
-  test('shows the payment date the caseworker recorded', () => {
+  test('shows the payment date as "-" before duly making (AC4b)', () => {
+    const header = headerFor({ site: {} })
+
+    expect(metaValue(header, 'payment-date')).toBe('-')
+  })
+
+  test('shows the payment date as "-" even when the item holds one (AC4b)', () => {
     const header = headerFor({
       paymentDate: '2026-11-01T00:00:00Z',
       site: {}
     })
 
-    expect(metaValue(header, 'payment-date')).toBe('01 Nov 2026')
-  })
-
-  test('says the payment date is not received before duly making', () => {
-    const header = headerFor({ site: {} })
-
-    expect(metaValue(header, 'payment-date')).not.toBe('-')
+    expect(metaValue(header, 'payment-date')).toBe('-')
   })
 })

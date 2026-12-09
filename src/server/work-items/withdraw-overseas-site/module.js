@@ -28,8 +28,9 @@ const DETAIL_TEMPLATE_V1 = 'withdraw-overseas-site/detail-v1'
  * (reference, location) with the charge "-"; its Application summary shows
  * the ORS and its interim sites read-only.
  *
- * It opts into the shared Standard lifecycle. Duly make takes a mandatory
- * payment date (Q3) and shows the charge and payment reference as "-". An
+ * It opts into the shared Standard lifecycle. As for the ORS update, Duly make
+ * takes no payment date (RA-813 AC4) and shows the charge and payment
+ * reference as "-"; the SLA clock starts when it is duly made. An
  * approval takes the date the ORS leaves the accreditation (Q6), which
  * RA-812 calls its "Valid to date", and goes straight on to Confirm applicant
  * contact. There is no Query action (Q1).
@@ -57,9 +58,9 @@ export const withdrawOverseasSiteType = {
   describeCardSite,
   cardAlwaysShowsSubmittedOn: true,
   standardLifecycle: {
-    // AC4a: never charged, so no charge and no payment reference ("-"), while
-    // the payment date is still taken.
-    readPaymentDetails: () => null,
+    // AC4: never charged, so no `readPaymentDetails`: Duly make shows "-" for
+    // the charge and payment reference and takes no payment date (as for the
+    // ORS update; management-be's `takesPaymentDate` follows its charge of 0).
     // Q2: every item in the same operator request.
     relatedWorkItems: true,
     // Q6: an approval names the date the ORS leaves the accreditation.

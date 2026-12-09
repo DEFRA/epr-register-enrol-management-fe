@@ -52,16 +52,11 @@ export function relatedWorkItemRow(related) {
 
 /**
  * RA-813: a standard-lifecycle type that is never charged: it has no payment
- * details (an ORS update, a new registered ORS) or reads none (an ORS
- * withdrawal, which still takes a payment date).
+ * details (an ORS update, a new registered ORS, an ORS withdrawal).
  */
 function isNeverCharged(typeId) {
   const lifecycle = getStandardLifecycle(typeId)
-  return (
-    lifecycle !== null &&
-    (lifecycle.readPaymentDetails === undefined ||
-      lifecycle.readPaymentDetails({}) === null)
-  )
+  return lifecycle !== null && lifecycle.readPaymentDetails === undefined
 }
 
 /** "Site name (ORS id)", as in the add-ORS case header title. */
