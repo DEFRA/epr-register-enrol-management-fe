@@ -11,7 +11,10 @@ import {
   registerWorkItemType
 } from '../core/registry.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
-import { effectiveDateLabel } from '../core/standard-lifecycle/lifecycle.js'
+import {
+  effectiveDateLabel,
+  takesPaymentDate
+} from '../core/standard-lifecycle/lifecycle.js'
 import { buildPaymentDetails } from '../core/standard-lifecycle/duly-making/controller.js'
 import { workItemModules } from '../modules.js'
 import {
@@ -97,16 +100,24 @@ describe('withdraw-overseas-site module (RA-813)', () => {
     ])
   })
 
-  // AC4 / Q2 / Q3 / Q6: related list, mandatory payment date, effective date.
-  test('opts into the Standard lifecycle with a payment date and an effective date', () => {
+  // AC4 / Q2 / Q6: related list, no payment date, effective date.
+  test('opts into the Standard lifecycle with no payment date and an effective date', () => {
     const { standardLifecycle } = withdrawOverseasSiteType
     expect(standardLifecycle.relatedWorkItems).toBe(true)
     expect(standardLifecycle.effectiveDate).toBe(true)
     expect(standardLifecycle.paymentDate).toBeUndefined()
+    expect(standardLifecycle.readPaymentDetails).toBeUndefined()
     expect(standardLifecycle.backend).toBeUndefined()
   })
 
-  // AC4a: the charge and payment reference read "-", while a payment date is taken.
+  // AC4: with no payment details to read, no payment date is taken.
+  test('takes no payment date when management-be cannot say', () => {
+    registerWorkItemType(withdrawOverseasSiteType)
+
+    expect(takesPaymentDate('withdraw-overseas-site')).toBe(false)
+  })
+
+  // AC4a: the charge and payment reference read "-", as no payment date is taken.
   test('shows the charge and payment reference as "-" on Duly make', () => {
     registerWorkItemType(withdrawOverseasSiteType)
 
@@ -116,7 +127,7 @@ describe('withdraw-overseas-site module (RA-813)', () => {
           payload: { site: { chargePence: 0 }, paymentReference: 'IYC-ORS-1' }
         },
         'withdraw-overseas-site',
-        true
+        false
       )
     ).toEqual({ chargeAmount: '-', paymentReference: '-' })
   })
@@ -126,7 +137,7 @@ describe('withdraw-overseas-site module (RA-813)', () => {
   test('shows "-" for an item that cannot be read', () => {
     registerWorkItemType(withdrawOverseasSiteType)
 
-    expect(buildPaymentDetails({}, 'withdraw-overseas-site', true)).toEqual({
+    expect(buildPaymentDetails({}, 'withdraw-overseas-site', false)).toEqual({
       chargeAmount: '-',
       paymentReference: '-'
     })

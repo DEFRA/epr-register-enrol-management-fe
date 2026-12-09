@@ -283,9 +283,7 @@ export const myType = {
   standardLifecycle: {
     // Required, unless `paymentDate` is false: the raw charge (pence) and
     // payment reference the Duly make page shows. The page formats them and
-    // says "Not provided" for a gap. RA-813: return `null` for a type that is
-    // never charged but still takes a payment date (an ORS withdrawal): both
-    // show "-".
+    // says "Not provided" for a gap.
     readPaymentDetails: (workItem) => ({ chargePence, paymentReference }),
     // Optional: the management-be calls. Each defaults to the type-less
     // Standard-lifecycle endpoint (`POST /work-items/{id}/duly-make`,
@@ -391,11 +389,10 @@ has not, been added to the accreditation; provisional copy).
 `withdraw-overseas-site/module.js` ("Withdraw approved ORS") is add-ORS's card and
 tabs over management-be's `withdraw-overseas-site` type. Its header
 (`routes/withdraw-overseas-site/case-header.js`) is the update-ORS layout
-with "-" for the charge and payment date, as for every
-uncharged type, though Duly make still takes a mandatory payment date (user,
-2026-12-09). Its
-`readPaymentDetails` returns `null`, which the shared Duly make page shows as
-"-" for the charge and payment reference. An approval takes the effective
+with "-" for the charge and payment date, as for every uncharged type. As
+for the ORS update it has no `readPaymentDetails`, so Duly make shows "-" for
+the charge and payment reference and takes no payment date (RA-813 AC4); the
+SLA clock starts when it is duly made. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`), called
 "Valid to date" throughout (`effectiveDateLabel`, RA-812), and goes straight on
 to Confirm applicant contact (`confirmContactAfterApproval`), which shows the

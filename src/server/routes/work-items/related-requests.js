@@ -52,9 +52,8 @@ export function relatedWorkItemRow(related) {
 
 /**
  * RA-813: a request that is never charged: its standard-lifecycle type has no
- * payment details (an ORS update) or reads none (an ORS withdrawal, which
- * still takes a payment date). RA-667: a new ORS reads them only when it is
- * approved, so the request's own `selected` flag decides.
+ * payment details (an ORS update, an ORS withdrawal). RA-667: a new ORS reads
+ * them only when it is approved, so the request's own `selected` flag decides.
  */
 function isNeverCharged(related) {
   const lifecycle = getStandardLifecycle(related.typeId)

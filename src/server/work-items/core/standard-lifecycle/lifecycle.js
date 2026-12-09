@@ -9,10 +9,9 @@
  *
  *   standardLifecycle: {
  *     // Optional; left out by a type that is never charged (an ORS
- *     // update, a new registered ORS). The raw payment values the Duly make
- *     // page shows; the shared page formats them and says "Not provided" for
- *     // a missing one. RA-813: return null for a type that is never charged
- *     // but still takes a payment date (an ORS withdrawal): both show "-".
+ *     // update, a new registered ORS, an ORS withdrawal). The raw payment values
+ *     // the Duly make page shows; the shared page formats them and says "Not
+ *     // provided" for a missing one.
  *     readPaymentDetails: (workItem) => ({ chargePence, paymentReference }),
  *     // Optional. The management-be calls. Each defaults to the type-less
  *     // Standard-lifecycle endpoint (`/work-items/{id}/duly-make` etc.).
