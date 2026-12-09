@@ -589,7 +589,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         .get()
       expect(meta).toEqual([
         'Application type: Add registered ORS to accreditation',
-        'Status: Not started',
+        'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
         'Accreditation number: ACC-REP-PL-0007',

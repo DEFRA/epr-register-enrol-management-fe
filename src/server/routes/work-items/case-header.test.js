@@ -149,7 +149,7 @@ describe('#buildCaseHeader (RA-295 AC01)', () => {
 
     expect(header.meta.map((entry) => [entry.key, entry.label])).toEqual([
       ['request-type', 'Application type'],
-      ['status', 'Status'],
+      ['status', 'Application status'],
       ['assigned-to', 'Assigned to'],
       ['due-on', 'Due date'],
       ['registration-number', 'Registration number'],

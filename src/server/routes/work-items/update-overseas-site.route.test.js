@@ -420,7 +420,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         .get()
       expect(meta).toEqual([
         'Application type: Update registered ORS',
-        'Status: Not started',
+        'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
         'Accreditation number: ACC-REP-PL-0007',

@@ -97,7 +97,7 @@ describe('RA-739 / RA-495: add-ORS case header', () => {
     const header = headerFor(addOrs())
     expect(header.meta.map((entry) => [entry.label, entry.value])).toEqual([
       ['Application type', 'Add registered ORS to accreditation'],
-      ['Status', 'Not started'],
+      ['Application status', 'Not started'],
       ['Assigned to', 'Unassigned'],
       ['Due date', NO_VALUE],
       ['Accreditation number', 'ACC-1'],

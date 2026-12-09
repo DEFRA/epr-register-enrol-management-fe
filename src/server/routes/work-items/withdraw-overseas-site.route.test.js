@@ -187,7 +187,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect(meta).toEqual(
         expect.arrayContaining([
           'Application type: Withdraw approved ORS',
-          'Status: Not started',
+          'Application status: Not started',
           'Assigned to: Unassigned',
           `Due date: ${NO_VALUE}`,
           'Accreditation number: ACC-REP-PL-0007',

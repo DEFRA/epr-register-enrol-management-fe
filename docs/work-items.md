@@ -201,12 +201,13 @@ from its own hooks, never from a check on its category:
   case header and tabs. Related change requests (RA-770,
   `related-requests.controller.js`, labelled "Related change applications (n)" on
   every add-ORS tab from the work item's `payload.submissionSize`)
-  shows an "Accreditation" block (Accreditation number, Status, start date and
-  year, from the same read as Accreditation summary), then "Related change applications
-  (n)": every request in the same submission from management-be's
-  `GET /work-items/{id}/related-work-items?page=`, ten to a page
-  (`govukPagination` only past ten), this request first, each row's reference
-  linking to its own case above the site name. Its
+  shows an "Accreditation" block (Accreditation number, Accreditation status,
+  start date and year, from the same read as Accreditation summary), then
+  "Related change applications (n)": every request in the same submission from
+  management-be's `GET /work-items/{id}/related-work-items?page=`, ten to a page
+  (`govukPagination` only past ten), this request first, its reference in bold
+  and not a link, each other row's reference linking to its own case above the
+  site name. Its
   Additional information and Recycling operations pages are not found, and a
   type without the Accreditation summary or Related change requests tab gets
   not found for those. Each clean file links to

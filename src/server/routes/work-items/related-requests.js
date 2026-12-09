@@ -80,13 +80,18 @@ function siteLabel({ siteName, orsId }) {
  * @param {object} args
  * @param {object} args.related management-be's `related-work-items` body
  * @param {string} args.basePath the tab's own path, for the page links
+ * @param {string} args.currentId the case being viewed, whose row is not a
+ *   link, since it would only reopen this case
  */
-export function buildRelatedRequests({ related, basePath }) {
+export function buildRelatedRequests({ related, basePath, currentId }) {
   const { totalCount, page, pageSize } = related
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
   return {
     totalCount,
-    rows: related.items.map(relatedWorkItemRow),
+    rows: related.items.map((item) => ({
+      ...relatedWorkItemRow(item),
+      current: item.id === currentId
+    })),
     pagination: buildPagination({ basePath, page, totalPages })
   }
 }

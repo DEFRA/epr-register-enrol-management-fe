@@ -201,7 +201,7 @@ export function materialEntry(payload) {
 export function statusEntry(workItem) {
   return {
     key: 'status',
-    label: 'Status',
+    label: 'Application status',
     value: workItem?.stateDisplayName || workItem?.stateId || NO_VALUE,
     // RA-324 (AC08). Status keeps the shared state-badge colour so the
     // case header and the Applications list colour a given status

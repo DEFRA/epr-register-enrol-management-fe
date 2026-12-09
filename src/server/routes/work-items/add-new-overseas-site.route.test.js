@@ -245,7 +245,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       .get()
     expect(meta).toEqual([
       'Application type: New registered ORS',
-      'Status: Not started',
+      'Application status: Not started',
       'Assigned to: Unassigned',
       `Due date: ${NO_VALUE}`,
       'Registration number: R26EX0500030001PL',
