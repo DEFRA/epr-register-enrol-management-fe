@@ -51,8 +51,8 @@
 // number) and the third a quarter wider than the others, so Assigned to's
 // caseworker name does not wrap onto two lines:
 //
-//   Application type     | Status   | Assigned to    | Due date
-//   Registration number  | Material | Charge         | Payment date
+//   Application type     | Application status | Assigned to | Due date
+//   Registration number  | Material           | Charge      | Payment date
 //
 // The rows fall out of the order of `buildCaseHeader().meta` via grid
 // auto-placement, so the template stays a plain loop. Mobile-first: one

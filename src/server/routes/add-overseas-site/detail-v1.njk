@@ -14,7 +14,7 @@
 {# ------------------------------------------------------------------- #}
 {% extends 'work-items/ors-detail-layout.njk' %}
 
-{% from "work-items/summary-macros.njk" import documentItem, newPrefix, siteDetails %}
+{% from "work-items/summary-macros.njk" import documentItem, newPrefix %}
 {% from "action-link/macro.njk" import appActionLink %}
 {% from "govuk/components/button/macro.njk" import govukButton %}
 
@@ -28,82 +28,18 @@
 {# RA-698. "Continue review", the way out of `updated` once the operator    #}
 {# has answered a query. The `data-testid` hooks are an external contract. #}
 {% block lifecycleActionsExtra %}
-  {% if workItem.canContinueReview %}
-    <div data-testid="add-overseas-site-continue-review-cta">
-      <form method="post" action="{{ workItem.continueReviewHref }}" novalidate>
-        <input type="hidden" name="crumb" value="{{ crumb }}" />
-        {{ govukButton({
-          text: "Continue review",
-          classes: "app-case-panel__primary-action",
-          disabled: user.isReadOnly,
-          attributes: { "data-testid": "action-continue-review" }
-        }) }}
-      </form>
-    </div>
-  {% endif %}
+  {% include "work-items/ors-continue-review-cta.njk" %}
 {% endblock %}
 
 {# RA-698 / RA-848. "Query" (submitted, duly made and assessment), in the  #}
 {# action link row under Duly make / Make Determination, as on           #}
 {# re-accreditation. The `data-testid` hooks are an external contract.    #}
 {% block lifecycleActionLinks %}
-  {% if workItem.canQuery %}
-    <div class="app-case-panel__action-links" data-testid="add-overseas-site-query-cta">
-      {{ appActionLink({
-        text: "Query",
-        href: workItem.queryHref,
-        classes: "govuk-link",
-        disabled: user.isReadOnly,
-        testId: "action-query"
-      }) }}
-    </div>
-  {% endif %}
+  {% include "work-items/ors-query-cta.njk" %}
 {% endblock %}
 
 {% block applicationSummary %}
-  {% set response = applicationSummary.operatorResponse %}
-  {% if response %}
-    {# RA-698. The operator's latest response to a query: each changed value  #}
-    {# old -> new, the new BES files, who sent it and when.                    #}
-    <div class="govuk-!-margin-bottom-8" data-testid="operator-response">
-      <h2 class="govuk-heading-m" data-testid="operator-response-heading">Operator response to query</h2>
-      <p class="govuk-body" data-testid="operator-response-meta">
-        Submitted by <span data-testid="operator-response-submitted-by">{{ response.submittedBy }}</span>
-        on <span data-testid="operator-response-submitted-at">{{ response.submittedAt }}</span>
-      </p>
-      {% if response.changes.length %}
-        <dl class="govuk-summary-list" data-testid="operator-response-changes">
-          {% for change in response.changes %}
-            <div class="govuk-summary-list__row" data-testid="operator-response-change-{{ change.key }}">
-              <dt class="govuk-summary-list__key">{{ change.label }}</dt>
-              <dd class="govuk-summary-list__value">
-                {% if change.oldValue %}<span class="govuk-visually-hidden">Previous: </span><span data-testid="operator-response-old-{{ change.key }}">{{ change.oldValue }}</span> <span aria-hidden="true">&rarr;</span> {% endif %}<span class="govuk-visually-hidden">New: </span><strong data-testid="operator-response-new-{{ change.key }}">{{ change.newValue }}</strong>
-              </dd>
-            </div>
-          {% endfor %}
-        </dl>
-      {% endif %}
-      {% for interim in response.interimSites %}
-        <h3 class="govuk-heading-s" data-testid="operator-response-interim-site">Interim site {{ interim.siteNumber }}{% if interim.siteName %}: {{ interim.siteName }}{% endif %}</h3>
-        <dl class="govuk-summary-list">
-          {% for change in interim.changes %}
-            <div class="govuk-summary-list__row">
-              <dt class="govuk-summary-list__key">{{ change.label }}</dt>
-              <dd class="govuk-summary-list__value">
-                {% if change.oldValue %}<span class="govuk-visually-hidden">Previous: </span>{{ change.oldValue }} <span aria-hidden="true">&rarr;</span> {% endif %}<span class="govuk-visually-hidden">New: </span><strong>{{ change.newValue }}</strong>
-              </dd>
-            </div>
-          {% endfor %}
-        </dl>
-      {% endfor %}
-      {% if response.besFiles.length %}
-        <h3 class="govuk-heading-s">New BES evidence</h3>
-        <ul class="govuk-list" data-testid="operator-response-bes-files">
-          {% for file in response.besFiles %}{{ documentItem(file) }}{% endfor %}
-        </ul>
-      {% endif %}
-    </div>
-  {% endif %}
+  {% include "work-items/ors-operator-response.njk" %}
 
   {# The site, under re-accreditation's heading and borderless as its   #}
   {# application details. Every row renders; a missing value is the     #}
@@ -113,17 +49,7 @@
   <h2 class="govuk-heading-m" data-testid="application-details-heading">Application details</h2>
   {# The Valid from date leads, set apart from the site's rows by a gap,  #}
   {# and only once the determination has recorded one.                    #}
-  {% if applicationSummary.validFrom %}
-    <dl class="govuk-summary-list app-summary-list--borderless govuk-!-margin-bottom-6"
-        data-testid="application-valid-from">
-      <div class="govuk-summary-list__row" data-testid="app-detail-row-valid-from">
-        <dt class="govuk-summary-list__key">{{ applicationSummary.validFrom.label }}</dt>
-        <dd class="govuk-summary-list__value" data-testid="app-detail-value-valid-from">
-          <p class="govuk-body govuk-!-margin-bottom-0">{{ applicationSummary.validFrom.value }}</p>
-        </dd>
-      </div>
-    </dl>
-  {% endif %}
+  {% include "work-items/ors-valid-from.njk" %}
   <dl class="govuk-summary-list app-summary-list--borderless" data-testid="application-details">
     {% for row in applicationSummary.rows %}
       <div class="govuk-summary-list__row"
@@ -149,25 +75,7 @@
     {% endfor %}
   </dl>
 
-  {# Interim sites the operator has not withdrawn; no section without any. #}
-  {% if applicationSummary.interimSites.length %}
-    <div class="govuk-!-margin-top-8" data-testid="interim-sites">
-      <h2 class="govuk-heading-m" data-testid="interim-sites-heading">Interim sites ({{ applicationSummary.interimSites.length }})</h2>
-      {# Always open, with no left border (user, 2026-11-20): the name    #}
-      {# is the heading, plus the short address only when two interim    #}
-      {# sites share a name, then the site's rows as borderless.         #}
-      {% for interimSite in applicationSummary.interimSites %}
-        <div class="govuk-!-margin-bottom-4" data-testid="interim-site">
-          <h3 class="govuk-heading-s govuk-!-margin-bottom-2">
-            <span data-testid="interim-site-name">{{ interimSite.siteName }}</span>
-            {% if interimSite.shortAddress %}
-              <br>
-              <span class="govuk-!-font-weight-regular" data-testid="interim-site-summary-address">{{ interimSite.shortAddress }}</span>
-            {% endif %}
-          </h3>
-          {{ siteDetails(interimSite.details, 'interim-site') }}
-        </div>
-      {% endfor %}
-    </div>
-  {% endif %}
+  {# Interim sites the operator has not withdrawn, then RA-667 the ones the #}
+  {# request adds, each tagged with what the request does; no section without any. #}
+  {% include "work-items/ors-interim-sites.njk" %}
 {% endblock %}

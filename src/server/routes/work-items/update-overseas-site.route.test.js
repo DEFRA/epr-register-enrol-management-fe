@@ -400,16 +400,15 @@ describe('RA-767 / RA-782: ORS update applications', () => {
   })
 
   describe('detail page', () => {
-    test('has the add-ORS header with the reference, the location and "-" for the charge and payment date', async () => {
+    test('has the add-ORS header, the reference in the breadcrumb only, "-" for the charge and payment date, and no location', async () => {
       const $ = await detailPage()
 
       expect($('[data-testid="update-overseas-site-detail"]')).toHaveLength(1)
-      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-        'IYC-ORS-2026-00004'
-      )
-      expect(squash($('[data-testid="case-header-location"]').text())).toBe(
-        'Ejbyvvej 12, Industrial Park, Copenhagen, Denmark'
-      )
+      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      expect(
+        squash($('[data-testid="case-header-accreditation-ref"]').text())
+      ).toBe('IYC-ORS-2026-00004')
+      expect($('[data-testid="case-header-location"]')).toHaveLength(0)
       expect(squash($('[data-testid="case-header-title"]').text())).toBe(
         'Denmark PR (007)'
       )
@@ -420,18 +419,32 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         .get()
       expect(meta).toEqual([
         'Application type: Update approved ORS',
-        'Status: Not started',
+        'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
         'Accreditation number: ACC-REP-PL-0007',
-        'Location: Ejbyvvej 12, Industrial Park, Copenhagen, Denmark',
         'Material: Plastic',
         'Charge: -',
-        'Payment date: -',
-        'Submitted by: Sam Operator',
-        'Submitted on: 11 Feb 2027'
+        'Payment date: -'
       ])
     })
+
+    // RA-667 task 014: an ORS update still can't be queried; that is RA-856.
+    test.each(['submitted', 'duly-made', 'assessment-started'])(
+      'offers no Query in a %s application assigned to the user',
+      async (stateId) => {
+        const item = anUpdateItem()
+        Object.assign(item, {
+          stateId,
+          assignedToId: 'test-standard-id',
+          assignedToName: 'Test Standard User'
+        })
+
+        const $ = await detailPage(item)
+
+        expect($('[data-testid="action-query"]')).toHaveLength(0)
+      }
+    )
 
     test('has the four add-ORS tabs, with Application summary active', async () => {
       const $ = await detailPage()

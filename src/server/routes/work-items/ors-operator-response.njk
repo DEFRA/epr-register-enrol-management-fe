@@ -1,0 +1,48 @@
+{# RA-698 / RA-667. The operator's latest response to an ORS query       #}
+{# (`applicationSummary.operatorResponse`): each changed value old -> new, #}
+{# the new BES files, who sent it and when. Nothing without one.          #}
+{% from "work-items/summary-macros.njk" import documentItem %}
+{% set response = applicationSummary.operatorResponse %}
+{% if response %}
+  {# RA-698. The operator's latest response to a query: each changed value  #}
+  {# old -> new, the new BES files, who sent it and when.                    #}
+  <div class="govuk-!-margin-bottom-8" data-testid="operator-response">
+    <h2 class="govuk-heading-m" data-testid="operator-response-heading">Operator response to query</h2>
+    <p class="govuk-body" data-testid="operator-response-meta">
+      Submitted by <span data-testid="operator-response-submitted-by">{{ response.submittedBy }}</span>
+      on <span data-testid="operator-response-submitted-at">{{ response.submittedAt }}</span>
+    </p>
+    {% if response.changes.length %}
+      <dl class="govuk-summary-list" data-testid="operator-response-changes">
+        {% for change in response.changes %}
+          <div class="govuk-summary-list__row" data-testid="operator-response-change-{{ change.key }}">
+            <dt class="govuk-summary-list__key">{{ change.label }}</dt>
+            <dd class="govuk-summary-list__value">
+              {% if change.oldValue %}<span class="govuk-visually-hidden">Previous: </span><span data-testid="operator-response-old-{{ change.key }}">{{ change.oldValue }}</span> <span aria-hidden="true">&rarr;</span> {% endif %}<span class="govuk-visually-hidden">New: </span><strong data-testid="operator-response-new-{{ change.key }}">{{ change.newValue }}</strong>
+            </dd>
+          </div>
+        {% endfor %}
+      </dl>
+    {% endif %}
+    {% for interim in response.interimSites %}
+      <h3 class="govuk-heading-s" data-testid="operator-response-interim-site">{% if interim.isNew %}New interim site{% else %}Interim site {{ interim.siteNumber }}{% endif %}{% if interim.siteName %}: {{ interim.siteName }}{% endif %}</h3>
+      <dl class="govuk-summary-list">
+        {% for change in interim.changes %}
+          <div class="govuk-summary-list__row">
+            <dt class="govuk-summary-list__key">{{ change.label }}</dt>
+            <dd class="govuk-summary-list__value">
+              {% if change.oldValue %}<span class="govuk-visually-hidden">Previous: </span>{{ change.oldValue }} <span aria-hidden="true">&rarr;</span> {% endif %}<span class="govuk-visually-hidden">New: </span><strong>{{ change.newValue }}</strong>
+            </dd>
+          </div>
+        {% endfor %}
+      </dl>
+    {% endfor %}
+    {% if response.besFiles.length %}
+      <h3 class="govuk-heading-s">New BES evidence</h3>
+      <ul class="govuk-list" data-testid="operator-response-bes-files">
+        {% for file in response.besFiles %}{{ documentItem(file) }}{% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+{% endif %}
+

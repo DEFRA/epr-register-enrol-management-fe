@@ -49,10 +49,71 @@ export function buildAddOverseasSiteSummary({ workItem }) {
     // RA-698: the operator's latest response to a query, or null.
     operatorResponse: buildOperatorResponse({ workItem }),
     rows: siteRows(site, workItemId, supplied),
-    interimSites: withShortAddressOnlyForRepeatedNames(
-      buildInterimSites(site, buildOrsInterimSite)
-    )
+    interimSites: withShortAddressOnlyForRepeatedNames(interimSites(site))
   }
+}
+
+// Provisional copy, as the ORS update's summary words it.
+const INTERIM_TAGS = {
+  change: { text: 'Changed', classes: 'govuk-tag--blue' },
+  remove: { text: 'Removed', classes: 'govuk-tag--red' },
+  add: { text: 'New interim site', classes: 'govuk-tag--purple' }
+}
+
+/**
+ * RA-667. The ORS's active interim sites, each as the add would leave it: a
+ * changed one with its requested details, a removed one tagged, then the
+ * ones the add brings, which have no site number until the grant gives them
+ * one. An unchanged site has no tag.
+ */
+function interimSites(site) {
+  const changes = Array.isArray(site.interimSiteChanges)
+    ? site.interimSiteChanges.filter((change) => change != null)
+    : []
+  const changeFor = (interim) =>
+    changes.find(
+      (change) =>
+        change.action !== 'add' &&
+        change.interimSiteId != null &&
+        String(change.interimSiteId) === String(interim.siteId)
+    )
+  const existing = buildInterimSites(site, (interim) => {
+    const change = changeFor(interim)
+    const details =
+      change?.action === 'change' && change.proposed
+        ? { ...change.proposed, siteNumber: interim.siteNumber }
+        : interim
+    return tagged(buildOrsInterimSite(details), change?.action)
+  })
+  const added = changes
+    .filter((change) => change.action === 'add')
+    .map((change) =>
+      tagged(
+        buildOrsInterimSite({
+          ...change.proposed,
+          siteNumber: grantedSiteNumber(change)
+        }),
+        'add'
+      )
+    )
+  return [...existing, ...added]
+}
+
+/**
+ * The number the operator journey's grant gave an interim site an add
+ * created: management-be stores it on the `add` change
+ * (`interimSiteNumber`) when contact is confirmed. Null, so "-", until then.
+ *
+ * @param {{ interimSiteNumber?: string | null }} change
+ * @returns {string | null}
+ */
+export function grantedSiteNumber(change) {
+  return change?.interimSiteNumber || null
+}
+
+function tagged(interimSite, action) {
+  const tag = INTERIM_TAGS[action]
+  return tag ? { ...interimSite, tag } : interimSite
 }
 
 // "Approved" (awaiting the applicant contact) and "Granted".
@@ -70,7 +131,7 @@ const APPROVED_STATE_IDS = new Set([
  *
  * @returns {{ key: string, label: string, value: string } | null}
  */
-function validFromEntry(workItem) {
+export function validFromEntry(workItem) {
   if (!APPROVED_STATE_IDS.has(workItem?.stateId)) {
     return null
   }

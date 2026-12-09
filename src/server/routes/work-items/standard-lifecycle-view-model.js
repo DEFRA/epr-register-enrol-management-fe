@@ -91,7 +91,7 @@ function buildApprovalSummary(workItem, source) {
   const typeId = workItem.typeId
   if (
     !usesRequestPresentation(typeId) ||
-    !takesEffectiveDate(typeId) ||
+    !takesEffectiveDate(typeId, workItem) ||
     workItem.stateId !== STATE_APPROVED
   ) {
     return null

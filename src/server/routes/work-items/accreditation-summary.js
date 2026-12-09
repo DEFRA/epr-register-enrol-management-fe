@@ -252,9 +252,10 @@ export function buildAccreditationSummary({
 
 /**
  * RA-770. The short "Accreditation" block above the Related change requests
- * table, in the design's order: the accreditation number, status (labelled
- * "Status", as in the design), start date and year, built as on the
- * Accreditation summary tab.
+ * table, in the design's order: the accreditation number, status, start date
+ * and year, built as on the Accreditation summary tab. The status keeps that
+ * tab's "Accreditation status" label so it can't be read as the case header's
+ * Application status.
  *
  * @param {object} args
  * @param {object} args.accreditation the operator backend's accreditation
@@ -273,7 +274,7 @@ export function buildAccreditationBrief({
   )
   return [
     byKey.get('accreditation-number'),
-    { ...byKey.get('status'), label: 'Status' },
+    byKey.get('status'),
     byKey.get('accreditation-start-date'),
     byKey.get('accreditation-year')
   ]

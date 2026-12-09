@@ -1,0 +1,15 @@
+{# The Valid from date the determination recorded                       #}
+{# (`applicationSummary.validFrom`), set apart from the site's rows by a #}
+{# gap, and only once there is one to show. Borderless, as the add-ORS   #}
+{# rows, unless the including template sets `validFromListClass`.       #}
+{% if applicationSummary.validFrom %}
+  <dl class="govuk-summary-list {{ validFromListClass | default('app-summary-list--borderless') }} govuk-!-margin-bottom-6"
+      data-testid="application-valid-from">
+    <div class="govuk-summary-list__row" data-testid="app-detail-row-valid-from">
+      <dt class="govuk-summary-list__key">{{ applicationSummary.validFrom.label }}</dt>
+      <dd class="govuk-summary-list__value" data-testid="app-detail-value-valid-from">
+        <p class="govuk-body govuk-!-margin-bottom-0">{{ applicationSummary.validFrom.value }}</p>
+      </dd>
+    </div>
+  </dl>
+{% endif %}

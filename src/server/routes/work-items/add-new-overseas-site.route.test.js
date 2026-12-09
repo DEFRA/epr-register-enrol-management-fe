@@ -28,7 +28,9 @@ vi.mock(
     dulyMakeWorkItem: vi.fn(),
     getDulyMakeDetails: vi.fn(),
     recordWorkItemDecision: vi.fn(),
-    confirmWorkItemApplicantContact: vi.fn()
+    confirmWorkItemApplicantContact: vi.fn(),
+    raiseWorkItemQuery: vi.fn(),
+    continueReviewWorkItem: vi.fn()
   })
 )
 
@@ -42,7 +44,9 @@ const {
   dulyMakeWorkItem,
   getDulyMakeDetails,
   recordWorkItemDecision,
-  confirmWorkItemApplicantContact
+  confirmWorkItemApplicantContact,
+  raiseWorkItemQuery,
+  continueReviewWorkItem
 } = await import('#/server/common/helpers/backend-api/backend-api.js')
 
 const ID = '65900001-0000-4000-8000-000000000001'
@@ -183,15 +187,14 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     expect(statusCode).toBe(statusCodes.ok)
     const $ = cheerio.load(result)
     expect($('[data-testid="add-new-overseas-site-detail"]')).toHaveLength(1)
-    expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-      'IYC-ORS-2026-00016'
-    )
+    expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+    expect(
+      squash($('[data-testid="case-header-accreditation-ref"]').text())
+    ).toBe('IYC-ORS-2026-00016')
     expect(squash($('[data-testid="case-header-title"]').text())).toBe(
       'Lisbon Plastics (016)'
     )
-    expect(squash($('[data-testid="case-header-location"]').text())).toBe(
-      '1 Rua Nova, Lisbon, Portugal'
-    )
+    expect($('[data-testid="case-header-location"]')).toHaveLength(0)
     expect(squash($('[data-testid="case-header-request-type"]').text())).toBe(
       'New registered ORS'
     )
@@ -241,16 +244,13 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       .get()
     expect(meta).toEqual([
       'Application type: New registered ORS',
-      'Status: Not started',
+      'Application status: Not started',
       'Assigned to: Unassigned',
       `Due date: ${NO_VALUE}`,
       'Registration number: R26EX0500030001PL',
-      'Location: 1 Rua Nova, Lisbon, Portugal',
       'Material: Plastic',
       'Charge: -',
-      'Payment date: -',
-      'Submitted by: Jane Smith',
-      'Submitted on: 02 Dec 2026'
+      'Payment date: -'
     ])
   })
 
@@ -602,5 +602,633 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
         ).toContain(text)
       }
     )
+  })
+
+  // RA-667: a New approved ORS, a new ORS the operator is adding to their
+  // accreditation, is charged and carries the accreditation answers.
+  describe('a New approved ORS (RA-667)', () => {
+    function anApprovedItem() {
+      const item = aNewOrsItem()
+      item.payload.accreditationReference = 'A26EX0500030001PL'
+      item.payload.chargePence = 32800
+      item.payload.paymentReference = 'PR/PK/EXP/500030'
+      Object.assign(item.payload.site, {
+        selected: true,
+        country: 'India',
+        code1: 'B3011',
+        code2: 'B3020',
+        repatriatedLoads: 'Returned to the UK.',
+        conditionsOfExport: false,
+        besEvidence: {
+          files: [
+            {
+              fileId: 'f1',
+              filename: 'bes.pdf',
+              scanStatus: 'Clean',
+              besEvidenceValidFromDate: '2026-01-01',
+              besEvidenceExpiryDate: '2027-01-01'
+            }
+          ]
+        },
+        chargePence: 32800
+      })
+      return item
+    }
+
+    test('the header has the Accreditation number and the £328.00 charge', async () => {
+      const $ = await detailPage(anApprovedItem())
+
+      const meta = $(
+        '[data-testid="case-header-meta"] .app-case-header__meta-item'
+      )
+        .map((_, el) => squash($(el).text()))
+        .get()
+      expect(meta).toContain('Application type: New approved ORS')
+      expect(meta).toContain('Accreditation number: A26EX0500030001PL')
+      expect(meta).toContain('Charge: £328.00')
+      expect(meta.join(' ')).not.toContain('Registration number')
+    })
+
+    // RA-667 review (po9.21): it joins an accreditation, so the tab shows that
+    // accreditation, read live, as for the other accreditation changes.
+    test('the Accreditation summary shows the accreditation it joins', async () => {
+      getAccreditationSummary.mockResolvedValueOnce({
+        ok: true,
+        accreditation: {
+          organisationName: 'Acme Recycling Ltd',
+          organisationNumber: 500030,
+          accreditationNumber: 'A26EX0500030001PL',
+          registrationNumber: 'R26EX0500030001PL',
+          accreditationYear: 2026,
+          wasteProcessingType: 'exporter',
+          material: 'plastic',
+          overseasSites: []
+        },
+        accreditationStartDate: '2026-01-01'
+      })
+
+      const $ = await detailPage(
+        anApprovedItem(),
+        `${DETAIL_URL}/accreditation-summary`
+      )
+
+      expect(getAccreditationSummary).toHaveBeenCalledWith(
+        expect.objectContaining({ workItemId: ID })
+      )
+      expect(
+        $('[data-testid="accreditation-summary-unavailable"]')
+      ).toHaveLength(0)
+      expect(
+        squash($('[data-testid="acc-summary-row-accreditation-number"]').text())
+      ).toContain('A26EX0500030001PL')
+    })
+
+    test('the Application summary adds the accreditation answers and BES evidence', async () => {
+      const $ = await detailPage(anApprovedItem())
+
+      const value = (key) =>
+        squash($(`[data-testid="requested-details-${key}"]`).text())
+      expect(value('site-name')).toBe('Lisbon Plastics')
+      expect(value('basel-codes')).toBe('B3011, B3020')
+      expect(value('repatriated-loads')).toBe('Returned to the UK.')
+      expect(value('conditions-of-export')).toBe('No')
+      expect(value('bes-evidence')).toContain('bes.pdf')
+    })
+
+    test('an answer it does not have shows the dash', async () => {
+      const item = anApprovedItem()
+      delete item.payload.site.conditionsOfExport
+      item.payload.site.besEvidence = { files: [] }
+      const $ = await detailPage(item)
+
+      expect(
+        squash(
+          $('[data-testid="requested-details-conditions-of-export"]').text()
+        )
+      ).toBe(NO_VALUE)
+      expect(
+        $('[data-testid="requested-details-documents-none"]')
+      ).toHaveLength(1)
+    })
+
+    // Task 012: the interim sites it adds, as cards with no site number until
+    // the grant numbers them.
+    test('the Application summary shows its interim sites with Site number "-"', async () => {
+      const item = anApprovedItem()
+      item.payload.site.interimSiteChanges = [
+        {
+          changeId: 'c1',
+          action: 'add',
+          interimSiteId: null,
+          proposed: {
+            siteName: 'Vigo Depot',
+            addressLine1: '1 Calle Mayor',
+            townOrCity: 'Vigo',
+            country: 'Spain',
+            contactName: 'Luis Perez',
+            contactEmail: 'luis@example.com',
+            contactPhone: '0123456789',
+            operationCodes: ['R3', 'R13']
+          }
+        }
+      ]
+      const $ = await detailPage(item)
+
+      expect(squash($('[data-testid="interim-sites-heading"]').text())).toBe(
+        'Interim sites (1)'
+      )
+      const card = $('[data-testid="interim-site"]')
+      expect(card).toHaveLength(1)
+      expect(
+        squash(card.find('[data-testid="interim-site-name"]').text())
+      ).toBe('Vigo Depot')
+      expect(
+        squash(card.find('[data-testid="interim-site-site-number"]').text())
+      ).toBe(NO_VALUE)
+      expect(
+        squash(card.find('[data-testid="interim-site-contact-name"]').text())
+      ).toBe('Luis Perez')
+    })
+
+    test('once Granted, each interim site shows the number the grant gave it', async () => {
+      const item = anApprovedItem()
+      item.stateId = 'approved'
+      item.payload.effectiveDate = '2026-03-02'
+      item.payload.site.interimSiteChanges = [
+        {
+          changeId: 'c1',
+          action: 'add',
+          interimSiteId: 902599,
+          interimSiteNumber: '004',
+          proposed: { siteName: 'Vigo Depot', country: 'Spain' }
+        },
+        {
+          changeId: 'c2',
+          action: 'add',
+          interimSiteId: 902600,
+          interimSiteNumber: '005',
+          proposed: { siteName: 'Porto Depot', country: 'Portugal' }
+        }
+      ]
+      const $ = await detailPage(item)
+
+      const numbers = $('[data-testid="interim-site"]')
+        .map((_, el) =>
+          squash($(el).find('[data-testid="interim-site-site-number"]').text())
+        )
+        .get()
+      expect(numbers).toEqual(['004', '005'])
+    })
+
+    test('with no interim sites, or as a New registered ORS, there is no interim section', async () => {
+      const approved = await detailPage(anApprovedItem())
+      expect(approved('[data-testid="interim-sites"]')).toHaveLength(0)
+
+      const registered = await detailPage()
+      expect(registered('[data-testid="interim-sites"]')).toHaveLength(0)
+    })
+
+    test('a New registered ORS has no accreditation answers', async () => {
+      const $ = await detailPage()
+
+      expect($('[data-testid="requested-details-basel-codes"]')).toHaveLength(0)
+      expect($('[data-testid="requested-details-bes-evidence"]')).toHaveLength(
+        0
+      )
+    })
+
+    test('Duly make shows its charge and payment reference and asks for the payment date', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: anApprovedItem() })
+      getDulyMakeDetails.mockResolvedValue({
+        ok: true,
+        details: {
+          workItemId: ID,
+          chargePence: 32800,
+          takesPaymentDate: true,
+          relatedWorkItems: [
+            {
+              id: ID,
+              typeId: 'add-new-overseas-site',
+              stateId: 'submitted',
+              applicationReference: 'IYC-ORS-2026-00016',
+              siteName: 'Lisbon Plastics',
+              orsId: '016',
+              selected: true,
+              chargePence: 32800
+            },
+            {
+              id: SIBLING_ID,
+              typeId: 'add-new-overseas-site',
+              stateId: 'submitted',
+              applicationReference: 'IYC-ORS-2026-00017',
+              siteName: 'Porto Polymers',
+              orsId: '017',
+              selected: false,
+              chargePence: 0
+            }
+          ]
+        }
+      })
+
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: DULY_MAKE_URL
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect(
+        squash($('[data-testid="duly-making-charge-amount"]').text())
+      ).toBe('£328.00')
+      expect(
+        squash($('[data-testid="duly-making-payment-reference"]').text())
+      ).toBe('PR/PK/EXP/500030')
+      expect(
+        $('[data-testid="duly-making-payment-date"]').length
+      ).toBeGreaterThan(0)
+      expect(
+        $('[data-testid="duly-making-related-type"]')
+          .map((_, el) => squash($(el).text()))
+          .get()
+      ).toEqual(['New approved ORS', 'New registered ORS'])
+      expect(
+        $('[data-testid="duly-making-related-charge"]')
+          .map((_, el) => squash($(el).text()))
+          .get()
+      ).toEqual(['£328.00', '-'])
+    })
+
+    // RA-667 task 011: approving it is approving it onto the accreditation, so
+    // the regulator enters the Valid from date, as for an add-ORS.
+    describe('determination', () => {
+      const anApprovedItemIn = (stateId, payload = {}) => {
+        const item = anApprovedItem()
+        item.stateId = stateId
+        item.assignedToId = 'test-standard-id'
+        item.assignedToName = 'Test Standard User'
+        Object.assign(item.payload, payload)
+        return item
+      }
+
+      test('the Make determination page asks for the Valid from date', async () => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('duly-made')
+        })
+
+        const { result, statusCode } = await server.inject({
+          method: 'GET',
+          url: DECISION_URL
+        })
+
+        expect(statusCode).toBe(statusCodes.ok)
+        const $ = cheerio.load(result)
+        const group = $('[data-testid="log-decision-effective-date-group"]')
+        expect(group).toHaveLength(1)
+        expect(squash(group.text())).toContain('Valid from date')
+      })
+
+      test('an approval without a Valid from date is refused in place', async () => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('assessment-started')
+        })
+
+        const { result, statusCode } = await postForm(
+          DECISION_URL,
+          'decision=approved'
+        )
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        const $ = cheerio.load(result)
+        expect(
+          squash($('[data-testid="effective-date-error"]').text())
+        ).toContain('Enter the valid from date')
+        expect(recordWorkItemDecision).not.toHaveBeenCalled()
+      })
+
+      test('an approval sends the entered Valid from date', async () => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('assessment-started')
+        })
+        recordWorkItemDecision.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('approved-pending-contact')
+        })
+
+        const { statusCode } = await postForm(
+          DECISION_URL,
+          'decision=approved&effective-date-day=2&effective-date-month=3&effective-date-year=2026'
+        )
+
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(recordWorkItemDecision.mock.calls[0][0]).toMatchObject({
+          workItemId: ID,
+          outcome: 'approved',
+          effectiveDate: '2026-03-02'
+        })
+      })
+
+      test('a refusal takes no Valid from date', async () => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('assessment-started')
+        })
+        recordWorkItemDecision.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItemIn('rejected-pending-contact')
+        })
+
+        const { statusCode } = await postForm(DECISION_URL, 'decision=rejected')
+
+        expect(statusCode).toBe(statusCodes.redirect)
+        expect(
+          recordWorkItemDecision.mock.calls[0][0].effectiveDate ?? null
+        ).toBeNull()
+      })
+
+      test('an approval awaiting contact offers Change valid from date', async () => {
+        const $ = await detailPage(
+          anApprovedItemIn('approved-pending-contact', {
+            effectiveDate: '2026-03-02'
+          })
+        )
+
+        expect($('[data-testid="change-valid-from-link"]')).toHaveLength(1)
+      })
+
+      // As add-ORS's: the Valid from date the determination recorded leads
+      // the Application summary once the case is Approved or Granted.
+      test.each(['approved-pending-contact', 'approved'])(
+        'the Application summary shows the Valid from date in state %s',
+        async (stateId) => {
+          const $ = await detailPage(
+            anApprovedItemIn(stateId, { effectiveDate: '2026-03-02' })
+          )
+
+          const validFrom = $('[data-testid="application-valid-from"]')
+          expect(
+            squash(validFrom.find('.govuk-summary-list__key').text())
+          ).toBe('Valid from date')
+          expect(
+            squash($('[data-testid="app-detail-value-valid-from"]').text())
+          ).toBe('02 Mar 2026')
+        }
+      )
+
+      // A refusal records the submission date as its effective date.
+      test.each(['duly-made', 'rejected-pending-contact', 'rejected'])(
+        'the Application summary shows no Valid from date in state %s',
+        async (stateId) => {
+          const $ = await detailPage(
+            anApprovedItemIn(stateId, { effectiveDate: '2026-03-02' })
+          )
+
+          expect($('[data-testid="application-valid-from"]')).toHaveLength(0)
+        }
+      )
+
+      test('a New registered ORS takes no date, so shows no Valid from date', async () => {
+        const item = aNewOrsItem({ stateId: 'approved' })
+        item.payload.effectiveDate = '2026-03-02'
+        const $ = await detailPage(item)
+
+        expect($('[data-testid="application-valid-from"]')).toHaveLength(0)
+      })
+
+      // RA-667 review (po9.22): its grant adds it to the accreditation too.
+      test.each([
+        [
+          'approved-pending-contact',
+          'approved',
+          'The applicant has been contacted and the overseas reprocessing site has been added to their registration and accreditation.'
+        ],
+        [
+          'rejected-pending-contact',
+          'rejected',
+          'The applicant has been contacted and the overseas reprocessing site has not been added to their registration or accreditation.'
+        ]
+      ])(
+        'confirming contact on a %s New approved ORS names the accreditation too',
+        async (stateId, closedStateId, text) => {
+          getWorkItem.mockResolvedValue({
+            ok: true,
+            workItem: anApprovedItemIn(stateId)
+          })
+          confirmWorkItemApplicantContact.mockResolvedValue({
+            ok: true,
+            workItem: anApprovedItemIn(closedStateId)
+          })
+
+          const posted = await postForm(CONFIRM_URL, 'applicantContacted=yes')
+
+          expect(confirmWorkItemApplicantContact).toHaveBeenCalledTimes(1)
+          getWorkItem.mockResolvedValue({
+            ok: true,
+            workItem: anApprovedItemIn(closedStateId)
+          })
+          const $ = await followRedirect(posted)
+          expect(
+            squash($('[data-testid="work-item-flash-banner"]').text())
+          ).toContain(text)
+        }
+      )
+    })
+  })
+
+  // RA-667 task 013: both new ORS types are queried as an add-ORS is (RA-698):
+  // Query before and after duly making, the reason-only query, the operator's
+  // response and Continue review.
+  describe('querying a new ORS (RA-667)', () => {
+    const QUERY_URL = `/work-items/${ID}/query`
+    const CONTINUE_URL = `/work-items/add-new-overseas-site/${ID}/continue-review`
+
+    function anItem({ approved = false, stateId = 'submitted', ...rest } = {}) {
+      const item = aNewOrsItem({
+        stateId,
+        assignedToName: 'Test Standard User'
+      })
+      item.assignedToId = 'test-standard-id'
+      Object.assign(item, rest)
+      if (approved) {
+        item.payload.accreditationReference = 'A26EX0500030001PL'
+        item.payload.chargePence = 32800
+        Object.assign(item.payload.site, {
+          selected: true,
+          country: 'India',
+          code1: 'B3011',
+          chargePence: 32800,
+          besEvidence: { files: [] }
+        })
+      }
+      return item
+    }
+
+    test.each([
+      [false, 'submitted'],
+      [false, 'duly-made'],
+      [true, 'submitted'],
+      [true, 'assessment-started']
+    ])(
+      'offers Query (approved: %s) in a %s application',
+      async (approved, stateId) => {
+        const $ = await detailPage(anItem({ approved, stateId }))
+
+        const link = $('[data-testid="action-query"]')
+        expect(squash(link.text())).toBe('Query')
+        expect(link.attr('href')).toBe(QUERY_URL)
+      }
+    )
+
+    test.each(['queried', 'updated', 'approved'])(
+      'does not offer Query in a %s application',
+      async (stateId) => {
+        const $ = await detailPage(anItem({ stateId }))
+
+        expect($('[data-testid="action-query"]')).toHaveLength(0)
+      }
+    )
+
+    test('the query form names the ORS and asks for a reason alone', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItem({ approved: true })
+      })
+
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: QUERY_URL
+      })
+      const $ = cheerio.load(result)
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(squash($('[data-testid="query-ors-name"]').text())).toBe(
+        'Lisbon Plastics'
+      )
+      expect(squash($('[data-testid="query-scope"]').text())).toBe(
+        'Overseas reprocessing site and BES evidence'
+      )
+      expect($('input[name="sections"]')).toHaveLength(0)
+    })
+
+    test('a New registered ORS query has no BES part', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: anItem() })
+
+      const { result } = await server.inject({ method: 'GET', url: QUERY_URL })
+      const $ = cheerio.load(result)
+
+      expect(squash($('[data-testid="query-scope"]').text())).toBe(
+        'Overseas reprocessing site'
+      )
+      expect(squash($('[data-testid="query-lead"]').text())).not.toContain(
+        'BES'
+      )
+    })
+
+    test('posts the reason alone to the backend', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: anItem() })
+      raiseWorkItemQuery.mockResolvedValue({ ok: true, workItem: anItem() })
+
+      const { statusCode, headers } = await postForm(
+        QUERY_URL,
+        new URLSearchParams({ reason: 'Check the address' }).toString()
+      )
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(DETAIL_URL)
+      const [args] = raiseWorkItemQuery.mock.calls[0]
+      expect(args).toMatchObject({
+        workItemId: ID,
+        typeId: 'add-new-overseas-site',
+        reason: 'Check the address'
+      })
+      expect(args.sections).toBeUndefined()
+    })
+
+    test('an answered query offers Continue review and shows the operator response', async () => {
+      const item = anItem({
+        approved: true,
+        stateId: 'updated',
+        originStateId: 'assessment-started'
+      })
+      item.payload.latestQueryResponse = {
+        submittedAt: '2026-12-03T10:00:00Z',
+        responderContactDetails: { fullName: 'Ada Operator', role: 'Director' },
+        siteChanges: { siteName: { from: 'Old name', to: 'Lisbon Plastics' } },
+        interimSiteChanges: [],
+        besEvidenceFiles: [
+          { fileId: 'file-2', filename: 'new-bes.pdf', s3Key: 'bes/file-2.pdf' }
+        ]
+      }
+
+      const $ = await detailPage(item)
+
+      const form = $(
+        '[data-testid="add-overseas-site-continue-review-cta"] form'
+      )
+      expect(form.attr('action')).toBe(CONTINUE_URL)
+      expect(
+        squash($('[data-testid="operator-response-heading"]').text())
+      ).toBe('Operator response to query')
+      expect(
+        squash($('[data-testid="operator-response-new-siteName"]').text())
+      ).toBe('Lisbon Plastics')
+      expect(
+        squash($('[data-testid="operator-response-bes-files"]').text())
+      ).toContain('new-bes.pdf')
+    })
+
+    // RA-667 task 014: a New registered ORS answered after duly making.
+    test('an answered New registered ORS query offers Continue review and shows the response with no BES part', async () => {
+      const item = anItem({
+        stateId: 'updated',
+        originStateId: 'duly-made'
+      })
+      item.payload.latestQueryResponse = {
+        submittedAt: '2026-12-03T10:00:00Z',
+        responderContactDetails: { fullName: 'Ada Operator', role: 'Director' },
+        siteChanges: { siteName: { from: 'Old name', to: 'Lisbon Plastics' } },
+        interimSiteChanges: [],
+        besEvidenceFiles: []
+      }
+
+      const $ = await detailPage(item)
+
+      expect(
+        $('[data-testid="add-overseas-site-continue-review-cta"] form').attr(
+          'action'
+        )
+      ).toBe(CONTINUE_URL)
+      expect(
+        squash($('[data-testid="operator-response-new-siteName"]').text())
+      ).toBe('Lisbon Plastics')
+      expect($('[data-testid="operator-response-bes-files"]')).toHaveLength(0)
+    })
+
+    test('an item answered before it was duly made offers no Continue review', async () => {
+      const $ = await detailPage(
+        anItem({ stateId: 'updated', originStateId: 'submitted' })
+      )
+
+      expect(
+        $('[data-testid="add-overseas-site-continue-review-cta"]')
+      ).toHaveLength(0)
+    })
+
+    test('Continue review posts to the backend and returns to the case', async () => {
+      continueReviewWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItem({ stateId: 'assessment-in-progress' })
+      })
+
+      const { statusCode, headers } = await postForm(CONTINUE_URL, '')
+
+      expect(statusCode).toBe(statusCodes.redirect)
+      expect(headers.location).toBe(DETAIL_URL)
+      expect(continueReviewWorkItem).toHaveBeenCalledWith(
+        expect.objectContaining({ workItemId: ID })
+      )
+    })
   })
 })

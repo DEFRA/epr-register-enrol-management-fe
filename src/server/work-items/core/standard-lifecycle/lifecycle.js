@@ -23,12 +23,14 @@
  *     relatedWorkItems: true,
  *     // Optional. The "Applicant contacted" success banner's copy by
  *     // outcome, `{ title, text }` each; an outcome left out keeps the
- *     // default (accreditation granted / refused).
+ *     // default (accreditation granted / refused). RA-667: or a function of
+ *     // the work item, for a type whose copy differs by item.
  *     contactConfirmedBanners: { approved, rejected },
  *     // Optional. RA-495 AC6: when true the Make determination page asks
  *     // for a valid from date, required on approval and hidden on refusal
  *     // (see `decision/effective-date.js`), and (RA-800) it can be
- *     // corrected while the approval awaits applicant contact.
+ *     // corrected while the approval awaits applicant contact. RA-667: or a
+ *     // function of the work item, for a type that takes it for some only.
  *     effectiveDate: true,
  *     // Optional. RA-813: what that date is called, default "Valid from
  *     // date". RA-812: an ORS withdrawal's is the date the ORS is valid to,
@@ -112,12 +114,19 @@ export function getStandardLifecycle(typeId) {
 
 /**
  * RA-495 AC6: does the type's Make determination page take an effective date?
+ * RA-667: `standardLifecycle.effectiveDate` may be a function of the work item,
+ * for a type that takes one for some of its work items only (a new ORS takes
+ * one when it is a New approved ORS).
  *
  * @param {string | null | undefined} typeId
+ * @param {object} [workItem]
  * @returns {boolean}
  */
-export function takesEffectiveDate(typeId) {
-  return getStandardLifecycle(typeId)?.effectiveDate === true
+export function takesEffectiveDate(typeId, workItem) {
+  const effectiveDate = getStandardLifecycle(typeId)?.effectiveDate
+  return typeof effectiveDate === 'function'
+    ? effectiveDate(workItem) === true
+    : effectiveDate === true
 }
 
 export const DEFAULT_EFFECTIVE_DATE_LABEL = 'Valid from date'

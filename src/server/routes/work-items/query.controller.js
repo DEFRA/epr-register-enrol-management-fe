@@ -31,7 +31,8 @@ import {
   isExporterApplication,
   overseasSiteAddressLines
 } from './application-summary.js'
-import { ADD_OVERSEAS_SITE_TYPE_ID } from '#/server/work-items/add-overseas-site/type-id.js'
+import { isOrsQueryType } from '#/server/work-items/core/ors-query-type.js'
+import { ADD_NEW_OVERSEAS_SITE_TYPE_ID } from '#/server/work-items/add-new-overseas-site/type-id.js'
 import {
   evaluateQueryEligibility,
   QUERY_ELIGIBILITY
@@ -94,20 +95,28 @@ function sectionOptions(selected, isExporter) {
   )
 }
 
-const isAddOrs = (workItem) => workItem?.typeId === ADD_OVERSEAS_SITE_TYPE_ID
+// RA-667: a new ORS (approved or registered) is queried as an add-ORS is.
+const isAddOrs = (workItem) => isOrsQueryType(workItem?.typeId)
 
 /**
  * RA-698. The ORS an add-ORS query is about, for the form to show: its name,
  * ORS id and location (from the one site on the work item's payload).
+ * RA-667: `includesBes` is false for a New registered ORS, which has no BES
+ * evidence, so its query is about the ORS alone.
  */
 function addOrsSiteSummary(workItem) {
   const site = workItem?.payload?.site ?? {}
   return {
     name: site.siteName ?? null,
     orsId: site.orsId ?? null,
-    location: overseasSiteAddressLines(site, false).join(', ') || null
+    location: overseasSiteAddressLines(site, false).join(', ') || null,
+    includesBes: !isNewRegisteredOrs(workItem)
   }
 }
+
+const isNewRegisteredOrs = (workItem) =>
+  workItem?.typeId === ADD_NEW_OVERSEAS_SITE_TYPE_ID &&
+  workItem?.payload?.site?.selected !== true
 
 function renderForm(
   h,

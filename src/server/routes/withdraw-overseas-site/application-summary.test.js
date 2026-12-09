@@ -81,6 +81,26 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
     expect(summary.interimSitesNotice).toContain('all of its interim sites')
   })
 
+  // RA-667: active means not removed: an interim site the operator removed
+  // is not one the withdrawal takes with the ORS.
+  test('lists only the active interim sites, not one the operator removed', () => {
+    const workItem = aWorkItem()
+    workItem.payload.site.interimSites.push({
+      siteId: 102,
+      siteName: 'Removed Hub',
+      addressLine1: 'Kajgade 2',
+      townOrCity: 'Odense',
+      country: 'Denmark',
+      removedAt: '2026-02-01T00:00:00Z'
+    })
+
+    const summary = buildWithdrawOverseasSiteSummary({ workItem })
+
+    expect(summary.interimSites.map((site) => site.siteName)).toEqual([
+      'Bharat Recycling'
+    ])
+  })
+
   test('has no interim sites section or notice without interim sites', () => {
     const workItem = aWorkItem()
     workItem.payload.site.interimSites = []

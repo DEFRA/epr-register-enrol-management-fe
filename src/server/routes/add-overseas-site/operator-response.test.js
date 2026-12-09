@@ -84,6 +84,7 @@ describe('buildOperatorResponse', () => {
     expect(response.interimSites).toEqual([
       {
         siteNumber: '002',
+        isNew: false,
         siteName: 'Interim One',
         changes: [
           {
@@ -94,6 +95,85 @@ describe('buildOperatorResponse', () => {
           }
         ]
       }
+    ])
+  })
+
+  test('names an interim site the request adds by its add change (RA-667)', () => {
+    const response = buildOperatorResponse({
+      workItem: {
+        id: 'wi-1',
+        payload: {
+          site: {
+            interimSiteChanges: [
+              { changeId: 'c-1', action: 'add', proposed: { siteName: 'Hub' } }
+            ]
+          },
+          latestQueryResponse: {
+            interimSiteChanges: [
+              {
+                changeId: 'c-1',
+                changes: { siteName: { from: 'Hb', to: 'Hub' } }
+              }
+            ]
+          }
+        }
+      }
+    })
+
+    expect(response.interimSites).toEqual([
+      {
+        siteNumber: null,
+        isNew: true,
+        siteName: 'Hub',
+        changes: [
+          {
+            key: 'siteName',
+            label: 'ORS name',
+            oldValue: 'Hb',
+            newValue: 'Hub'
+          }
+        ]
+      }
+    ])
+  })
+
+  test('names an interim site the request changes by its requested name (RA-667)', () => {
+    const response = buildOperatorResponse({
+      workItem: {
+        id: 'wi-1',
+        payload: {
+          site: {
+            interimSites: [
+              { siteId: 1, siteNumber: '002', siteName: 'Interim One' }
+            ],
+            interimSiteChanges: [
+              {
+                changeId: 'c-1',
+                action: 'change',
+                interimSiteId: 1,
+                proposed: { siteName: 'Interim Renamed' }
+              }
+            ]
+          },
+          latestQueryResponse: {
+            interimSiteChanges: [
+              {
+                siteId: 1,
+                siteNumber: '002',
+                changes: { postcode: { from: 'AA1', to: 'BB2' } }
+              }
+            ]
+          }
+        }
+      }
+    })
+
+    expect(response.interimSites).toEqual([
+      expect.objectContaining({
+        siteNumber: '002',
+        isNew: false,
+        siteName: 'Interim Renamed'
+      })
     ])
   })
 

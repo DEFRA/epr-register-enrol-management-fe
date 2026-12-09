@@ -1,8 +1,19 @@
+import { buildOperatorResponse } from '#/server/routes/add-overseas-site/operator-response.js'
 import {
+  grantedSiteNumber,
+  validFromEntry
+} from '#/server/routes/add-overseas-site/application-summary.js'
+import {
+  besFileViewModel,
+  buildOrsInterimSite,
   orDash,
-  SITE_FIELDS
+  SITE_FIELDS,
+  withShortAddressOnlyForRepeatedNames
 } from '#/server/routes/work-items/ors-summary-rows.js'
-import { interimSiteAddressLines } from '#/server/routes/work-items/application-summary.js'
+import {
+  filesIn,
+  interimSiteAddressLines
+} from '#/server/routes/work-items/application-summary.js'
 
 /**
  * RA-659 / RA-797 AC2. The New registered ORS's Application summary: the
@@ -15,18 +26,66 @@ import { interimSiteAddressLines } from '#/server/routes/work-items/application-
  * (RA-659): name, address parts, country, coordinates, contact and
  * recycling operations.
  *
+ * RA-667. A New approved ORS (`site.selected`) adds the accreditation
+ * answers, in re-accreditation's shape as add-ORS's (Basel/OECD codes,
+ * rejected or returned loads, conditions of export), and its BES evidence.
+ * Task 012: and the interim sites it adds, as cards with no site number ("-")
+ * until the grant numbers them (`grantedSiteNumber`). Every one is new, so
+ * none is tagged.
+ *
  * @param {object} args
  * @param {object} args.workItem decorated work item
- * @returns {{ rows: { key: string, label: string, values: string[] }[] }}
+ * Task 013: and the operator's latest response to a query, as add-ORS's.
+ * And, once Approved or Granted, the Valid from date the determination
+ * recorded, as add-ORS's (`validFromEntry`).
+ *
+ * @returns {{ validFrom: object | null, operatorResponse: object | null, rows: object[], interimSites: object[] }}
  */
 export function buildAddNewOverseasSiteSummary({ workItem }) {
   const site = workItem?.payload?.site ?? {}
+  const approved = site.selected === true
+  const details = approved
+    ? [...REQUESTED_DETAILS, ...ACCREDITATION_DETAILS]
+    : REQUESTED_DETAILS
+  const rows = details.map(([key, label, read]) => ({
+    key,
+    label,
+    kind: 'lines',
+    values: orDash(read(site))
+  }))
   return {
-    rows: REQUESTED_DETAILS.map(([key, label, read]) => ({
-      key,
-      label,
-      values: orDash(read(site))
-    }))
+    // A New registered ORS takes no Valid from date, so shows none.
+    validFrom: approved ? validFromEntry(workItem) : null,
+    operatorResponse: buildOperatorResponse({ workItem }),
+    rows: approved ? [...rows, besEvidenceRow(site, workItem?.id ?? '')] : rows,
+    interimSites: approved ? addedInterimSites(site) : []
+  }
+}
+
+function addedInterimSites(site) {
+  const changes = Array.isArray(site.interimSiteChanges)
+    ? site.interimSiteChanges
+    : []
+  return withShortAddressOnlyForRepeatedNames(
+    changes
+      .filter((change) => change?.action === 'add' && change.proposed)
+      .map((change) =>
+        buildOrsInterimSite({
+          ...change.proposed,
+          siteNumber: grantedSiteNumber(change)
+        })
+      )
+  )
+}
+
+function besEvidenceRow(site, workItemId) {
+  return {
+    key: 'bes-evidence',
+    label: 'Evidence of broadly equivalent standards',
+    kind: 'files',
+    files: filesIn(site.besEvidence).map((file) =>
+      besFileViewModel(file, workItemId)
+    )
   }
 }
 
@@ -49,4 +108,10 @@ const REQUESTED_DETAILS = [
   sharedField('contact-email'),
   sharedField('contact-phone'),
   sharedField('recycling-operation')
+]
+
+const ACCREDITATION_DETAILS = [
+  sharedField('basel-codes'),
+  sharedField('repatriated-loads'),
+  sharedField('conditions-of-export')
 ]

@@ -26,8 +26,8 @@ export function orDash(lines) {
 }
 
 /**
- * The site's location: its address parts and country, as one line. The
- * Location row, and the ORS update's case header (RA-782 AC1).
+ * The site's location: its address parts and country, as one line, for the
+ * Location row.
  *
  * @returns {string[]} one line, or none when the site has no address
  */
@@ -75,12 +75,15 @@ export const SITE_FIELDS = [
     'basel-codes',
     'Basel/OECD codes',
     (site) =>
-      joined([site.code1, site.code2, site.code3].flatMap(toDisplayLines))
+      joined([site.code1, site.code2, site.code3].flatMap(toDisplayLines)),
+    // RA-667: the operator backend's names, when supplied on an add-ORS request.
+    'baselCodes'
   ],
   [
     'repatriated-loads',
     'Arrangements for rejected or returned loads',
-    (site) => toDisplayLines(site.repatriatedLoads)
+    (site) => toDisplayLines(site.repatriatedLoads),
+    'rejectedLoadsArrangements'
   ],
   [
     'conditions-of-export',

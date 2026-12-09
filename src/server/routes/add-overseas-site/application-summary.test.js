@@ -177,6 +177,28 @@ describe('RA-739: #buildAddOverseasSiteSummary', () => {
       ])
     })
 
+    // RA-667: RA-492 also asks for these when the ORS holds none.
+    test('marks the Basel/OECD codes and rejected loads rows the operator supplied', () => {
+      const summary = summaryFor(
+        aSite({
+          code1: 'A1181',
+          code2: 'GC030',
+          code3: undefined,
+          repatriatedLoads: 'Back to the UK.',
+          suppliedFields: ['baselCodes', 'rejectedLoadsArrangements']
+        })
+      )
+      expect(
+        summary.rows.filter((row) => row.supplied).map((row) => row.key)
+      ).toEqual(['basel-codes', 'repatriated-loads'])
+      expect(
+        summary.rows.find((row) => row.key === 'basel-codes').values
+      ).toEqual(['A1181, GC030'])
+      expect(
+        summary.rows.find((row) => row.key === 'repatriated-loads').values
+      ).toEqual(['Back to the UK.'])
+    })
+
     test('marks only the supplied fields', () => {
       expect(suppliedKeys(aSite({ suppliedFields: ['coordinates'] }))).toEqual([
         'coordinates'
@@ -352,6 +374,111 @@ describe('RA-739: #buildAddOverseasSiteSummary', () => {
 
     test('has no interim sites when there is no site', () => {
       expect(summaryFor(undefined).interimSites).toEqual([])
+    })
+
+    // RA-667: what the add does to the ORS's interim sites, tagged as the
+    // ORS update's summary tags it.
+    describe('with interim site changes', () => {
+      const lille = anInterimSite({
+        siteId: 102,
+        siteNumber: 'SN-0102',
+        siteName: 'Lille Hub'
+      })
+      const site = aSite({
+        interimSites: [anInterimSite(), lille],
+        interimSiteChanges: [
+          {
+            changeId: 'c1',
+            action: 'change',
+            interimSiteId: 101,
+            previous: anInterimSite(),
+            proposed: { ...anInterimSite(), siteName: 'Bharat Hub' }
+          },
+          { changeId: 'c2', action: 'remove', interimSiteId: 102 },
+          {
+            changeId: 'c3',
+            action: 'add',
+            proposed: anInterimSite({
+              siteId: undefined,
+              siteNumber: undefined,
+              siteName: 'Marseille Hub'
+            })
+          }
+        ]
+      })
+
+      test('a changed site shows its requested details, tagged Changed', () => {
+        const [changed] = summaryFor(site).interimSites
+        expect(changed.siteName).toBe('Bharat Hub')
+        expect(changed.tag).toEqual({
+          text: 'Changed',
+          classes: 'govuk-tag--blue'
+        })
+        expect(changed.details[0].values).toEqual(['SN-0101'])
+      })
+
+      test('a removed site is tagged Removed', () => {
+        const [, removed] = summaryFor(site).interimSites
+        expect(removed.siteName).toBe('Lille Hub')
+        expect(removed.tag).toEqual({
+          text: 'Removed',
+          classes: 'govuk-tag--red'
+        })
+      })
+
+      test('an added site follows, with Site number "-" until the grant numbers it', () => {
+        const interimSites = summaryFor(site).interimSites
+        expect(interimSites).toHaveLength(3)
+        const added = interimSites[2]
+        expect(added.siteName).toBe('Marseille Hub')
+        expect(added.tag).toEqual({
+          text: 'New interim site',
+          classes: 'govuk-tag--purple'
+        })
+        expect(added.details[0]).toEqual({
+          key: 'site-number',
+          label: 'Site number',
+          values: [NO_VALUE]
+        })
+      })
+
+      test('an added site shows the number the grant gave it once there is one', () => {
+        const granted = aSite({
+          interimSiteChanges: [
+            {
+              changeId: 'c3',
+              action: 'add',
+              interimSiteId: 902599,
+              interimSiteNumber: '003',
+              proposed: anInterimSite({
+                siteId: undefined,
+                siteNumber: undefined,
+                siteName: 'Marseille Hub'
+              })
+            }
+          ]
+        })
+
+        const added = summaryFor(granted).interimSites.at(-1)
+
+        expect(added.siteName).toBe('Marseille Hub')
+        expect(added.details[0]).toEqual({
+          key: 'site-number',
+          label: 'Site number',
+          values: ['003']
+        })
+      })
+
+      test('an unchanged site has no tag', () => {
+        const unchanged = summaryFor(
+          aSite({
+            interimSiteChanges: [
+              { changeId: 'c3', action: 'add', proposed: anInterimSite() }
+            ]
+          })
+        ).interimSites[0]
+        expect(unchanged.tag).toBeUndefined()
+      })
     })
   })
 })

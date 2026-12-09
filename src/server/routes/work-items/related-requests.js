@@ -42,7 +42,7 @@ export function relatedWorkItemRow(related) {
       requestTypeLabel(type, { site: { selected: related.selected } }) ??
       related.typeId ??
       NO_VALUE,
-    charge: isNeverCharged(related.typeId)
+    charge: isNeverCharged(related)
       ? NO_PAYMENT
       : (formatChargeAmount(related.chargePence) ?? NO_VALUE),
     status: stateDisplayName(type, related.stateId),
@@ -51,12 +51,19 @@ export function relatedWorkItemRow(related) {
 }
 
 /**
- * RA-813: a standard-lifecycle type that is never charged: it has no payment
- * details (an ORS update, a new registered ORS, an ORS withdrawal).
+ * RA-813: a request that is never charged: its standard-lifecycle type has no
+ * payment details (an ORS update, an ORS withdrawal). RA-667: a new ORS reads
+ * them only when it is approved, so the request's own `selected` flag decides.
  */
-function isNeverCharged(typeId) {
-  const lifecycle = getStandardLifecycle(typeId)
-  return lifecycle !== null && lifecycle.readPaymentDetails === undefined
+function isNeverCharged(related) {
+  const lifecycle = getStandardLifecycle(related.typeId)
+  return (
+    lifecycle !== null &&
+    (lifecycle.readPaymentDetails === undefined ||
+      lifecycle.readPaymentDetails({
+        payload: { site: { selected: related.selected } }
+      }) === null)
+  )
 }
 
 /** "Site name (ORS id)", as in the add-ORS case header title. */
@@ -72,13 +79,18 @@ function siteLabel({ siteName, orsId }) {
  * @param {object} args
  * @param {object} args.related management-be's `related-work-items` body
  * @param {string} args.basePath the tab's own path, for the page links
+ * @param {string} args.currentId the case being viewed, whose row is not a
+ *   link, since it would only reopen this case
  */
-export function buildRelatedRequests({ related, basePath }) {
+export function buildRelatedRequests({ related, basePath, currentId }) {
   const { totalCount, page, pageSize } = related
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
   return {
     totalCount,
-    rows: related.items.map(relatedWorkItemRow),
+    rows: related.items.map((item) => ({
+      ...relatedWorkItemRow(item),
+      current: item.id === currentId
+    })),
     pagination: buildPagination({ basePath, page, totalPages })
   }
 }

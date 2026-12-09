@@ -7,8 +7,9 @@
 {# RA-770. The Related change applications tab of an In-Year        #}
 {# Change case: the accreditation (number, status, start date,      #}
 {# year), then the requests submitted with this one, ten to a       #}
-{# page, this one first, each linking to its own case. Information  #}
-{# only, so no assignment panel and no case actions. The            #}
+{# page, this one first and not a link, each other one linking to  #}
+{# its own case. Information only, so no assignment panel and no    #}
+{# case actions. The                                                #}
 {# data-testid hooks are a contract with mgmt-tests.                #}
 {# ---------------------------------------------------------------- #}
 
@@ -56,7 +57,11 @@
             {% for row in relatedRequests.rows %}
               <tr class="govuk-table__row" data-testid="related-requests-row">
                 <td class="govuk-table__cell">
-                  <a class="govuk-link govuk-!-font-weight-bold" href="/work-items/{{ row.id | urlencode }}" data-testid="related-requests-reference">{{ row.reference }}</a><br>
+                  {% if row.current %}
+                    <strong data-testid="related-requests-reference">{{ row.reference }}</strong><br>
+                  {% else %}
+                    <a class="govuk-link govuk-!-font-weight-bold" href="/work-items/{{ row.id | urlencode }}" data-testid="related-requests-reference">{{ row.reference }}</a><br>
+                  {% endif %}
                   <span class="govuk-body-s" data-testid="related-requests-site">{{ row.site }}</span>
                 </td>
                 <td class="govuk-table__cell" data-testid="related-requests-type">{{ row.type }}</td>

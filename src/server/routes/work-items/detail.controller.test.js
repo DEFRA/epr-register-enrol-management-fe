@@ -4505,15 +4505,13 @@ describe('RA-295 individual work item page', () => {
     )
     expect(labels).toEqual([
       'Application type:',
-      'Status:',
+      'Application status:',
       'Assigned to:',
       'Due date:',
       'Registration number:',
       'Material:',
       'Charge:',
-      'Payment date:',
-      'Submitted by:',
-      'Submitted on:'
+      'Payment date:'
     ])
   })
 

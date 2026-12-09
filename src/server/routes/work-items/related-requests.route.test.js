@@ -96,6 +96,9 @@ function rows($) {
         $(row)
           .find('[data-testid="related-requests-reference"]')
           .attr('href') ?? null,
+      bold: $(row)
+        .find('[data-testid="related-requests-reference"]')
+        .is('strong, .govuk-\\!-font-weight-bold'),
       site: text(row, 'site'),
       type: text(row, 'type'),
       charge: text(row, 'charge'),
@@ -140,7 +143,7 @@ describe('RA-770: the Related change requests tab', () => {
     return { ...response, $: cheerio.load(response.result) }
   }
 
-  test('AC1: shows the accreditation, then the submission with this request first, every request linked', async () => {
+  test('AC1: shows the accreditation, then the submission with this request first and not linked, every other request linked', async () => {
     getRelatedWorkItems.mockResolvedValue(
       aPage({
         count: 3,
@@ -167,7 +170,7 @@ describe('RA-770: the Related change requests tab', () => {
     ).toBe('Accreditation')
     expect(accreditationRows($)).toEqual([
       ['Accreditation number', 'ER992415095748M'],
-      ['Status', 'Granted'],
+      ['Accreditation status', 'Granted'],
       ['Accreditation start date', '1 January 2027'],
       ['Accreditation year', '2027']
     ])
@@ -186,7 +189,8 @@ describe('RA-770: the Related change requests tab', () => {
     expect(rows($)).toEqual([
       {
         reference: 'IYC-2026-00001',
-        link: `/work-items/${ID}`,
+        link: null,
+        bold: true,
         site: 'Site 1 (001)',
         type: 'Add registered ORS to accreditation',
         charge: '£328.00',
@@ -195,6 +199,7 @@ describe('RA-770: the Related change requests tab', () => {
       {
         reference: 'IYC-2026-00002',
         link: '/work-items/77000001-0000-4000-8000-000000000002',
+        bold: true,
         site: 'Belgium PR (002)',
         type: 'Add registered ORS to accreditation',
         charge: '-',
@@ -203,6 +208,7 @@ describe('RA-770: the Related change requests tab', () => {
       {
         reference: 'IYC-2026-00003',
         link: '/work-items/77000001-0000-4000-8000-000000000003',
+        bold: true,
         site: 'Site 3 (003)',
         type: 'Add registered ORS to accreditation',
         charge: '£0.00',
@@ -348,7 +354,7 @@ describe('RA-770: the Related change requests tab', () => {
     expect(squash($('[data-testid="related-requests-heading"]').text())).toBe(
       'Related change applications (1)'
     )
-    expect(rows($).map(({ link }) => link)).toEqual([`/work-items/${ID}`])
+    expect(rows($).map(({ link }) => link)).toEqual([null])
     expect($('.govuk-pagination')).toHaveLength(0)
   })
 

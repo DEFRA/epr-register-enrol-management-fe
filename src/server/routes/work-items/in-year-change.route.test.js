@@ -579,7 +579,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect($('[data-testid="case-header"]').text()).not.toContain('123001')
     })
 
-    test('shows the ten meta items, in the order re-accreditation shares, with the site charge', async () => {
+    test('shows the eight meta items, in the order re-accreditation shares, with the site charge', async () => {
       const $ = await detailPage(anAddOrsItem())
 
       const meta = $(
@@ -589,15 +589,13 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         .get()
       expect(meta).toEqual([
         'Application type: Add registered ORS to accreditation',
-        'Status: Not started',
+        'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
         'Accreditation number: ACC-REP-PL-0007',
         'Material: Plastic',
         'Charge: £328.00',
-        'Payment date: Not received',
-        'Submitted by: Sam Operator',
-        'Submitted on: 11 Feb 2027'
+        'Payment date: Not received'
       ])
       expect(
         $(
@@ -945,6 +943,79 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         ['Contact phone number', '0123456789'],
         ['Operation code', 'R13']
       ])
+    })
+
+    // RA-667: the add's interim site changes, tagged, its new sites with Site
+    // number "-" until the grant numbers them.
+    test('tags the interim sites the request changes and lists the ones it adds', async () => {
+      const item = anAddOrsItem()
+      const [bharat] = item.payload.site.interimSites
+      item.payload.site.interimSiteChanges = [
+        {
+          changeId: 'c1',
+          action: 'change',
+          interimSiteId: bharat.siteId,
+          proposed: { ...bharat, siteName: 'Bharat Hub' }
+        },
+        {
+          changeId: 'c2',
+          action: 'add',
+          proposed: {
+            ...bharat,
+            siteId: null,
+            siteNumber: null,
+            siteName: 'Marseille Hub'
+          }
+        }
+      ]
+      const $ = await summaryPage(item)
+
+      expect(squash($('[data-testid="interim-sites-heading"]').text())).toBe(
+        'Interim sites (2)'
+      )
+      const sites = $('[data-testid="interim-site"]')
+        .map((_, el) => [
+          [
+            squash($(el).find('[data-testid="interim-site-name"]').text()),
+            squash($(el).find('[data-testid="interim-site-tag"]').text()),
+            squash($(el).find('.govuk-summary-list__value').first().text())
+          ]
+        ])
+        .get()
+      expect(sites).toEqual([
+        ['Bharat Hub', 'Changed', 'SN-0101'],
+        ['Marseille Hub', 'New interim site', '-']
+      ])
+    })
+
+    test('once Granted, an added interim site shows the number the grant gave it', async () => {
+      const item = anAddOrsItem()
+      item.stateId = 'approved'
+      item.payload.effectiveDate = '2026-06-15'
+      const [bharat] = item.payload.site.interimSites
+      item.payload.site.interimSiteChanges = [
+        {
+          changeId: 'c2',
+          action: 'add',
+          interimSiteId: 902599,
+          interimSiteNumber: '003',
+          proposed: {
+            ...bharat,
+            siteId: null,
+            siteNumber: null,
+            siteName: 'Marseille Hub'
+          }
+        }
+      ]
+      const $ = await summaryPage(item)
+
+      const added = $('[data-testid="interim-site"]').last()
+      expect(
+        squash(added.find('[data-testid="interim-site-name"]').text())
+      ).toBe('Marseille Hub')
+      expect(
+        squash(added.find('[data-testid="interim-site-site-number"]').text())
+      ).toBe('003')
     })
 
     test('shows the short address only for interim sites that share a name', async () => {

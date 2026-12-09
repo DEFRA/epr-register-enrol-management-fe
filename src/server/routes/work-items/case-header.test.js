@@ -139,7 +139,7 @@ describe('#buildCaseHeader (RA-295 AC01)', () => {
     expect(metaValue(buildCaseHeader({ workItem }), 'charge')).toBe('£2,184.00')
   })
 
-  test('has the ten meta items in the order add-ORS shares', () => {
+  test('has the eight meta items in the order add-ORS shares', () => {
     const header = buildCaseHeader({
       workItem: {
         ...workItem,
@@ -149,54 +149,35 @@ describe('#buildCaseHeader (RA-295 AC01)', () => {
 
     expect(header.meta.map((entry) => [entry.key, entry.label])).toEqual([
       ['request-type', 'Application type'],
-      ['status', 'Status'],
+      ['status', 'Application status'],
       ['assigned-to', 'Assigned to'],
       ['due-on', 'Due date'],
       ['registration-number', 'Registration number'],
       ['material', 'Material'],
       ['charge', 'Charge'],
-      ['payment-date', 'Payment date'],
-      ['submitted-by', 'Submitted by'],
-      ['date-added', 'Submitted on']
+      ['payment-date', 'Payment date']
     ])
     expect(metaValue(header, 'charge')).toBe('£2,184.00')
     expect(metaValue(header, 'payment-date')).toBe('01 Nov 2026')
   })
 
-  test('shows the type, submission date and submitter, falling back to the contact details', () => {
-    const value = (header, key) =>
-      header.meta.find((entry) => entry.key === key).value
-    const item = {
-      ...workItem,
-      typeDisplayName: 'Re-accreditation',
-      submittedAt: '2026-10-05T09:00:00Z',
-      payload: {
-        ...workItem.payload,
-        submittedBy: { fullName: 'Sam Operator' }
-      }
-    }
-
-    const header = buildCaseHeader({ workItem: item })
-    expect(value(header, 'request-type')).toBe('Re-accreditation')
-    expect(value(header, 'date-added')).toBe('05 Oct 2026')
-    expect(value(header, 'submitted-by')).toBe('Sam Operator')
-
-    const older = buildCaseHeader({
+  test('shows the type, with no submission date or submitter, so it keeps to two rows', () => {
+    const header = buildCaseHeader({
       workItem: {
-        ...item,
+        ...workItem,
+        typeDisplayName: 'Re-accreditation',
+        submittedAt: '2026-10-05T09:00:00Z',
         payload: {
           ...workItem.payload,
-          submitterContactDetails: { fullName: 'Pat Contact' }
+          submittedBy: { fullName: 'Sam Operator' }
         }
       }
     })
-    expect(value(older, 'submitted-by')).toBe('Pat Contact')
-    expect(
-      value(
-        buildCaseHeader({ workItem: { ...item, payload: workItem.payload } }),
-        'submitted-by'
-      )
-    ).toBe('-')
+
+    expect(metaValue(header, 'request-type')).toBe('Re-accreditation')
+    const keys = header.meta.map((entry) => entry.key)
+    expect(keys).not.toContain('date-added')
+    expect(keys).not.toContain('submitted-by')
   })
 
   // The decision panel shows the accreditation start date once Granted, so

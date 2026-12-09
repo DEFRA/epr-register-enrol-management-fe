@@ -28,14 +28,15 @@ function metaValue(header, key) {
 }
 
 describe('RA-813: ORS withdrawal case header', () => {
-  test('AC1: shows the reference above the "Site name (ORS ID)" title', () => {
+  test('AC1: titles with "Site name (ORS ID)", with no caption (the breadcrumb has the reference)', () => {
     const header = headerFor({ site: { siteName: 'Denmark PR', orsId: '7' } })
 
-    expect(header.caption).toBe('IYC-ORS-2026-00004')
+    expect(header.caption).toBeUndefined()
+    expect(header.applicationRef).toBe('IYC-ORS-2026-00004')
     expect(header.title).toBe('Denmark PR (7)')
   })
 
-  test('AC1: shows the location, material, accreditation number and date submitted', () => {
+  test('AC1: has the eight meta items, with no location or submission date', () => {
     const header = headerFor({
       accreditationReference: 'ACC-1',
       material: 'Plastic',
@@ -46,20 +47,18 @@ describe('RA-813: ORS withdrawal case header', () => {
       }
     })
 
-    expect(metaValue(header, 'location')).toBe(
-      'Ejbyvvej 12, Copenhagen, Denmark'
-    )
     expect(metaValue(header, 'accreditation-number')).toBe('ACC-1')
-    expect(metaValue(header, 'date-added')).toBe('03 Nov 2026')
-    expect(header.meta.map((entry) => entry.key)).toEqual(
-      expect.arrayContaining([
-        'request-type',
-        'status',
-        'assigned-to',
-        'due-on',
-        'material'
-      ])
-    )
+    expect(metaValue(header, 'material')).toBe('Plastic')
+    expect(header.meta.map((entry) => entry.key)).toEqual([
+      'request-type',
+      'status',
+      'assigned-to',
+      'due-on',
+      'accreditation-number',
+      'material',
+      'charge',
+      'payment-date'
+    ])
   })
 
   test('shows the charge as "-" whatever the site carries', () => {

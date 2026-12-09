@@ -1,0 +1,15 @@
+{# RA-698 / RA-848 / RA-667. "Query" for an ORS (add-ORS and new ORS), in #}
+{# the action link row under the lifecycle buttons. The `data-testid`     #}
+{# hooks are an external contract.                                       #}
+{% from "action-link/macro.njk" import appActionLink %}
+{% if workItem.canQuery %}
+  <div class="app-case-panel__action-links" data-testid="add-overseas-site-query-cta">
+    {{ appActionLink({
+      text: "Query",
+      href: workItem.queryHref,
+      classes: "govuk-link",
+      disabled: user.isReadOnly,
+      testId: "action-query"
+    }) }}
+  </div>
+{% endif %}

@@ -170,10 +170,13 @@ from its own hooks, never from a check on its category:
 - `buildCaseHeader({ header, workItem, assignment })` builds the case header
   from the fields every header shares. The ORS cases' (add-ORS and ORS
   update) build theirs with the shared `routes/work-items/ors-case-header.js`:
-  the site name and ORS id as the title and rows of four meta items (RA-495).
-  Add-ORS's (`routes/add-overseas-site/case-header.js`) has no caption (the
-  breadcrumb has the reference) and no location; the ORS update's has the
-  application reference as a caption and the site's location (RA-782 AC1). Every work item page builds its header from a work item passed
+  the site name and ORS id as the title and two rows of four meta items
+  (RA-495). No ORS header has a caption: the breadcrumb has the reference
+  (user, 2026-11-19 for add-ORS, 2026-12-09 for the rest, in place of RA-782
+  AC1's caption). No case header shows the
+  site's location, which every ORS Application summary has, or Submitted by
+  and Submitted on, so every header keeps to two rows (user, 2026-12-09).
+  Every work item page builds its header from a work item passed
   through `decorateForCaseHeader` (`routes/work-items/case-header.js`), so
   the type's header shows on every tab.
 - `hasAccreditation(payload)` says whether a case has an accreditation to
@@ -201,12 +204,13 @@ from its own hooks, never from a check on its category:
   case header and tabs. Related change requests (RA-770,
   `related-requests.controller.js`, labelled "Related change applications (n)" on
   every add-ORS tab from the work item's `payload.submissionSize`)
-  shows an "Accreditation" block (Accreditation number, Status, start date and
-  year, from the same read as Accreditation summary), then "Related change applications
-  (n)": every request in the same submission from management-be's
-  `GET /work-items/{id}/related-work-items?page=`, ten to a page
-  (`govukPagination` only past ten), this request first, each row's reference
-  linking to its own case above the site name. Its
+  shows an "Accreditation" block (Accreditation number, Accreditation status,
+  start date and year, from the same read as Accreditation summary), then
+  "Related change applications (n)": every request in the same submission from
+  management-be's `GET /work-items/{id}/related-work-items?page=`, ten to a page
+  (`govukPagination` only past ten), this request first, its reference in bold
+  and not a link, each other row's reference linking to its own case above the
+  site name. Its
   Additional information and Recycling operations pages are not found, and a
   type without the Accreditation summary or Related change requests tab gets
   not found for those. Each clean file links to
@@ -237,6 +241,10 @@ actions card only when there is a lifecycle step or an outcome to show. Both
 templates import their summary macros from
 `work-items/summary-macros.njk`. The file download route also finds BES
 files under `payload.site.besEvidence.files`.
+An interim site the add (or a New approved ORS) brings shows Site number "-"
+until it is Granted, then the number the operator journey's grant gave it,
+which management-be stamps on its `payload.site.interimSiteChanges` `add`
+entry as `interimSiteNumber` at confirm contact (`grantedSiteNumber`).
 `add-overseas-site/module.js` is the example.
 
 RA-681. The ORS update type (`update-overseas-site/module.js`) labels each
@@ -249,9 +257,11 @@ accreditation".
 RA-659. The New registered ORS type (`add-new-overseas-site/module.js`,
 management-be's `add-new-overseas-site`) labels each item "New registered
 ORS", or "New approved ORS" when its site's `selected` is true (RA-667).
-Its card is the ORS card; its header is the ORS case header with the
-reference and location, the Registration number and "-" for the charge and
-payment date. Its tabs are the four ORS tabs (RA-797): the Application summary
+Its card is the ORS card; its header is the ORS case header (no caption, as
+the breadcrumb has the reference) with the Registration number and "-" for
+the charge and payment date
+(a New approved ORS has the Accreditation number and its own charge and
+payment date). Its tabs are the four ORS tabs (RA-797): the Application summary
 lists the requested details only (`routes/add-new-overseas-site/application-summary.js`,
 "Requested details", no previous details), and the Accreditation summary shows
 only the registration-only text (`hasAccreditation` false, so management-be is
@@ -380,10 +390,10 @@ has not, been added to the accreditation; provisional copy).
 `withdraw-overseas-site/module.js` ("Withdraw approved ORS") is add-ORS's card and
 tabs over management-be's `withdraw-overseas-site` type. Its header
 (`routes/withdraw-overseas-site/case-header.js`) is the update-ORS layout
-(reference, location) with "-" for the charge and payment date. As for the
-ORS update it has no `readPaymentDetails`, so Duly make shows "-" for the charge
-and payment reference and takes no payment date (RA-813 AC4); the SLA clock
-starts when it is duly made. An approval takes the effective
+with "-" for the charge and payment date, as for every uncharged type. As
+for the ORS update it has no `readPaymentDetails`, so Duly make shows "-" for
+the charge and payment reference and takes no payment date (RA-813 AC4); the
+SLA clock starts when it is duly made. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`), called
 "Valid to date" throughout (`effectiveDateLabel`, RA-812), and goes straight on
 to Confirm applicant contact (`confirmContactAfterApproval`), which shows the
@@ -413,8 +423,8 @@ the registration number in place of the accreditation number.
 
 `update-overseas-site/module.js` ("Update ORS") is add-ORS's
 card, tabs and header (`routes/update-overseas-site/case-header.js`: the
-shared ORS case header plus the application reference and the site's location,
-with "-" for the charge and payment date, the `NO_PAYMENT` marker its Duly
+shared ORS case header plus the application reference, with "-" for the
+charge and payment date, the `NO_PAYMENT` marker its Duly
 make page also shows) over management-be's `update-overseas-site` type.
 Its Application summary (`routes/update-overseas-site/application-summary.js`
 and `detail-v1.njk`) compares the ORS's details, Current version against

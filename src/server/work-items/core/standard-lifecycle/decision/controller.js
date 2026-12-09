@@ -235,7 +235,7 @@ export function makeShowDecisionController({ typeId }) {
           effectiveDate:
             splitIsoDate(workItem.defaultEffectiveDate) ?? EMPTY_DATE
         },
-        showEffectiveDate: takesEffectiveDate(typeId),
+        showEffectiveDate: takesEffectiveDate(typeId, workItem),
         effectiveDateLabel: effectiveDateLabel(typeId),
         effectiveDateId: EFFECTIVE_DATE_ID,
         clearDateOnRefusal: clearsDateOnRefusal(typeId),
@@ -299,6 +299,7 @@ export function makeSubmitDecisionController({
       // visual order sends the user backwards up the form.
       const { fieldErrors, errorItems, effectiveDate } = validateDecisionForm({
         typeId,
+        workItem,
         decision,
         decisionNote,
         effectiveDateInput,
@@ -434,6 +435,7 @@ export function makeSubmitDecisionController({
  */
 function validateDecisionForm({
   typeId,
+  workItem,
   decision,
   decisionNote,
   effectiveDateInput,
@@ -453,7 +455,7 @@ function validateDecisionForm({
   // RA-495 AC6. Only an approval takes the date: on a refusal the field
   // is hidden, and whatever it holds is neither checked nor sent.
   let effectiveDate = null
-  if (takesEffectiveDate(typeId) && decision === 'approved') {
+  if (takesEffectiveDate(typeId, workItem) && decision === 'approved') {
     const checked = validateEffectiveDate(effectiveDateInput, accreditationYear)
     if (checked.ok) {
       effectiveDate = checked.value
@@ -521,7 +523,7 @@ function renderWithErrors(
       formAction: decisionHref(typeId, id),
       cancelHref: detailHref(id),
       decisionNoteMaxLength: DECISION_NOTE_MAX_LENGTH,
-      showEffectiveDate: takesEffectiveDate(typeId),
+      showEffectiveDate: takesEffectiveDate(typeId, workItem),
       effectiveDateLabel: effectiveDateLabel(typeId),
       effectiveDateId: EFFECTIVE_DATE_ID,
       clearDateOnRefusal: clearsDateOnRefusal(typeId),

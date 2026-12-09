@@ -10,7 +10,9 @@ import {
  * records it on the work item's payload (`payload.latestQueryResponse`) when
  * the operator resubmits (`resume-from-query`):
  *  - `siteChanges`: ORS field -> `{ from, to }`;
- *  - `interimSiteChanges[]`: `{ siteId, siteNumber, changes }`, changes as above;
+ *  - `interimSiteChanges[]`: `{ siteId, siteNumber, changes }`, changes as above
+ *    (RA-667: an interim site the request adds has no id or number yet, and is
+ *    `{ changeId, changes }`, its add's id in `site.interimSiteChanges`);
  *  - `besEvidenceFiles[]`: the new files (`fileId`, `filename`, `s3Key`, ...);
  *  - `responderContactDetails` (`fullName`, `role`) and `submittedAt`.
  * Only the latest response is kept there; earlier ones are on the audit log
@@ -72,7 +74,20 @@ function changeRows(changes) {
   })
 }
 
+// The interim site's name as the request leaves it: an added one's, or (RA-667)
+// the requested name of an existing one the request changes, else its own.
 function interimSiteName(site, response) {
+  const changes = Array.isArray(site?.interimSiteChanges)
+    ? site.interimSiteChanges
+    : []
+  if (response.changeId != null) {
+    const added = changes.find(
+      (change) =>
+        change?.action === 'add' &&
+        String(change.changeId) === String(response.changeId)
+    )
+    return added?.proposed?.siteName ?? null
+  }
   const interimSites = Array.isArray(site?.interimSites)
     ? site.interimSites
     : []
@@ -81,7 +96,13 @@ function interimSiteName(site, response) {
       (response.siteId != null && s.siteId === response.siteId) ||
       (response.siteNumber != null && s.siteNumber === response.siteNumber)
   )
-  return found?.siteName ?? null
+  const changed = changes.find(
+    (change) =>
+      change?.action === 'change' &&
+      found?.siteId != null &&
+      String(change.interimSiteId) === String(found.siteId)
+  )
+  return changed?.proposed?.siteName ?? found?.siteName ?? null
 }
 
 function submitterOf(response) {
@@ -108,6 +129,7 @@ export function buildOperatorResponse({ workItem }) {
       : []
   ).map((interim) => ({
     siteNumber: interim.siteNumber ?? null,
+    isNew: interim.changeId != null,
     siteName: interimSiteName(site, interim),
     changes: changeRows(interim.changes)
   }))

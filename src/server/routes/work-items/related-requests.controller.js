@@ -99,7 +99,8 @@ export const workItemRelatedRequestsController = {
       relatedRequests: read.ok
         ? buildRelatedRequests({
             related: read.related,
-            basePath: `/work-items/${encodeURIComponent(forHeader.id)}/${RELATED_REQUESTS_TAB_KEY}`
+            basePath: `/work-items/${encodeURIComponent(forHeader.id)}/${RELATED_REQUESTS_TAB_KEY}`,
+            currentId: forHeader.id
           })
         : null
     })
