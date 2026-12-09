@@ -104,24 +104,26 @@ export const addNewOverseasSiteType = {
   }
 }
 
+const APPLICANT_CONTACTED = 'Applicant contacted'
+
 const NEW_REGISTERED_ORS_BANNERS = Object.freeze({
   approved: {
-    title: 'Applicant contacted',
+    title: APPLICANT_CONTACTED,
     text: 'The applicant has been contacted and the overseas reprocessing site has been added to their registration.'
   },
   rejected: {
-    title: 'Applicant contacted',
+    title: APPLICANT_CONTACTED,
     text: 'The applicant has been contacted and the overseas reprocessing site has not been added to their registration.'
   }
 })
 
 const NEW_APPROVED_ORS_BANNERS = Object.freeze({
   approved: {
-    title: 'Applicant contacted',
+    title: APPLICANT_CONTACTED,
     text: 'The applicant has been contacted and the overseas reprocessing site has been added to their registration and accreditation.'
   },
   rejected: {
-    title: 'Applicant contacted',
+    title: APPLICANT_CONTACTED,
     text: 'The applicant has been contacted and the overseas reprocessing site has not been added to their registration or accreditation.'
   }
 })
