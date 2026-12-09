@@ -170,10 +170,13 @@ from its own hooks, never from a check on its category:
 - `buildCaseHeader({ header, workItem, assignment })` builds the case header
   from the fields every header shares. The ORS cases' (add-ORS and ORS
   update) build theirs with the shared `routes/work-items/ors-case-header.js`:
-  the site name and ORS id as the title and rows of four meta items (RA-495).
-  Add-ORS's (`routes/add-overseas-site/case-header.js`) has no caption (the
-  breadcrumb has the reference) and no location; the ORS update's has the
-  application reference as a caption and the site's location (RA-782 AC1). Every work item page builds its header from a work item passed
+  the site name and ORS id as the title and two rows of four meta items
+  (RA-495). Add-ORS's (`routes/add-overseas-site/case-header.js`) has no
+  caption (the breadcrumb has the reference); the ORS update's has the
+  application reference as a caption (RA-782 AC1). No case header shows the
+  site's location, which every ORS Application summary has, or Submitted by
+  and Submitted on, so every header keeps to two rows (user, 2026-12-09).
+  Every work item page builds its header from a work item passed
   through `decorateForCaseHeader` (`routes/work-items/case-header.js`), so
   the type's header shows on every tab.
 - `hasAccreditation(payload)` says whether a case has an accreditation to
@@ -254,8 +257,9 @@ RA-659. The New registered ORS type (`add-new-overseas-site/module.js`,
 management-be's `add-new-overseas-site`) labels each item "New registered
 ORS", or "New approved ORS" when its site's `selected` is true (RA-667).
 Its card is the ORS card; its header is the ORS case header with the
-reference and location, the Registration number and "-" for the charge and
-payment date. Its tabs are the four ORS tabs (RA-797): the Application summary
+reference, the Registration number and "-" for the charge and payment date
+(a New approved ORS has the Accreditation number and its own charge and
+payment date). Its tabs are the four ORS tabs (RA-797): the Application summary
 lists the requested details only (`routes/add-new-overseas-site/application-summary.js`,
 "Requested details", no previous details), and the Accreditation summary shows
 only the registration-only text (`hasAccreditation` false, so management-be is
@@ -364,7 +368,7 @@ has not, been added to the accreditation; provisional copy).
 `withdraw-overseas-site/module.js` ("Withdraw approved ORS") is add-ORS's card and
 tabs over management-be's `withdraw-overseas-site` type. Its header
 (`routes/withdraw-overseas-site/case-header.js`) is the update-ORS layout
-(reference, location) with "-" for the charge; the payment date shows as for
+(reference caption) with "-" for the charge; the payment date shows as for
 other types, because Duly make takes a mandatory payment date. Its
 `readPaymentDetails` returns `null`, which the shared Duly make page shows as
 "-" for the charge and payment reference. An approval takes the effective
@@ -380,8 +384,8 @@ Query action.
 
 `update-overseas-site/module.js` ("Update ORS") is add-ORS's
 card, tabs and header (`routes/update-overseas-site/case-header.js`: the
-shared ORS case header plus the application reference and the site's location,
-with "-" for the charge and payment date, the `NO_PAYMENT` marker its Duly
+shared ORS case header plus the application reference, with "-" for the
+charge and payment date, the `NO_PAYMENT` marker its Duly
 make page also shows) over management-be's `update-overseas-site` type.
 Its Application summary (`routes/update-overseas-site/application-summary.js`
 and `detail-v1.njk`) compares the ORS's details, Current version against

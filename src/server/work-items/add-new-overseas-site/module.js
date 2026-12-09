@@ -26,7 +26,7 @@ const DETAIL_TEMPLATE_V1 = 'add-new-overseas-site/detail-v1'
  *
  * The Applications list card is the ORS card (RA-796 AC4): the site name and
  * ORS id as its site line and "Submitted on" in every state. Its detail page
- * has the ORS case header (reference, site and location; "-" for the charge
+ * has the ORS case header (reference and site; "-" for the charge
  * and payment date, the Registration number in place of the Accreditation
  * number), and the four ORS tabs (RA-797): the Application summary lists the
  * requested details only, and the Accreditation summary shows no
@@ -60,7 +60,7 @@ export const addNewOverseasSiteType = {
   buildCaseHeader: (args) => {
     const approved = isNewApprovedOrs(args.workItem?.payload)
     return buildOrsCaseHeader(args, {
-      withReferenceAndLocation: true,
+      withReference: true,
       charged: approved,
       registrationOnly: !approved
     })

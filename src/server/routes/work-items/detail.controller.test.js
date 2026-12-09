@@ -4511,9 +4511,7 @@ describe('RA-295 individual work item page', () => {
       'Registration number:',
       'Material:',
       'Charge:',
-      'Payment date:',
-      'Submitted by:',
-      'Submitted on:'
+      'Payment date:'
     ])
   })
 

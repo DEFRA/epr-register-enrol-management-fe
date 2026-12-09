@@ -26,8 +26,8 @@ export function orDash(lines) {
 }
 
 /**
- * The site's location: its address parts and country, as one line. The
- * Location row, and the ORS update's case header (RA-782 AC1).
+ * The site's location: its address parts and country, as one line, for the
+ * Location row.
  *
  * @returns {string[]} one line, or none when the site has no address
  */

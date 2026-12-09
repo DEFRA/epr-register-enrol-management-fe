@@ -39,28 +39,31 @@ describe('RA-782: ORS update case header', () => {
     expect(header.title).toBe('Denmark PR (7)')
   })
 
-  test("AC1: shows the site's location, address parts and country, after the accreditation number", () => {
+  test('has the eight meta items, with no location (the Application summary has it)', () => {
     const header = headerFor({
       accreditationReference: 'ACC-1',
       site: {
         addressLine1: 'Ejbyvvej 12',
-        addressLine2: 'Industrial Park',
         townOrCity: 'Copenhagen',
         country: 'Denmark'
       }
     })
 
-    expect(metaValue(header, 'location')).toBe(
-      'Ejbyvvej 12, Industrial Park, Copenhagen, Denmark'
-    )
-    const keys = metaKeys(header)
-    expect(keys.indexOf('location')).toBe(
-      keys.indexOf('accreditation-number') + 1
-    )
+    expect(metaKeys(header)).toEqual([
+      'request-type',
+      'status',
+      'assigned-to',
+      'due-on',
+      'accreditation-number',
+      'material',
+      'charge',
+      'payment-date'
+    ])
+    expect(metaValue(header, 'accreditation-number')).toBe('ACC-1')
   })
 
-  test('a site with no address has the dash for its location', () => {
-    expect(metaValue(headerFor({}), 'location')).toBe(NO_VALUE)
+  test('the accreditation number reads the dash when there is none', () => {
+    expect(metaValue(headerFor({}), 'accreditation-number')).toBe(NO_VALUE)
   })
 
   test('AC4: the charge and payment date read "-", whatever the payload says', () => {

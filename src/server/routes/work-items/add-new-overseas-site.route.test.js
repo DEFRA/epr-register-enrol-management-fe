@@ -193,9 +193,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     expect(squash($('[data-testid="case-header-title"]').text())).toBe(
       'Lisbon Plastics (016)'
     )
-    expect(squash($('[data-testid="case-header-location"]').text())).toBe(
-      '1 Rua Nova, Lisbon, Portugal'
-    )
+    expect($('[data-testid="case-header-location"]')).toHaveLength(0)
     expect(squash($('[data-testid="case-header-request-type"]').text())).toBe(
       'New registered ORS'
     )
@@ -249,12 +247,9 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       'Assigned to: Unassigned',
       `Due date: ${NO_VALUE}`,
       'Registration number: R26EX0500030001PL',
-      'Location: 1 Rua Nova, Lisbon, Portugal',
       'Material: Plastic',
       'Charge: -',
-      'Payment date: -',
-      'Submitted by: Jane Smith',
-      'Submitted on: 02 Dec 2026'
+      'Payment date: -'
     ])
   })
 

@@ -93,7 +93,7 @@ describe('RA-739 / RA-495: add-ORS case header', () => {
     expect(headerFor(item).title).toBe(NO_VALUE)
   })
 
-  test('has the ten meta items, in the order re-accreditation shares', () => {
+  test('has the eight meta items, in the order re-accreditation shares', () => {
     const header = headerFor(addOrs())
     expect(header.meta.map((entry) => [entry.label, entry.value])).toEqual([
       ['Application type', 'Add registered ORS to accreditation'],
@@ -103,9 +103,7 @@ describe('RA-739 / RA-495: add-ORS case header', () => {
       ['Accreditation number', 'ACC-1'],
       ['Material', 'Plastic'],
       ['Charge', '£328.00'],
-      ['Payment date', NOT_RECEIVED],
-      ['Submitted by', 'Sam Operator'],
-      ['Submitted on', '12 Feb 2027']
+      ['Payment date', NOT_RECEIVED]
     ])
   })
 

@@ -400,16 +400,14 @@ describe('RA-767 / RA-782: ORS update applications', () => {
   })
 
   describe('detail page', () => {
-    test('has the add-ORS header with the reference, the location and "-" for the charge and payment date', async () => {
+    test('has the add-ORS header with the reference and "-" for the charge and payment date, and no location', async () => {
       const $ = await detailPage()
 
       expect($('[data-testid="update-overseas-site-detail"]')).toHaveLength(1)
       expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
         'IYC-ORS-2026-00004'
       )
-      expect(squash($('[data-testid="case-header-location"]').text())).toBe(
-        'Ejbyvvej 12, Industrial Park, Copenhagen, Denmark'
-      )
+      expect($('[data-testid="case-header-location"]')).toHaveLength(0)
       expect(squash($('[data-testid="case-header-title"]').text())).toBe(
         'Denmark PR (007)'
       )
@@ -424,12 +422,9 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
         'Accreditation number: ACC-REP-PL-0007',
-        'Location: Ejbyvvej 12, Industrial Park, Copenhagen, Denmark',
         'Material: Plastic',
         'Charge: -',
-        'Payment date: -',
-        'Submitted by: Sam Operator',
-        'Submitted on: 11 Feb 2027'
+        'Payment date: -'
       ])
     })
 

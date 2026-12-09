@@ -3,8 +3,8 @@ import { paymentDateEntry } from '#/server/routes/work-items/case-header.js'
 
 /**
  * RA-813. The ORS withdrawal's case header: the update-ORS layout (the
- * application reference above the "Site name (ORS ID)" title, and the site's
- * location after the accreditation number; AC1, Q7) with the charge "-", as a
+ * application reference above the "Site name (ORS ID)" title; AC1, Q7) with
+ * the charge "-", as a
  * withdrawal is never charged. Unlike an update, the caseworker records a
  * payment date when duly making it (Q3), so the payment date shows as the
  * other types' does.
@@ -14,7 +14,7 @@ import { paymentDateEntry } from '#/server/routes/work-items/case-header.js'
  */
 export function buildWithdrawOverseasSiteHeader(args) {
   const header = buildOrsCaseHeader(args, {
-    withReferenceAndLocation: true,
+    withReference: true,
     charged: false
   })
   const payload = args.workItem?.payload ?? {}

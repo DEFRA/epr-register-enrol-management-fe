@@ -6,34 +6,32 @@ import {
   materialEntry,
   paymentDateEntry,
   requestTypeEntry,
-  statusEntry,
-  submittedByEntry,
-  submittedOnEntry
+  statusEntry
 } from './case-header.js'
 import { NO_VALUE } from './application-summary.js'
-import { siteLocation } from './ors-summary-rows.js'
 
 /**
  * The case header an ORS case shares: add-ORS's (RA-739 / RA-495) and the ORS
  * update's (RA-782). A site title ("Site name (ORS id)", as on the in-year
- * change list card), no organisation name or Org ID, and rows of four meta
- * items. Shared here rather than in either type's folder, as no type depends
- * on another's.
+ * change list card), no organisation name or Org ID, and two rows of four
+ * meta items. Shared here rather than in either type's folder, as no type
+ * depends on another's.
  *
- * Add-ORS's has no reference caption and no location: the breadcrumb already
- * shows the reference and the Application summary the location (user,
- * 2026-11-19). The ORS update's has both (RA-782 AC1), and, as it is never
- * paid for, the "no payment" marker for its charge and payment date (AC4).
- * RA-813: the ORS withdrawal's is the update's layout, never charged either,
- * but it still takes a payment date, so that shows as for other types.
+ * Add-ORS's has no reference caption: the breadcrumb already shows the
+ * reference (user, 2026-11-19). The ORS update's has one (RA-782 AC1), and,
+ * as it is never paid for, the "no payment" marker for its charge and payment
+ * date (AC4). RA-813: the ORS withdrawal's is the update's layout, never
+ * charged either, but it still takes a payment date, so that shows as for
+ * other types. No header shows the location: every ORS Application summary
+ * does (user, 2026-12-09).
  *
  * @param {object} args the `buildCaseHeader` arguments
  * @param {object} args.header the header fields every type shares
  * @param {object} args.workItem decorated work item
  * @param {object|null} args.assignment assignment view model, when available
  * @param {object} [options]
- * @param {boolean} [options.withReferenceAndLocation] show the application
- *   reference above the title and the site's location in the meta
+ * @param {boolean} [options.withReference] show the application reference
+ *   above the title
  * @param {boolean} [options.charged] false for a type that is never charged
  * @param {boolean} [options.registrationOnly] true for a type that never
  *   belongs to an accreditation. The payload's `accreditationReference` is
@@ -44,15 +42,13 @@ import { siteLocation } from './ors-summary-rows.js'
 export function buildOrsCaseHeader(
   { header, workItem, assignment },
   {
-    withReferenceAndLocation = false,
+    withReference = false,
     charged = true,
     registrationOnly = isRegistrationOnlyChange(workItem?.payload)
   } = {}
 ) {
   const payload = workItem?.payload ?? {}
-  const caption = withReferenceAndLocation
-    ? { caption: header.applicationRef }
-    : {}
+  const caption = withReference ? { caption: header.applicationRef } : {}
   return {
     ...header,
     ...caption,
@@ -61,7 +57,6 @@ export function buildOrsCaseHeader(
       workItem,
       assignment,
       payload,
-      withLocation: withReferenceAndLocation,
       charged,
       registrationOnly
     })
@@ -77,15 +72,6 @@ export function isRegistrationOnlyChange(payload) {
   return Boolean(
     payload?.registrationReference && !payload.accreditationReference
   )
-}
-
-/** The site's address and country, as its Location row has them. */
-function locationEntry(site) {
-  return {
-    key: 'location',
-    label: 'Location',
-    value: siteLocation(site)[0] ?? NO_VALUE
-  }
 }
 
 /**
@@ -117,35 +103,24 @@ function siteTitle(site) {
  * The same fields in the same places as re-accreditation's (user,
  * 2026-11-19), with the accreditation number where it has the registration
  * number (and the registration number when there is no accreditation: see
- * `referenceEntry`). No Site ID (the title has the ORS id). The location,
- * when shown, follows the reference.
+ * `referenceEntry`). No Site ID (the title has the ORS id).
  *
  * The charge is the site's own (`site.chargePence`), always with pence
  * ("£328.00"), even once a GOV.UK Pay card payment is recorded: the Payment
- * date row says it has been paid (team decision, RA-720). Submitted by and
- * Submitted on end the header, as in re-accreditation's. No Valid from date:
- * the Application summary shows it once the determination records one.
+ * date row says it has been paid (team decision, RA-720). No Submitted by or
+ * Submitted on, as in re-accreditation's. No Valid from date: the Application
+ * summary shows it once the determination records one.
  */
-function meta({
-  workItem,
-  assignment,
-  payload,
-  withLocation,
-  charged,
-  registrationOnly
-}) {
+function meta({ workItem, assignment, payload, charged, registrationOnly }) {
   return [
     requestTypeEntry(workItem),
     statusEntry(workItem),
     assignedToEntry(workItem, assignment),
     dueOnEntry(workItem),
     referenceEntry(payload, registrationOnly),
-    ...(withLocation ? [locationEntry(payload.site)] : []),
     materialEntry(payload),
     noPaymentUnless(charged, chargeEntry(payload.site?.chargePence)),
-    noPaymentUnless(charged, paymentDateEntry(payload)),
-    submittedByEntry(payload),
-    submittedOnEntry(workItem)
+    noPaymentUnless(charged, paymentDateEntry(payload))
   ]
 }
 

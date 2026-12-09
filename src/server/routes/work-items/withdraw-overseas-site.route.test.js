@@ -169,7 +169,7 @@ describe('RA-813: ORS withdrawal applications', () => {
   })
 
   describe('detail page (AC1, AC2)', () => {
-    test('has the reference, the location, "-" for the charge and the submission date', async () => {
+    test('has the reference and "-" for the charge, with no location or submission date', async () => {
       const $ = await detailPage()
 
       expect($('[data-testid="withdraw-overseas-site-detail"]')).toHaveLength(1)
@@ -184,19 +184,16 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
         .map((_, el) => squash($(el).text()))
         .get()
-      expect(meta).toEqual(
-        expect.arrayContaining([
-          'Application type: Withdraw approved ORS',
-          'Application status: Not started',
-          'Assigned to: Unassigned',
-          `Due date: ${NO_VALUE}`,
-          'Accreditation number: ACC-REP-PL-0007',
-          'Location: Ejbyvvej 12, Industrial Park, Copenhagen, Denmark',
-          'Material: Plastic',
-          'Charge: -',
-          'Submitted on: 11 Feb 2027'
-        ])
-      )
+      expect(meta).toEqual([
+        'Application type: Withdraw approved ORS',
+        'Application status: Not started',
+        'Assigned to: Unassigned',
+        `Due date: ${NO_VALUE}`,
+        'Accreditation number: ACC-REP-PL-0007',
+        'Material: Plastic',
+        'Charge: -',
+        expect.stringMatching(/^Payment date: /)
+      ])
     })
 
     test('has the four tabs', async () => {
