@@ -51,6 +51,7 @@ const RECOGNISED_FILTER_PARAMS = new Set([
   'assigneeMode',
   'assigneeUserId',
   'includeArchived',
+  'submissionReference',
   'filtersApplied',
   'page'
 ])
@@ -175,28 +176,36 @@ export const workItemListController = {
       }
     }
 
-    const filters = readFilters(effectiveQuery, user)
-    const assignableUsers = await getAssignableUsers()
-
     // RA-863. The Submission reference options are fetched on every render,
-    // alongside the list. A failed call leaves only "Select reference".
-    const [result, references] = await Promise.all([
-      getWorkItems({
-        // Applicant type, Application type, Status, Nation and Material (see
-        // CHECKBOX_FILTERS).
-        ...checkboxFilterRequest(CHECKBOX_FILTERS, filters.selected),
-        sort: filters.sort,
-        organisation: filters.organisation,
-        search: filters.search,
-        assigneeId: filters.backendAssigneeId,
-        unassigned: filters.backendUnassignedOnly,
-        includeArchived: filters.includeArchived,
-        page: filters.page,
-        pageSize: DEFAULT_PAGE_SIZE,
-        user
-      }),
-      getSubmissionReferences({ user })
+    // before the list: a selected reference is only used when it is one of
+    // them (AC09). A failed call leaves only "Select reference", and drops any
+    // selected reference.
+    const [references, assignableUsers] = await Promise.all([
+      getSubmissionReferences({ user }),
+      getAssignableUsers()
     ])
+    const filters = readFilters(
+      effectiveQuery,
+      user,
+      references.ok ? references.submissionReferences : []
+    )
+
+    const result = await getWorkItems({
+      // Applicant type, Application type, Status, Nation and Material (see
+      // CHECKBOX_FILTERS).
+      ...checkboxFilterRequest(CHECKBOX_FILTERS, filters.selected),
+      sort: filters.sort,
+      organisation: filters.organisation,
+      search: filters.search,
+      assigneeId: filters.backendAssigneeId,
+      unassigned: filters.backendUnassignedOnly,
+      includeArchived: filters.includeArchived,
+      // RA-863. Absent unless a listed reference was chosen.
+      submissionReference: filters.submissionReference || undefined,
+      page: filters.page,
+      pageSize: DEFAULT_PAGE_SIZE,
+      user
+    })
 
     const items = result.ok ? result.items.map((item) => decorate(item)) : []
 
@@ -232,7 +241,10 @@ export const workItemListController = {
         filters.selected
       ),
       sortOptions: buildCheckboxOptions(SORT_OPTIONS, [filters.sort]),
-      submissionReferenceOptions: buildSubmissionReferenceOptions(references),
+      submissionReferenceOptions: buildSubmissionReferenceOptions(
+        references,
+        filters.submissionReference
+      ),
       assigneeFilterOptions: buildAssigneeFilterOptions(filters),
       assigneeUserOptions: buildAssigneeUserOptions(
         filters.assigneeUserId,
@@ -257,7 +269,7 @@ export const workItemListController = {
   }
 }
 
-function readFilters(query, user) {
+function readFilters(query, user, submissionReferences) {
   // Hidden form marker that lets the controller distinguish 'user
   // submitted the filter form' from 'fresh GET of /work-items'. Without
   // this, role-based defaults (e.g. nation) would silently re-apply when
@@ -323,6 +335,15 @@ function readFilters(query, user) {
   const includeArchived =
     query.includeArchived === 'true' || query.includeArchived === '1'
 
+  // RA-863 AC09. Kept only when it is exactly one of the references
+  // management-be listed; anything else (unlisted, empty, repeated) is
+  // dropped silently, so it is never sent to the backend.
+  const submissionReference = submissionReferences.includes(
+    query.submissionReference
+  )
+    ? query.submissionReference
+    : ''
+
   return {
     selected,
     sort,
@@ -336,6 +357,7 @@ function readFilters(query, user) {
     backendAssigneeId,
     backendUnassignedOnly,
     includeArchived,
+    submissionReference,
     filtersApplied
   }
 }
@@ -400,16 +422,18 @@ function resolveAssigneeMode(rawValue, filtersApplied) {
  * RA-863. The Submission reference select's items: "Select reference" (no
  * filter) first, then each reference in the order management-be gave them
  * (newest first). Only "Select reference" when the references call failed.
+ * The applied reference, if any, stays selected; otherwise "Select reference".
  */
-function buildSubmissionReferenceOptions(references) {
+function buildSubmissionReferenceOptions(references, selectedReference) {
   const submissionReferences = references.ok
     ? references.submissionReferences
     : []
   return [
-    { value: '', text: 'Select reference' },
+    { value: '', text: 'Select reference', selected: !selectedReference },
     ...submissionReferences.map((reference) => ({
       value: reference,
-      text: reference
+      text: reference,
+      selected: reference === selectedReference
     }))
   ]
 }
@@ -637,6 +661,10 @@ function buildHref(filters) {
   if (filters.organisation) {
     params.append('organisation', filters.organisation)
   }
+  // RA-863. Pagination and the other chips keep the applied reference.
+  if (filters.submissionReference) {
+    params.append('submissionReference', filters.submissionReference)
+  }
   // RA-299 AC08/09. Same reasoning as `sort` above: only carry
   // `assigneeMode=` forward when it was an explicit user choice, so the
   // silent "mine" default doesn't leak into pagination/chip-removal hrefs as
@@ -677,6 +705,7 @@ function buildFilterCounts(filters) {
     assignment: filters.assigneeModeExplicit ? 1 : 0,
     sort: filters.sortExplicit ? 1 : 0,
     organisation: filters.organisation ? 1 : 0,
+    submissionReference: filters.submissionReference ? 1 : 0,
     archived: filters.includeArchived ? 1 : 0
   }
 }
@@ -714,6 +743,9 @@ function withoutFilter(filters, key, value) {
       break
     case 'organisation':
       next.organisation = ''
+      break
+    case 'submissionReference':
+      next.submissionReference = ''
       break
     case 'sort':
       next.sort = null
@@ -771,6 +803,14 @@ function buildActiveFilters(filters, assignableUsers) {
   // set, can differ from its text.
   for (const chip of checkboxFilterChips(CHECKBOX_FILTERS, filters.selected)) {
     add(chip.key, chip.value, chip.label)
+  }
+  // RA-863. The chip text is the reference itself (e.g. SUB-2026-0001).
+  if (filters.submissionReference) {
+    add(
+      'submissionReference',
+      filters.submissionReference,
+      filters.submissionReference
+    )
   }
   // RA-299 AC08/09. Only render the assignment chip for an EXPLICIT
   // selection — the silent "mine" default must not appear as a removable

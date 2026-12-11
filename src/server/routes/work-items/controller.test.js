@@ -3229,6 +3229,218 @@ describe('#workItemListController', () => {
     })
   })
 
+  // RA-863 task 003. Applying a Submission reference narrows the list to that
+  // submission's work items. Only a reference management-be listed is used;
+  // anything else is dropped silently (AC09).
+  describe('RA-863 submission reference filter', () => {
+    const REFERENCES = ['SUB-2026-10000', 'SUB-2026-0012', 'SUB-2025-0420']
+
+    beforeEach(() => {
+      getWorkItems.mockResolvedValue(emptyPage())
+      getSubmissionReferences.mockResolvedValue({
+        ok: true,
+        submissionReferences: REFERENCES
+      })
+    })
+
+    function sessionCookie(res) {
+      return [].concat(res.headers['set-cookie'] ?? []).join('; ')
+    }
+
+    function backendQuery() {
+      return getWorkItems.mock.calls.at(-1)[0]
+    }
+
+    function selectedReference($) {
+      return $('select[name="submissionReference"] option[selected]')
+        .map((_, el) => $(el).attr('value'))
+        .get()
+    }
+
+    function chips($) {
+      return $('[data-testid="active-filter-remove"]')
+        .map((_, el) => [
+          [
+            $(el).find('[data-testid="active-filter-label"]').text(),
+            $(el).attr('href')
+          ]
+        ])
+        .get()
+    }
+
+    async function get(url, headers = {}) {
+      const res = await server.inject({ method: 'GET', url, headers })
+      return { res, $: cheerio.load(res.result) }
+    }
+
+    test('Forwards a listed reference to the backend and keeps it selected', async () => {
+      const { $ } = await get(
+        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
+      )
+
+      expect(backendQuery().submissionReference).toBe('SUB-2026-0012')
+      expect(selectedReference($)).toEqual(['SUB-2026-0012'])
+      const section = $('[data-testid="filter-section-submission-reference"]')
+      expect(section.attr('open')).toBeDefined()
+      expect(section.find('.govuk-details__summary').text()).toContain(
+        '1 selected'
+      )
+    })
+
+    test('ANDs with Application type and the other filters', async () => {
+      await get(
+        '/work-items?applicationType=new-ors&material=plastic&submissionReference=SUB-2025-0420&filtersApplied=1'
+      )
+
+      expect(backendQuery()).toEqual(
+        expect.objectContaining({
+          submissionReference: 'SUB-2025-0420',
+          typeIds: expect.arrayContaining([
+            'add-new-overseas-site',
+            'add-overseas-site'
+          ]),
+          materials: ['plastic']
+        })
+      )
+    })
+
+    test.each([
+      ['an unlisted reference', 'submissionReference=SUB-2026-9999'],
+      ['an empty value ("Select reference")', 'submissionReference='],
+      ['a value differing only in case', 'submissionReference=sub-2026-0012'],
+      [
+        'a repeated value',
+        'submissionReference=SUB-2026-0012&submissionReference=SUB-2025-0420'
+      ]
+    ])('Drops %s silently and does not forward it', async (_, query) => {
+      const { res, $ } = await get(`/work-items?${query}&filtersApplied=1`)
+
+      expect(res.statusCode).toBe(statusCodes.ok)
+      expect(backendQuery().submissionReference).toBeUndefined()
+      expect(selectedReference($)).toEqual([''])
+      expect(chips($)).toEqual([])
+    })
+
+    test('Drops the reference when the references call fails', async () => {
+      getSubmissionReferences.mockResolvedValue({
+        ok: false,
+        status: 500,
+        error: 'Backend returned 500'
+      })
+
+      const { res } = await get(
+        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
+      )
+
+      expect(res.statusCode).toBe(statusCodes.ok)
+      expect(backendQuery().submissionReference).toBeUndefined()
+    })
+
+    test('Shows a chip whose removal href drops only the reference and returns to page 1', async () => {
+      const { $ } = await get(
+        '/work-items?applicationType=new-ors&submissionReference=SUB-2026-0012&filtersApplied=1&page=3'
+      )
+
+      expect(chips($)).toEqual([
+        [
+          'New ORS',
+          '/work-items?filtersApplied=1&submissionReference=SUB-2026-0012'
+        ],
+        [
+          'SUB-2026-0012',
+          '/work-items?applicationType=new-ors&filtersApplied=1'
+        ]
+      ])
+    })
+
+    test('Pagination links keep the reference', async () => {
+      clearWorkItemRegistry()
+      // The list (and its pagination) renders only when there are items.
+      getWorkItems.mockResolvedValue(
+        emptyPage({
+          items: [
+            {
+              id: '86386386-3863-4863-8863-863863863863',
+              typeId: 'add-overseas-site',
+              stateId: 'submitted',
+              payload: { submissionReference: 'SUB-2026-10000' }
+            }
+          ],
+          totalCount: 45
+        })
+      )
+
+      const { $ } = await get(
+        '/work-items?submissionReference=SUB-2026-10000&filtersApplied=1'
+      )
+
+      expect($('.govuk-pagination__next a').attr('href')).toBe(
+        '/work-items?filtersApplied=1&submissionReference=SUB-2026-10000&page=2'
+      )
+    })
+
+    test('Shows the filtered empty state when no work items match', async () => {
+      const { res } = await get(
+        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
+      )
+
+      expect(res.result).toContain('No work items match your filters.')
+    })
+
+    test('Is saved with the session filters and restored on a bare landing', async () => {
+      const { res: applied } = await get(
+        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
+      )
+
+      const { $ } = await get('/work-items', {
+        cookie: sessionCookie(applied)
+      })
+
+      expect(backendQuery().submissionReference).toBe('SUB-2026-0012')
+      expect(selectedReference($)).toEqual(['SUB-2026-0012'])
+    })
+
+    test('A restored reference no longer listed is dropped', async () => {
+      const { res: applied } = await get(
+        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
+      )
+      getSubmissionReferences.mockResolvedValue({
+        ok: true,
+        submissionReferences: ['SUB-2026-10000']
+      })
+
+      await get('/work-items', { cookie: sessionCookie(applied) })
+
+      expect(backendQuery().submissionReference).toBeUndefined()
+    })
+
+    test('"Clear all filters" forgets the saved reference', async () => {
+      const { res: applied } = await get(
+        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
+      )
+      const { res: cleared } = await get('/work-items?clear=1', {
+        cookie: sessionCookie(applied)
+      })
+
+      expect(backendQuery().submissionReference).toBeUndefined()
+      await get('/work-items', {
+        cookie: sessionCookie(cleared) || sessionCookie(applied)
+      })
+      expect(backendQuery().submissionReference).toBeUndefined()
+    })
+
+    test('A reference-only URL counts as applied filters and is saved', async () => {
+      const { res: applied } = await get(
+        '/work-items?submissionReference=SUB-2026-0012'
+      )
+      expect(backendQuery().submissionReference).toBe('SUB-2026-0012')
+
+      await get('/work-items', { cookie: sessionCookie(applied) })
+
+      expect(backendQuery().submissionReference).toBe('SUB-2026-0012')
+    })
+  })
+
   // ---------------------------------------------------------------- //
   // RA-299 — Material: split "Glass" filter (AC05)                    //
   // ---------------------------------------------------------------- //

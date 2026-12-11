@@ -396,6 +396,37 @@ describe('#getWorkItems', () => {
     const calledUrl = fetchImpl.mock.calls[0][0]
     expect(calledUrl).not.toContain('includeArchived')
   })
+
+  // RA-863. The Submission reference filter: sent once when given, never
+  // when absent or blank.
+  test.each([
+    ['SUB-2026-0012', ['SUB-2026-0012']],
+    [undefined, []],
+    ['', []],
+    ['   ', []]
+  ])(
+    'Sends submissionReference %j as %j',
+    async (submissionReference, expected) => {
+      const fetchImpl = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({ items: [], totalCount: 0, page: 1, pageSize: 20 })
+      })
+
+      await getWorkItems({
+        submissionReference,
+        typeIds: ['add-overseas-site'],
+        baseUrl: 'http://backend:8085',
+        timeoutMs: 1000,
+        fetchImpl
+      })
+
+      const params = new URL(fetchImpl.mock.calls[0][0]).searchParams
+      expect(params.getAll('submissionReference')).toEqual(expected)
+      expect(params.getAll('typeId')).toEqual(['add-overseas-site'])
+    }
+  )
 })
 
 describe('#applyWorkItemAction', () => {

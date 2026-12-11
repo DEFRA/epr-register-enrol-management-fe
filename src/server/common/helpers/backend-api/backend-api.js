@@ -171,6 +171,8 @@ export async function getBackendHealth({
  *  - `wasteProcessingTypes` — string array, repeated as `wasteProcessingType=`
  *    (RA-412 — matches `payload.wasteProcessingType`, e.g. Exporter)
  *  - `search`               — free-text needle
+ *  - `submissionReference`  — one SUB-yyyy-nnnn reference, matched exactly
+ *    (RA-863); management-be answers 400 for a badly formatted one
  *  - `page` / `pageSize`    — 1-based page + page size
  *
  * Returns an object describing the result:
@@ -195,6 +197,7 @@ export async function getWorkItems({
   assigneeId,
   unassigned,
   includeArchived,
+  submissionReference,
   page,
   pageSize,
   user = null,
@@ -217,6 +220,7 @@ export async function getWorkItems({
     assigneeId,
     unassigned,
     includeArchived,
+    submissionReference,
     page,
     pageSize
   })
@@ -281,6 +285,7 @@ function buildWorkItemsUrl(
     assigneeId,
     unassigned,
     includeArchived,
+    submissionReference,
     page,
     pageSize
   }
@@ -305,6 +310,8 @@ function buildWorkItemsUrl(
   appendTrimmed(params, 'orgId', orgId)
   appendTrimmed(params, 'registrationId', registrationId)
   appendTrimmed(params, 'orgName', orgName)
+  // RA-863. The Submission reference filter (one reference, exact match).
+  appendTrimmed(params, 'submissionReference', submissionReference)
   appendTrimmed(params, 'assigneeId', assigneeId)
 
   appendFlag(params, 'unassigned', unassigned)
