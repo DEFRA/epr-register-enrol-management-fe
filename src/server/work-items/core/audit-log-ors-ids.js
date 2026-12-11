@@ -1,0 +1,56 @@
+/**
+ * Audit log rendering for ORS ID corrections (RA-867).
+ *
+ * management-be appends an `ors-ids-corrected` entry (no state change) when
+ * Reg-Accred corrects the ORS IDs a work item holds, on behalf of a Re/Ex
+ * admin user. Details carry the `reason`, the `source`, a `siteCount` and,
+ * for each corrected site N, `sites.N.siteId`, `sites.N.siteName`,
+ * `sites.N.country`, `sites.N.from` and `sites.N.to`.
+ */
+
+export const ORS_IDS_CORRECTED_ACTION = 'ors-ids-corrected'
+
+/** The corrected sites, in the order management-be listed them. */
+function correctedSites(details) {
+  const count = Number.parseInt(details?.siteCount ?? '0', 10)
+  if (!Number.isInteger(count) || count <= 0) {
+    return []
+  }
+  return Array.from({ length: count }, (_, index) => ({
+    siteId: details[`sites.${index}.siteId`],
+    siteName: details[`sites.${index}.siteName`],
+    country: details[`sites.${index}.country`],
+    from: details[`sites.${index}.from`],
+    to: details[`sites.${index}.to`]
+  })).filter((site) => site.from && site.to)
+}
+
+/** At-a-glance summary: the one change, or how many (empty without any). */
+export function summariseOrsIdsCorrected(details) {
+  const sites = correctedSites(details)
+  if (sites.length === 0) {
+    return ''
+  }
+  return sites.length === 1
+    ? `ORS ID corrected from ${sites[0].from} to ${sites[0].to}`
+    : `${sites.length} ORS IDs corrected`
+}
+
+function siteLabel(site) {
+  if (!site.siteName) {
+    return `Site ${site.siteId}`
+  }
+  return site.country ? `${site.siteName} (${site.country})` : site.siteName
+}
+
+/** Detail rows: one per corrected site, then the reason and source when present. */
+export function orsIdsCorrectedRows(details) {
+  return [
+    ...correctedSites(details).map((site) => ({
+      key: siteLabel(site),
+      value: `Previous ${site.from}, corrected ${site.to}`
+    })),
+    { key: 'Reason', value: details?.reason, multiline: true },
+    { key: 'Source', value: details?.source }
+  ].filter((row) => row.value)
+}

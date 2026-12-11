@@ -26,6 +26,11 @@ import {
   notificationDetailRows,
   statusPushDetailRows
 } from './audit-log-delivery.js'
+import {
+  ORS_IDS_CORRECTED_ACTION,
+  orsIdsCorrectedRows,
+  summariseOrsIdsCorrected
+} from './audit-log-ors-ids.js'
 
 /**
  * Audit log helpers (RA-97).
@@ -249,7 +254,8 @@ const NO_SNAPSHOT_CONTEXT_ACTIONS = new Set([
   ACTION_ROUTED_TO_NATION,
   ACTION_NATION_CORRECTED,
   ACCREDITATION_NUMBER_CORRECTED_ACTION,
-  LAST_YEARS_ACCREDITATION_NUMBER_ADDED_ACTION
+  LAST_YEARS_ACCREDITATION_NUMBER_ADDED_ACTION,
+  ORS_IDS_CORRECTED_ACTION
 ])
 
 /**
@@ -375,6 +381,7 @@ const ACTION_DISPLAY_NAMES = {
   [ACCREDITATION_NUMBER_CORRECTED_ACTION]: 'Accreditation number corrected',
   [LAST_YEARS_ACCREDITATION_NUMBER_ADDED_ACTION]:
     "Last year's accreditation number added",
+  [ORS_IDS_CORRECTED_ACTION]: 'ORS IDs corrected',
   [ACTION_APPLICATION_QUERIED]: 'Application queried'
 }
 
@@ -507,6 +514,8 @@ export function summariseAuditEntry(entry) {
       return summariseAccreditationNumberCorrected(details)
     case LAST_YEARS_ACCREDITATION_NUMBER_ADDED_ACTION:
       return summariseLastYearsAccreditationNumberAdded(details)
+    case ORS_IDS_CORRECTED_ACTION:
+      return summariseOrsIdsCorrected(details)
     default:
       return ''
   }
@@ -730,6 +739,8 @@ export function detailRowsForAuditEntry(entry, { payload } = {}) {
       return accreditationNumberCorrectedRows(details)
     case LAST_YEARS_ACCREDITATION_NUMBER_ADDED_ACTION:
       return lastYearsAccreditationNumberAddedRows(details)
+    case ORS_IDS_CORRECTED_ACTION:
+      return orsIdsCorrectedRows(details)
     default:
       return []
   }
