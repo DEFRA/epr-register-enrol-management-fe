@@ -19,6 +19,11 @@ vi.mock('#/server/common/helpers/backend-api/backend-api.js', () => ({
   getWorkItem: vi.fn(),
   getAccreditationSummary: vi.fn(),
   getWorkItems: vi.fn(),
+  // RA-863: the list fetches the Submission reference options too.
+  getSubmissionReferences: vi.fn(async () => ({
+    ok: true,
+    submissionReferences: []
+  })),
   assignWorkItem: vi.fn(),
   unassignWorkItem: vi.fn(),
   applyWorkItemAction: vi.fn(),

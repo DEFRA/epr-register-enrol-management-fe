@@ -120,6 +120,19 @@
         {# options sit inline, with no sub-heading.                         #}
         {{ checkboxFilterSection(checkboxSections.applicationType) }}
 
+        {# 2c. Submission reference (single select). RA-863: every submission #}
+        {# reference, newest first, from management-be; "Select reference"  #}
+        {# (empty value) means no filter. Applied by the Apply button only.  #}
+        {% call filterSection('submission-reference', 'Submission reference', 0) %}
+          {{ govukSelect({
+            id: "filter-submission-reference",
+            name: "submissionReference",
+            label: { text: "Submission reference", classes: "govuk-visually-hidden" },
+            items: submissionReferenceOptions,
+            attributes: { "data-testid": "work-items-filter-submission-reference" }
+          }) }}
+        {% endcall %}
+
         {# 3. Nation (checkboxes) #}
         {{ checkboxFilterSection(checkboxSections.nation) }}
 

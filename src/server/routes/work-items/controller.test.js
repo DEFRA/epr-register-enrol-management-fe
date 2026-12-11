@@ -15,6 +15,7 @@ vi.mock('#/server/common/helpers/backend-api/backend-api.js', () => ({
   getBackendHealth: vi.fn(),
   raiseWorkItemQuery: vi.fn(),
   getWorkItem: vi.fn(),
+  getSubmissionReferences: vi.fn(),
   getWorkItems: vi.fn(),
   completeWorkItemTask: vi.fn(),
   setWorkItemTaskStatus: vi.fn(),
@@ -25,7 +26,7 @@ vi.mock('#/server/common/helpers/backend-api/backend-api.js', () => ({
   updateRecyclingOperations: vi.fn()
 }))
 
-const { getWorkItems } =
+const { getSubmissionReferences, getWorkItems } =
   await import('#/server/common/helpers/backend-api/backend-api.js')
 
 function emptyPage(overrides = {}) {
@@ -53,6 +54,11 @@ describe('#workItemListController', () => {
 
   beforeEach(() => {
     getWorkItems.mockReset()
+    getSubmissionReferences.mockReset()
+    getSubmissionReferences.mockResolvedValue({
+      ok: true,
+      submissionReferences: []
+    })
     // The plugin clears the registry on each createServer registration; tests
     // that need a known type must register it after server boot.
   })
@@ -3115,6 +3121,111 @@ describe('#workItemListController', () => {
       expect($('.govuk-pagination__next a').attr('href')).toBe(
         '/work-items?applicationType=new-ors&applicationType=update-ors&filtersApplied=1&page=2'
       )
+    })
+  })
+
+  // RA-863 task 002. The Submission reference dropdown: its own collapsible
+  // section directly below Application type, listing the references
+  // management-be returns. Selecting one does not filter yet (task 003).
+  describe('RA-863 submission reference dropdown', () => {
+    const REFERENCES = ['SUB-2026-10000', 'SUB-2026-0012', 'SUB-2025-0420']
+
+    function sectionKeys($) {
+      return $('[data-testid^="filter-section-"]')
+        .filter((_, el) => el.tagName === 'details')
+        .map((_, el) => $(el).attr('data-testid'))
+        .get()
+    }
+
+    function referenceOptions($) {
+      return $('select[name="submissionReference"] option')
+        .map((_, el) => [[$(el).attr('value'), $(el).text().trim()]])
+        .get()
+    }
+
+    test('Renders its own section directly below Application type', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+      getSubmissionReferences.mockResolvedValue({
+        ok: true,
+        submissionReferences: REFERENCES
+      })
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/work-items'
+      })
+
+      const $ = cheerio.load(result)
+      const keys = sectionKeys($)
+      expect(keys.indexOf('filter-section-submission-reference')).toBe(
+        keys.indexOf('filter-section-application-type') + 1
+      )
+      const section = $('[data-testid="filter-section-submission-reference"]')
+      expect(section.find('.govuk-details__summary-text').text().trim()).toBe(
+        'Submission reference'
+      )
+      // Collapsed while nothing is selected, like the other sections.
+      expect(section.attr('open')).toBeUndefined()
+      const select = section.find('select[name="submissionReference"]')
+      expect(select).toHaveLength(1)
+      expect(select.attr('multiple')).toBeUndefined()
+      expect(
+        $(`label[for="${select.attr('id')}"]`)
+          .text()
+          .trim()
+      ).toBe('Submission reference')
+    })
+
+    test('Lists "Select reference" first, then each reference in the backend order', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+      getSubmissionReferences.mockResolvedValue({
+        ok: true,
+        submissionReferences: REFERENCES
+      })
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/work-items'
+      })
+
+      expect(referenceOptions(cheerio.load(result))).toEqual([
+        ['', 'Select reference'],
+        ['SUB-2026-10000', 'SUB-2026-10000'],
+        ['SUB-2026-0012', 'SUB-2026-0012'],
+        ['SUB-2025-0420', 'SUB-2025-0420']
+      ])
+    })
+
+    test('Fetches the references on every render, as the signed-in user', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      await server.inject({ method: 'GET', url: '/work-items' })
+      await server.inject({
+        method: 'GET',
+        url: '/work-items?filtersApplied=1'
+      })
+
+      expect(getSubmissionReferences).toHaveBeenCalledTimes(2)
+      expect(getSubmissionReferences.mock.calls[0][0]).toHaveProperty('user')
+    })
+
+    test('Still renders the page, with only "Select reference", when the references call fails', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+      getSubmissionReferences.mockResolvedValue({
+        ok: false,
+        status: 500,
+        error: 'Backend returned 500'
+      })
+
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: '/work-items'
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect(referenceOptions($)).toEqual([['', 'Select reference']])
+      expect(result).toContain('No items to process.')
     })
   })
 

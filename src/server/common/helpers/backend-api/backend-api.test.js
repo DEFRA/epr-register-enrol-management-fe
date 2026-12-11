@@ -17,6 +17,7 @@ import {
   getBackendHealth,
   getAccreditationSummary,
   getRelatedWorkItems,
+  getSubmissionReferences,
   getWorkItem,
   getWorkItems,
   continueReviewWorkItem,
@@ -712,6 +713,86 @@ describe('#getRelatedWorkItems (RA-770)', () => {
     const result = await getRelatedWorkItems({
       ...options,
       page: 1,
+      fetchImpl: vi.fn().mockRejectedValue(new Error('ECONNREFUSED'))
+    })
+
+    expect(result).toEqual({ ok: false, error: 'ECONNREFUSED' })
+  })
+})
+
+describe('#getSubmissionReferences (RA-863)', () => {
+  const options = { baseUrl: 'http://backend:8085/', timeoutMs: 1000 }
+
+  function respond(status, body = {}) {
+    return vi.fn().mockResolvedValue({
+      ok: status >= 200 && status < 300,
+      status,
+      json: () => Promise.resolve(body)
+    })
+  }
+
+  test('GETs the submission references and returns them in the backend order', async () => {
+    const fetchImpl = respond(200, {
+      submissionReferences: ['SUB-2026-0012', 'SUB-2026-0011', 'SUB-2025-0420']
+    })
+
+    const result = await getSubmissionReferences({ ...options, fetchImpl })
+
+    expect(fetchImpl.mock.calls[0][0]).toBe(
+      'http://backend:8085/work-items/submission-references'
+    )
+    expect(result).toEqual({
+      ok: true,
+      submissionReferences: ['SUB-2026-0012', 'SUB-2026-0011', 'SUB-2025-0420']
+    })
+  })
+
+  test("sends the signed-in user's identity headers", async () => {
+    const fetchImpl = respond(200, { submissionReferences: [] })
+
+    await getSubmissionReferences({
+      ...options,
+      fetchImpl,
+      user: { id: 'user-1', displayName: 'Alice' }
+    })
+
+    expect(fetchImpl.mock.calls[0][1].headers['x-cdp-user-id']).toBe('user-1')
+  })
+
+  test('answers the status and an error on a failed read', async () => {
+    const result = await getSubmissionReferences({
+      ...options,
+      fetchImpl: respond(500)
+    })
+
+    expect(result).toEqual({
+      ok: false,
+      status: 500,
+      error: 'Backend returned 500'
+    })
+  })
+
+  test.each([
+    [{}],
+    [null],
+    [{ submissionReferences: 'SUB-2026-0001' }],
+    [{ submissionReferences: ['SUB-2026-0001', 42] }]
+  ])('treats %j as unusable', async (body) => {
+    const result = await getSubmissionReferences({
+      ...options,
+      fetchImpl: respond(200, body)
+    })
+
+    expect(result).toEqual({
+      ok: false,
+      unusable: true,
+      error: 'Backend returned unusable submission references'
+    })
+  })
+
+  test('answers a transport error when fetch throws', async () => {
+    const result = await getSubmissionReferences({
+      ...options,
       fetchImpl: vi.fn().mockRejectedValue(new Error('ECONNREFUSED'))
     })
 

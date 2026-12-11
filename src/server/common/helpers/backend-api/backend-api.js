@@ -1386,6 +1386,45 @@ export async function getRelatedWorkItems({
   })
 }
 
+/**
+ * RA-863. Every submission reference, newest first, for the work-items
+ * list's Submission reference filter. management-be sorts them; the order is
+ * kept as given. A body that is not an array of strings is unusable.
+ *
+ * Wraps `GET /work-items/submission-references`.
+ *
+ * @returns {Promise<{ ok: true, submissionReferences: string[] } | { ok: false, status?: number, error: string, unusable?: true }>}
+ */
+export async function getSubmissionReferences({
+  user = null,
+  baseUrl = config.get(CONFIG_BACKEND_API_URL),
+  timeoutMs = config.get(CONFIG_BACKEND_API_TIMEOUT_MS),
+  fetchImpl = fetch
+} = {}) {
+  const url = `${baseUrl.replace(/\/$/, '')}/work-items/submission-references`
+  return getJson({
+    url,
+    timeoutMs,
+    fetchImpl,
+    user,
+    label: 'getSubmissionReferences',
+    read: (body) =>
+      isStringArray(body?.submissionReferences)
+        ? { ok: true, submissionReferences: body.submissionReferences }
+        : {
+            ok: false,
+            unusable: true,
+            error: 'Backend returned unusable submission references'
+          }
+  })
+}
+
+function isStringArray(value) {
+  return (
+    Array.isArray(value) && value.every((entry) => typeof entry === 'string')
+  )
+}
+
 function isWholeAtLeast(value, min) {
   return Number.isInteger(value) && value >= min
 }

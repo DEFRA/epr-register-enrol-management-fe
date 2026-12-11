@@ -1,4 +1,7 @@
-import { getWorkItems } from '#/server/common/helpers/backend-api/backend-api.js'
+import {
+  getSubmissionReferences,
+  getWorkItems
+} from '#/server/common/helpers/backend-api/backend-api.js'
 import { getWorkItemType } from '#/server/work-items/core/registry.js'
 import { getAssignableUsers } from '#/server/work-items/core/assignees.js'
 import { stateTagClass as resolveStateTagClass } from '#/server/work-items/core/state-badge.js'
@@ -175,20 +178,25 @@ export const workItemListController = {
     const filters = readFilters(effectiveQuery, user)
     const assignableUsers = await getAssignableUsers()
 
-    const result = await getWorkItems({
-      // Applicant type, Application type, Status, Nation and Material (see
-      // CHECKBOX_FILTERS).
-      ...checkboxFilterRequest(CHECKBOX_FILTERS, filters.selected),
-      sort: filters.sort,
-      organisation: filters.organisation,
-      search: filters.search,
-      assigneeId: filters.backendAssigneeId,
-      unassigned: filters.backendUnassignedOnly,
-      includeArchived: filters.includeArchived,
-      page: filters.page,
-      pageSize: DEFAULT_PAGE_SIZE,
-      user
-    })
+    // RA-863. The Submission reference options are fetched on every render,
+    // alongside the list. A failed call leaves only "Select reference".
+    const [result, references] = await Promise.all([
+      getWorkItems({
+        // Applicant type, Application type, Status, Nation and Material (see
+        // CHECKBOX_FILTERS).
+        ...checkboxFilterRequest(CHECKBOX_FILTERS, filters.selected),
+        sort: filters.sort,
+        organisation: filters.organisation,
+        search: filters.search,
+        assigneeId: filters.backendAssigneeId,
+        unassigned: filters.backendUnassignedOnly,
+        includeArchived: filters.includeArchived,
+        page: filters.page,
+        pageSize: DEFAULT_PAGE_SIZE,
+        user
+      }),
+      getSubmissionReferences({ user })
+    ])
 
     const items = result.ok ? result.items.map((item) => decorate(item)) : []
 
@@ -224,6 +232,7 @@ export const workItemListController = {
         filters.selected
       ),
       sortOptions: buildCheckboxOptions(SORT_OPTIONS, [filters.sort]),
+      submissionReferenceOptions: buildSubmissionReferenceOptions(references),
       assigneeFilterOptions: buildAssigneeFilterOptions(filters),
       assigneeUserOptions: buildAssigneeUserOptions(
         filters.assigneeUserId,
@@ -385,6 +394,24 @@ function resolveAssigneeMode(rawValue, filtersApplied) {
     return { value: ASSIGNEE_FILTER_ANY, explicit: false }
   }
   return { value: ASSIGNEE_FILTER_MINE, explicit: false }
+}
+
+/**
+ * RA-863. The Submission reference select's items: "Select reference" (no
+ * filter) first, then each reference in the order management-be gave them
+ * (newest first). Only "Select reference" when the references call failed.
+ */
+function buildSubmissionReferenceOptions(references) {
+  const submissionReferences = references.ok
+    ? references.submissionReferences
+    : []
+  return [
+    { value: '', text: 'Select reference' },
+    ...submissionReferences.map((reference) => ({
+      value: reference,
+      text: reference
+    }))
+  ]
 }
 
 function clampPositiveInt(value, fallback) {
