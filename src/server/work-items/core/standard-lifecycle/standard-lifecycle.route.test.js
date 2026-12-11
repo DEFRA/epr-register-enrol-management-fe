@@ -146,6 +146,10 @@ afterAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks()
   getWorkItem.mockResolvedValue(okWorkItem())
+  getDulyMakeDetails.mockResolvedValue({
+    ok: true,
+    details: { workItemId: ID, takesPaymentDate: true }
+  })
 })
 
 describe('RA-495: Duly make for a non-re-accreditation Standard type', () => {
@@ -206,7 +210,7 @@ describe('RA-495: Duly make for a non-re-accreditation Standard type', () => {
 
 // RA-659. Whether Duly make asks for a payment date follows management-be's
 // `takesPaymentDate` (from the work item's charge) for every type, not a
-// per-type flag: a type that lists no related work items still reads it.
+// per-type flag.
 describe('RA-659: Duly make follows the charge for every Standard type', () => {
   function details(takesPaymentDate, chargePence) {
     return {
@@ -214,8 +218,7 @@ describe('RA-659: Duly make follows the charge for every Standard type', () => {
       details: {
         workItemId: ID,
         chargePence,
-        takesPaymentDate,
-        relatedWorkItems: [{ id: ID }]
+        takesPaymentDate
       }
     }
   }
@@ -240,8 +243,6 @@ describe('RA-659: Duly make follows the charge for every Standard type', () => {
     expect(
       squash($('[data-testid="duly-making-payment-reference"]').text())
     ).toBe('-')
-    // The type lists no related work items, so none are shown.
-    expect($('[data-testid="duly-making-related-type"]')).toHaveLength(0)
   })
 
   test('GET asks for the payment date for a charged work item', async () => {
@@ -281,17 +282,19 @@ describe('RA-659: Duly make follows the charge for every Standard type', () => {
     expect(dulyMakeWorkItem).not.toHaveBeenCalled()
   })
 
-  test('GET falls back to asking for the payment date when management-be cannot say', async () => {
+  // RA-893: nothing is guessed from the type.
+  test('GET shows an error page, not the form, when management-be cannot say', async () => {
     getDulyMakeDetails.mockResolvedValue({ ok: false, status: 500 })
 
-    const { result } = await server.inject({
+    const { statusCode, result } = await server.inject({
       method: 'GET',
       url: DULY_MAKE_URL
     })
 
+    expect(statusCode).toBe(statusCodes.badGateway)
     const $ = cheerio.load(result)
-    expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(1)
-    expect($('[data-testid="duly-making-related-type"]')).toHaveLength(0)
+    expect($('[data-testid="duly-making-form"]')).toHaveLength(0)
+    expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(0)
   })
 })
 
