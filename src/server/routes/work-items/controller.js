@@ -184,11 +184,10 @@ export const workItemListController = {
       getSubmissionReferences({ user }),
       getAssignableUsers()
     ])
-    const filters = readFilters(
-      effectiveQuery,
-      user,
-      references.ok ? references.submissionReferences : []
-    )
+    const submissionReferences = references.ok
+      ? references.submissionReferences
+      : []
+    const filters = readFilters(effectiveQuery, user, submissionReferences)
 
     const result = await getWorkItems({
       // Applicant type, Application type, Status, Nation and Material (see
@@ -242,7 +241,7 @@ export const workItemListController = {
       ),
       sortOptions: buildCheckboxOptions(SORT_OPTIONS, [filters.sort]),
       submissionReferenceOptions: buildSubmissionReferenceOptions(
-        references,
+        submissionReferences,
         filters.submissionReference
       ),
       assigneeFilterOptions: buildAssigneeFilterOptions(filters),
@@ -421,13 +420,14 @@ function resolveAssigneeMode(rawValue, filtersApplied) {
 /**
  * RA-863. The Submission reference select's items: "Select reference" (no
  * filter) first, then each reference in the order management-be gave them
- * (newest first). Only "Select reference" when the references call failed.
+ * (newest first). Empty `submissionReferences` (the references call failed)
+ * leaves only "Select reference".
  * The applied reference, if any, stays selected; otherwise "Select reference".
  */
-function buildSubmissionReferenceOptions(references, selectedReference) {
-  const submissionReferences = references.ok
-    ? references.submissionReferences
-    : []
+function buildSubmissionReferenceOptions(
+  submissionReferences,
+  selectedReference
+) {
   return [
     { value: '', text: 'Select reference', selected: !selectedReference },
     ...submissionReferences.map((reference) => ({

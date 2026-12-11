@@ -466,6 +466,14 @@ The page supports filter, search and pagination (RA-93):
   checkboxes, including the in-year change types (New ORS, Update ORS, Withdraw
   ORS, Tonnage band upgrade). The ticked options are OR'd and sent as the union
   of their `typeIds` (see `list-filters.js`).
+- Submission reference filter (RA-863) — param `submissionReference`; a single
+  `govukSelect` labelled "Submission reference" (default "Select reference")
+  in its own section directly below Application type. Its options come from
+  management-be `GET /work-items/submission-references` (newest first),
+  fetched on every render; an unlisted value is dropped silently, and if the
+  call fails only the default option shows. Its chip is the reference, and
+  removing it resets to page 1. Saved in the session and cleared by Clear all;
+  ANDs with the other filters.
 - State filter — checkbox per state surfaced by any registered module.
 - Free-text search — matched on work item id and submitter.
 - Pagination — `govuk-pagination`, default page size of 20.
