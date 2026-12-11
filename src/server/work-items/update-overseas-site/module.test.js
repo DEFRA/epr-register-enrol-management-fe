@@ -111,7 +111,6 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
   test('opts into the Standard lifecycle with no payment date and no valid from date', () => {
     const { standardLifecycle } = updateOverseasSiteType
     expect(standardLifecycle.readPaymentDetails).toBeUndefined()
-    expect(standardLifecycle.relatedWorkItems).toBe(true)
     expect(standardLifecycle.effectiveDate).toBe(false)
     // RA-659: no payment date because its charge is 0, not a type flag.
     expect(standardLifecycle).not.toHaveProperty('paymentDate')

@@ -713,7 +713,6 @@ describe('RA-767 / RA-782: ORS update applications', () => {
           workItemId: ID,
           chargePence: 0,
           takesPaymentDate: false,
-          relatedWorkItems: [],
           ...overrides
         }
       }
@@ -772,48 +771,12 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         'There is no charge for this application, so there is no payment date to add.'
       )
       expect($('[data-testid="duly-making-submit"]')).toHaveLength(1)
-      // RA-767: related rows name the type by its label.
-      expect(
-        $('[data-testid="duly-making-related-type"]')
-          .map((_, el) => squash($(el).text()))
-          .get()
-      ).toEqual(['Update approved ORS', 'Update approved ORS'])
+      // RA-893: the submission's other updates are on the Related change
+      // applications tab, not here.
+      expect($('[data-testid="duly-making-related"]')).toHaveLength(0)
     })
 
-    // RA-681. Each related row's label comes from its own site's flag.
-    test('names each related update from its own selected flag', async () => {
-      const related = (id, selected) => ({
-        id,
-        typeId: 'update-overseas-site',
-        stateId: 'submitted',
-        applicationReference: 'IYC-ORS-2026-00004',
-        siteName: 'Denmark PR',
-        orsId: '007',
-        selected,
-        chargePence: 0
-      })
-      getWorkItem.mockResolvedValue({ ok: true, workItem: anUpdateItem() })
-      getDulyMakeDetails.mockResolvedValue(
-        dulyMakeDetails({
-          relatedWorkItems: [related(ID, true), related(SIBLING_ID, false)]
-        })
-      )
-
-      const { result } = await server.inject({
-        method: 'GET',
-        url: DULY_MAKE_URL
-      })
-
-      const $ = cheerio.load(result)
-      expect(
-        $('[data-testid="duly-making-related-type"]')
-          .map((_, el) => squash($(el).text()))
-          .get()
-      ).toEqual(['Update approved ORS', 'Update registered ORS'])
-    })
-
-    // management-be's `takesPaymentDate` decides; the module
-    // having no payment details to read is only the fallback.
+    // management-be's `takesPaymentDate` decides, not the type.
     test('asks for the payment date when management-be says the work item takes one', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: anUpdateItem() })
       getDulyMakeDetails.mockResolvedValue(
@@ -832,20 +795,19 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       )
     })
 
-    test('falls back to the type, asking for no payment date, when management-be does not say', async () => {
+    // RA-893: nothing is guessed from the type.
+    test('shows an error, not the form, when management-be does not say', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: anUpdateItem() })
       getDulyMakeDetails.mockResolvedValue({ ok: false, status: 500 })
 
-      const { result } = await server.inject({
+      const { result, statusCode } = await server.inject({
         method: 'GET',
         url: DULY_MAKE_URL
       })
 
+      expect(statusCode).toBe(statusCodes.badGateway)
       const $ = cheerio.load(result)
-      expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(0)
-      expect(
-        squash($('[data-testid="duly-making-charge-amount"]').text())
-      ).toBe('-')
+      expect($('[data-testid="duly-making-form"]')).toHaveLength(0)
     })
 
     test('sends the payment date when management-be says the work item takes one', async () => {

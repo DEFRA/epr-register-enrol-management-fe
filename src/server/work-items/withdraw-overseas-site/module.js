@@ -61,8 +61,6 @@ export const withdrawOverseasSiteType = {
     // AC4: never charged, so no `readPaymentDetails`: Duly make shows "-" for
     // the charge and payment reference and takes no payment date (as for the
     // ORS update; management-be's `takesPaymentDate` follows its charge of 0).
-    // Q2: every item in the same operator request.
-    relatedWorkItems: true,
     // Q6: an approval names the date the ORS leaves the accreditation.
     effectiveDate: true,
     // RA-813: the date is when the ORS leaves the accreditation, not when it

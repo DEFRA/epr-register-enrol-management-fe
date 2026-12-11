@@ -1344,52 +1344,18 @@ describe('RA-739 / RA-495: in-year change applications', () => {
     const DETAIL_URL = `/work-items/${ADD_ORS_ID}`
     const DULY_MAKE_URL = `/work-items/add-overseas-site/${ADD_ORS_ID}/duly-make`
     const SIBLING_1 = '73900003-0000-4000-8000-000000000011'
-    const SIBLING_2 = '73900003-0000-4000-8000-000000000012'
 
     /** The duly make details as management-be returns them. */
-    function details(relatedWorkItems) {
+    function details() {
       return {
         ok: true,
         details: {
           workItemId: ADD_ORS_ID,
           chargePence: 32800,
-          relatedWorkItems
+          takesPaymentDate: true
         }
       }
     }
-
-    // Every work item in the submission, the current one included, by
-    // application reference (user decision 2026-11-18).
-    const currentWorkItem = {
-      id: ADD_ORS_ID,
-      typeId: 'add-overseas-site',
-      stateId: 'submitted',
-      applicationReference: 'IYC-ORS-2026-00001',
-      siteName: 'Denmark PR',
-      orsId: '007',
-      chargePence: 32800
-    }
-    const relatedWorkItems = [
-      currentWorkItem,
-      {
-        id: SIBLING_1,
-        typeId: 'add-overseas-site',
-        stateId: 'duly-made',
-        applicationReference: 'IYC-ORS-2026-00002',
-        siteName: 'Belgium PR',
-        orsId: '010',
-        chargePence: 32800
-      },
-      {
-        id: SIBLING_2,
-        typeId: 'add-overseas-site',
-        stateId: 'submitted',
-        applicationReference: 'IYC-ORS-2026-00003',
-        siteName: 'Berlin Steel GmbH',
-        orsId: '003',
-        chargePence: null
-      }
-    ]
 
     async function dulyMakePage() {
       const { result, statusCode } = await server.inject({
@@ -1398,22 +1364,6 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       })
       expect(statusCode).toBe(statusCodes.ok)
       return cheerio.load(result)
-    }
-
-    function relatedRows($) {
-      return $('[data-testid="duly-making-related-row"]')
-        .map((_, row) =>
-          ['reference', 'site', 'type', 'charge', 'status'].reduce(
-            (cells, key) => ({
-              ...cells,
-              [key]: squash(
-                $(row).find(`[data-testid="duly-making-related-${key}"]`).text()
-              )
-            }),
-            {}
-          )
-        )
-        .get()
     }
 
     test('the detail page offers Duly make on a Not started application', async () => {
@@ -1445,10 +1395,13 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
     test('the page shows the site charge, the payment reference and the payment date input', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
-      getDulyMakeDetails.mockResolvedValue(details(relatedWorkItems))
+      getDulyMakeDetails.mockResolvedValue(details())
 
       const $ = await dulyMakePage()
 
+      expect(getDulyMakeDetails).toHaveBeenCalledWith(
+        expect.objectContaining({ workItemId: ADD_ORS_ID })
+      )
       expect(squash($('h1').text())).toContain('Duly make the application')
       expect(
         squash($('[data-testid="duly-making-charge-amount"]').text())
@@ -1462,98 +1415,41 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       )
     })
 
-    test('the page lists every change request from the same submission, this one included, with their status', async () => {
+    // RA-893: the other change requests from the same submission are on the
+    // Related change applications tab, not the Duly make page.
+    test('the page does not list the other change requests from the same submission', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
-      getDulyMakeDetails.mockResolvedValue(details(relatedWorkItems))
-
-      const $ = await dulyMakePage()
-
-      expect(getDulyMakeDetails).toHaveBeenCalledWith(
-        expect.objectContaining({ workItemId: ADD_ORS_ID })
-      )
-      expect(
-        squash($('[data-testid="duly-making-related-heading"]').text())
-      ).toBe('Related change applications')
-      expect(relatedRows($)).toEqual([
-        {
-          reference: 'IYC-ORS-2026-00001',
-          site: 'Denmark PR (007)',
-          type: 'Add registered ORS to accreditation',
-          charge: '£328.00',
-          status: 'Not started'
-        },
-        {
-          reference: 'IYC-ORS-2026-00002',
-          site: 'Belgium PR (010)',
-          type: 'Add registered ORS to accreditation',
-          charge: '£328.00',
-          status: 'Duly made'
-        },
-        {
-          reference: 'IYC-ORS-2026-00003',
-          site: 'Berlin Steel GmbH (003)',
-          type: 'Add registered ORS to accreditation',
-          charge: NO_VALUE,
-          status: 'Not started'
+      const { details: base } = details()
+      getDulyMakeDetails.mockResolvedValue({
+        ok: true,
+        details: {
+          ...base,
+          relatedWorkItems: [
+            { id: ADD_ORS_ID, typeId: 'add-overseas-site' },
+            { id: SIBLING_1, typeId: 'add-overseas-site' }
+          ]
         }
-      ])
-      // Read-only: nothing in the table can be acted on.
-      expect(
-        $(
-          '[data-testid="duly-making-related"] a, [data-testid="duly-making-related"] input'
-        )
-      ).toHaveLength(0)
-    })
-
-    test('the page lists a single-site submission as one related change application', async () => {
-      getWorkItem.mockResolvedValue({
-        ok: true,
-        workItem: anAddOrsItem({ submissionSize: 1 })
       })
-      // management-be lists the current work item even when it is alone.
-      getDulyMakeDetails.mockResolvedValue(details([currentWorkItem]))
-
-      const $ = await dulyMakePage()
-
-      expect($('[data-testid="duly-making-related"]')).toHaveLength(1)
-      expect($('[data-testid="duly-making-related-row"]')).toHaveLength(1)
-      expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(1)
-    })
-
-    test('the page has no related change applications section when management-be lists none', async () => {
-      getWorkItem.mockResolvedValue({
-        ok: true,
-        workItem: anAddOrsItem({ submissionSize: 1 })
-      })
-      getDulyMakeDetails.mockResolvedValue(details([]))
 
       const $ = await dulyMakePage()
 
       expect($('[data-testid="duly-making-related"]')).toHaveLength(0)
+      expect($.text()).not.toContain('Related change applications')
     })
 
-    test('the page still lists a two-site submission when the current work item is left out', async () => {
-      getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
-      getDulyMakeDetails.mockResolvedValue(details([relatedWorkItems[1]]))
-
-      const $ = await dulyMakePage()
-
-      expect(relatedRows($).map(({ reference }) => reference)).toEqual([
-        'IYC-ORS-2026-00002'
-      ])
-    })
-
-    test('the page says when the related change requests cannot be loaded, and still offers duly making', async () => {
+    test('the page shows an error, not the form, when the duly make details cannot be loaded', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
       getDulyMakeDetails.mockResolvedValue({ ok: false, status: 500 })
 
-      const $ = await dulyMakePage()
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: DULY_MAKE_URL
+      })
 
-      expect(
-        squash($('[data-testid="duly-making-related-unavailable"]').text())
-      ).toBe('Related change applications are not available at the moment.')
-      expect($('[data-testid="duly-making-related-row"]')).toHaveLength(0)
-      expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(1)
+      expect(statusCode).toBe(statusCodes.badGateway)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="duly-making-form"]')).toHaveLength(0)
+      expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(0)
     })
 
     test('the page is refused once the application is duly made', async () => {
@@ -1574,6 +1470,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
     test('submitting a payment date duly makes the application through the shared endpoint', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+      getDulyMakeDetails.mockResolvedValue(details())
       dulyMakeWorkItem.mockResolvedValue({
         ok: true,
         workItem: { ...anAddOrsItem(), stateId: 'duly-made' }
@@ -1598,9 +1495,9 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(applyWorkItemAction).not.toHaveBeenCalled()
     })
 
-    test('an invalid payment date re-renders the page with the error and the related change requests', async () => {
+    test('an invalid payment date re-renders the page with the error', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
-      getDulyMakeDetails.mockResolvedValue(details(relatedWorkItems))
+      getDulyMakeDetails.mockResolvedValue(details())
 
       const { statusCode, result } = await injectWithCrumb(server, {
         method: 'POST',
@@ -1612,7 +1509,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(statusCode).toBe(statusCodes.badRequest)
       const $ = cheerio.load(result)
       expect($('[data-testid="duly-making-error-summary"]')).toHaveLength(1)
-      expect(relatedRows($)).toHaveLength(3)
+      expect($('[data-testid="duly-making-related"]')).toHaveLength(0)
       expect(dulyMakeWorkItem).not.toHaveBeenCalled()
     })
 
@@ -1629,7 +1526,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       }
 
       function cardDetails(card = CARD) {
-        const { details: base } = details([currentWorkItem])
+        const { details: base } = details()
         return {
           ok: true,
           details: { ...base, takesPaymentDate: false, cardPayment: card }

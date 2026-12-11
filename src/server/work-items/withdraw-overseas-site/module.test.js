@@ -11,10 +11,7 @@ import {
   registerWorkItemType
 } from '../core/registry.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
-import {
-  effectiveDateLabel,
-  takesPaymentDate
-} from '../core/standard-lifecycle/lifecycle.js'
+import { effectiveDateLabel } from '../core/standard-lifecycle/lifecycle.js'
 import { buildPaymentDetails } from '../core/standard-lifecycle/duly-making/controller.js'
 import { workItemModules } from '../modules.js'
 import {
@@ -100,21 +97,13 @@ describe('withdraw-overseas-site module (RA-813)', () => {
     ])
   })
 
-  // AC4 / Q2 / Q6: related list, no payment date, effective date.
+  // AC4 / Q6: no payment date, effective date.
   test('opts into the Standard lifecycle with no payment date and an effective date', () => {
     const { standardLifecycle } = withdrawOverseasSiteType
-    expect(standardLifecycle.relatedWorkItems).toBe(true)
     expect(standardLifecycle.effectiveDate).toBe(true)
     expect(standardLifecycle.paymentDate).toBeUndefined()
     expect(standardLifecycle.readPaymentDetails).toBeUndefined()
     expect(standardLifecycle.backend).toBeUndefined()
-  })
-
-  // AC4: with no payment details to read, no payment date is taken.
-  test('takes no payment date when management-be cannot say', () => {
-    registerWorkItemType(withdrawOverseasSiteType)
-
-    expect(takesPaymentDate('withdraw-overseas-site')).toBe(false)
   })
 
   // AC4a: the charge and payment reference read "-", as no payment date is taken.

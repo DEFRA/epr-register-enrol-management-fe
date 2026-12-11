@@ -2821,7 +2821,7 @@ describe('#getDulyMakeDetails (RA-495)', () => {
     const details = {
       workItemId: 'wi-1',
       chargePence: 32800,
-      relatedWorkItems: [{ id: 'wi-2', stateId: 'submitted' }]
+      takesPaymentDate: true
     }
     const fetchImpl = vi.fn().mockResolvedValue({
       ok: true,
