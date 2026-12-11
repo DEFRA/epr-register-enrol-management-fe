@@ -463,9 +463,13 @@ The page supports filter, search and pagination (RA-93):
 
 - Type filter — checkbox per registered module.
 - Application type filter (RA-299, flattened by RA-863) — one flat list of
-  checkboxes, including the in-year change types (New ORS, Update ORS, Withdraw
-  ORS, Tonnage band upgrade). The ticked options are OR'd and sent as the union
-  of their `typeIds` (see `list-filters.js`).
+  checkboxes, in order: Re-accreditation, New ORS, Update ORS, Withdraw ORS,
+  Tonnage band upgrade. The ticked options are OR'd and sent as the union of
+  their `typeIds` (see `list-filters.js`). Types with no work item type yet
+  (Accreditation, Registration application, Payment of annual registration
+  fee) are not offered until each is built; their old values in URLs or the
+  session are ignored. Tonnage band upgrade is offered by decision and returns
+  no results until its type exists.
 - Application reference search (RA-863) — param `applicationReference`; a
   text box labelled "Application reference" (no hint) in its own section
   directly below Application type. The trimmed text is sent to management-be,

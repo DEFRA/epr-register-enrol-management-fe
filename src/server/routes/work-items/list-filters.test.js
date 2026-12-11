@@ -40,6 +40,38 @@ describe('#list-filters', () => {
     )
   })
 
+  // RA-863 task 007: the types with no work item type yet (Accreditation,
+  // Registration application, Payment of annual registration fee) are not
+  // offered; Tonnage band upgrade stays by decision.
+  test('Application type offers only the built types, in order', () => {
+    const applicationType = CHECKBOX_FILTERS.find(
+      (d) => d.key === 'applicationType'
+    )
+    expect(
+      applicationType.options.map(({ value, text }) => [value, text])
+    ).toEqual([
+      ['re-accreditation', 'Re-accreditation'],
+      ['new-ors', 'New ORS'],
+      ['update-ors', 'Update ORS'],
+      ['withdraw-ors', 'Withdraw ORS'],
+      ['tonnage-band-upgrade', 'Tonnage band upgrade']
+    ])
+  })
+
+  test.each([
+    'accreditation',
+    'registration-application',
+    'annual-fee-payment'
+  ])('Application type ignores the removed value %s', (value) => {
+    expect(
+      readCheckboxFilters(
+        CHECKBOX_FILTERS,
+        { applicationType: [value, 'new-ors'] },
+        { filtersApplied: true }
+      ).applicationType
+    ).toEqual(['new-ors'])
+  })
+
   describe('backend request', () => {
     test('sends empty lists when nothing is ticked', () => {
       expect(checkboxFilterRequest(CHECKBOX_FILTERS, NONE)).toEqual({
@@ -76,6 +108,28 @@ describe('#list-filters', () => {
         'updated',
         'rejected',
         'rejected-pending-contact'
+      ])
+    })
+
+    test('Application type sends the union of the ticked options typeIds', () => {
+      expect(
+        checkboxFilterRequest(CHECKBOX_FILTERS, {
+          ...NONE,
+          applicationType: [
+            're-accreditation',
+            'new-ors',
+            'update-ors',
+            'withdraw-ors',
+            'tonnage-band-upgrade'
+          ]
+        }).typeIds
+      ).toEqual([
+        're-accreditation',
+        'add-new-overseas-site',
+        'add-overseas-site',
+        'update-overseas-site',
+        'withdraw-overseas-site',
+        'upgrade-tonnage-band'
       ])
     })
 

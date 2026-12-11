@@ -1516,12 +1516,12 @@ describe('#workItemListController', () => {
 
     await server.inject({
       method: 'GET',
-      url: '/work-items?typeId=re-accreditation&applicationType=accreditation&applicationType=registration-application&filtersApplied=1'
+      url: '/work-items?typeId=re-accreditation&applicationType=re-accreditation&applicationType=update-ors&filtersApplied=1'
     })
 
     expect(getWorkItems).toHaveBeenCalledWith(
       expect.objectContaining({
-        typeIds: ['accreditation', 'registration-application'],
+        typeIds: ['re-accreditation', 'update-overseas-site'],
         wasteProcessingTypes: ['Reprocessor']
       })
     )
@@ -2722,32 +2722,10 @@ describe('#workItemListController', () => {
       )
       expect(result).toContain('Applicant type')
       expect(result).toContain('Application type')
-      // The four AC01/15 options.
+      // RA-863 below checks the exact options.
       expect(result).toContain('Re-accreditation')
-      expect(result).toContain('Accreditation')
-      expect(result).toContain('Registration application')
-      expect(result).toContain('Payment of annual registration fee')
       // Submitted via its own param, distinct from typeId.
       expect(result).toContain('name="applicationType"')
-    })
-
-    test('Only "Re-accreditation" maps to the real typeId; the others are zero-result stubs', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      await server.inject({
-        method: 'GET',
-        url: '/work-items?applicationType=accreditation&applicationType=registration-application&applicationType=annual-fee-payment&filtersApplied=1'
-      })
-
-      expect(getWorkItems).toHaveBeenCalledWith(
-        expect.objectContaining({
-          typeIds: [
-            'accreditation',
-            'registration-application',
-            'annual-fee-payment'
-          ]
-        })
-      )
     })
 
     test('An application-type chip removal drops only that value', async () => {
@@ -2755,17 +2733,17 @@ describe('#workItemListController', () => {
 
       const { result } = await server.inject({
         method: 'GET',
-        url: '/work-items?applicationType=re-accreditation&applicationType=accreditation&filtersApplied=1'
+        url: '/work-items?applicationType=re-accreditation&applicationType=new-ors&filtersApplied=1'
       })
 
       expect(result).toContain(
         'data-testid="active-filter-label">Re-accreditation</span>'
       )
       expect(result).toContain(
-        'data-testid="active-filter-label">Accreditation</span>'
+        'data-testid="active-filter-label">New ORS</span>'
       )
       expect(result).toContain(
-        'href="/work-items?applicationType=accreditation&amp;filtersApplied=1"'
+        'href="/work-items?applicationType=new-ors&amp;filtersApplied=1"'
       )
       expect(result).toContain(
         'href="/work-items?applicationType=re-accreditation&amp;filtersApplied=1"'
@@ -2780,9 +2758,6 @@ describe('#workItemListController', () => {
   describe('RA-863 flat application type filter', () => {
     const OPTIONS = [
       ['re-accreditation', 'Re-accreditation'],
-      ['accreditation', 'Accreditation'],
-      ['registration-application', 'Registration application'],
-      ['annual-fee-payment', 'Payment of annual registration fee'],
       ['new-ors', 'New ORS'],
       ['update-ors', 'Update ORS'],
       ['withdraw-ors', 'Withdraw ORS'],
@@ -2790,9 +2765,6 @@ describe('#workItemListController', () => {
     ]
     const ALL_TYPE_IDS = [
       're-accreditation',
-      'accreditation',
-      'registration-application',
-      'annual-fee-payment',
       'add-new-overseas-site',
       'add-overseas-site',
       'update-overseas-site',
@@ -2824,7 +2796,7 @@ describe('#workItemListController', () => {
       return [...backendQuery().typeIds].sort()
     }
 
-    test('Renders the eight options in order, inline, with no In-year change option or sections', async () => {
+    test('Renders the five built options in order, inline, with no In-year change option or sections', async () => {
       getWorkItems.mockResolvedValue(emptyPage())
 
       const { result } = await server.inject({
@@ -2850,6 +2822,10 @@ describe('#workItemListController', () => {
       )
       expect(result).not.toContain('In-year change')
       expect(result).not.toContain('ORS management')
+      // RA-863 task 007: not offered until their work item types exist.
+      expect(result).not.toContain('Registration application')
+      expect(result).not.toContain('Payment of annual registration fee')
+      expect(section.find('input[value="accreditation"]')).toHaveLength(0)
       expect($('[data-testid="filter-section-in-year-change"]')).toHaveLength(0)
       expect($('[data-testid="filter-section-ors-management"]')).toHaveLength(0)
       expect($('input[name="inYearChange"]')).toHaveLength(0)
@@ -2915,7 +2891,7 @@ describe('#workItemListController', () => {
           .get()
       ).toEqual(OPTIONS.map(([value]) => value))
       expect(result).toContain(
-        'Application type <span class="app-filter-section__count">(8 selected)</span>'
+        'Application type <span class="app-filter-section__count">(5 selected)</span>'
       )
     })
 
@@ -2984,6 +2960,40 @@ describe('#workItemListController', () => {
       expect(backendQuery().typeIds).toEqual(['update-overseas-site'])
       expect(backendQuery()).not.toHaveProperty('categories')
       expect(chipLabels(result)).toEqual(['Update ORS'])
+    })
+
+    test('Ignores the removed unbuilt types in the URL and sends none of their typeIds', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/work-items?applicationType=accreditation&applicationType=registration-application&applicationType=annual-fee-payment&applicationType=withdraw-ors&filtersApplied=1'
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(backendQuery().typeIds).toEqual(['withdraw-overseas-site'])
+      expect(chipLabels(result)).toEqual(['Withdraw ORS'])
+    })
+
+    test('Ignores the removed unbuilt types restored from the session', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      const applied = await server.inject({
+        method: 'GET',
+        url: '/work-items?applicationType=accreditation&applicationType=annual-fee-payment&filtersApplied=1'
+      })
+      const cookie = sessionCookie(applied)
+
+      getWorkItems.mockClear()
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/work-items',
+        headers: { cookie }
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(backendQuery().typeIds).toEqual([])
+      expect(chipLabels(result)).toEqual([])
     })
 
     test('Ignores old values restored from the session', async () => {

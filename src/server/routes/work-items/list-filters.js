@@ -59,13 +59,16 @@ const TYPE_FILTER_OPTIONS = [
 // are OR'd, so the backend gets the union of their typeIds. Nothing ticked
 // sends no typeId, which is no type restriction at all.
 //
-// "Accreditation", "Registration application", "Payment of annual
-// registration fee" and "Tonnage band upgrade" have no work item type yet, so
-// they are given not-yet-existing typeIds and correctly return zero results
-// via the backend's `builder.In(w => w.TypeId, typeIds)` until those types
-// exist. `upgrade-tonnage-band` is the operator's change type value. "New
-// ORS" covers a brand-new ORS (`add-new-overseas-site`, RA-659) and adding an
-// existing registered ORS (`add-overseas-site`).
+// Only types that have a work item type are offered: "Accreditation",
+// "Registration application" and "Payment of annual registration fee" were
+// removed (RA-863 AC01, 2026-12-11) and are re-added as each type is built;
+// their old values in URLs or saved sessions are dropped as unknown.
+// "Tonnage band upgrade" stays by decision although it has no work item type
+// yet: its not-yet-existing typeId returns zero results via the backend's
+// `builder.In(w => w.TypeId, typeIds)` until it exists. `upgrade-tonnage-band`
+// is the operator's change type value. "New ORS" covers a brand-new ORS
+// (`add-new-overseas-site`, RA-659) and adding an existing registered ORS
+// (`add-overseas-site`).
 //
 // RA-863 replaced the RA-739 "In-year change" category option and the RA-681
 // "In-year change" / "ORS management" sections with the in-year options
@@ -76,17 +79,6 @@ const APPLICATION_TYPE_FILTER_OPTIONS = [
     value: RE_ACCREDITATION_TYPE_ID,
     text: 'Re-accreditation',
     typeIds: [RE_ACCREDITATION_TYPE_ID]
-  },
-  { value: 'accreditation', text: 'Accreditation', typeIds: ['accreditation'] },
-  {
-    value: 'registration-application',
-    text: 'Registration application',
-    typeIds: ['registration-application']
-  },
-  {
-    value: 'annual-fee-payment',
-    text: 'Payment of annual registration fee',
-    typeIds: ['annual-fee-payment']
   },
   {
     value: 'new-ors',
