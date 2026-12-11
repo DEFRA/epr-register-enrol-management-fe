@@ -1,3 +1,4 @@
+import { buildOperatorResponse } from '#/server/routes/add-overseas-site/operator-response.js'
 import {
   INTERIM_FIELDS,
   SITE_FIELDS,
@@ -43,26 +44,31 @@ import {
  * those compare as well; it has no rejected loads, BES evidence or interim
  * site changes, so those are left out (`besEvidence` is null).
  *
- * @returns {{ intro: string, groups: object[], besEvidence: object|null, interimSites: object[] }}
+ * @returns {{ intro: string, groups: object[], besEvidence: object|null, interimSites: object[], operatorResponse: object|null }}
  */
 export function buildUpdateOverseasSiteSummary({ workItem }) {
   const payload = workItem?.payload ?? {}
   const site = payload.site ?? {}
   const workItemId = workItem?.id ?? ''
+  // RA-856: the operator's response to a query, kept beside what the update
+  // proposed, so the caseworker sees both.
+  const operatorResponse = buildOperatorResponse({ workItem })
 
   if (isRegisteredOrs(site)) {
     return {
       intro: registeredIntro(site),
       groups: siteGroups(site, REGISTERED_DETAILS, REGISTERED_KEYS, true),
       besEvidence: null,
-      interimSites: []
+      interimSites: [],
+      operatorResponse
     }
   }
   return {
     intro: introFor(site, payload.accreditationYear),
     groups: siteGroups(site, EDITABLE_DETAILS, EDITABLE_KEYS, false),
     besEvidence: besEvidence(site, workItemId),
-    interimSites: interimSites(site)
+    interimSites: interimSites(site),
+    operatorResponse
   }
 }
 
