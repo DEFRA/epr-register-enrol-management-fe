@@ -162,13 +162,13 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     ).toBe('Not started')
   })
 
-  // RA-796 AC5: the In-year change filter's ORS option sends the new type.
-  test('the In-year change ORS filter includes the new type', async () => {
+  // RA-796 AC5 (RA-863: now the flat "New ORS" Application type option).
+  test('the New ORS application type filter includes the new type', async () => {
     getWorkItems.mockResolvedValue(aPage([]))
 
     await server.inject({
       method: 'GET',
-      url: '/work-items?applicationType=in-year-change&inYearChange=ors&filtersApplied=1'
+      url: '/work-items?applicationType=new-ors&filtersApplied=1'
     })
 
     expect(getWorkItems.mock.calls[0][0].typeIds).toContain(

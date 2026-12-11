@@ -462,9 +462,10 @@ type's `describeRequestType` for the item's payload, or its display name
 The page supports filter, search and pagination (RA-93):
 
 - Type filter — checkbox per registered module.
-- In-year change and ORS management filters (RA-681) — checkboxes that narrow
-  the in-year change part of the list. They are sent as `typeIds` (see
-  `list-filters.js`).
+- Application type filter (RA-299, flattened by RA-863) — one flat list of
+  checkboxes, including the in-year change types (New ORS, Update ORS, Withdraw
+  ORS, Tonnage band upgrade). The ticked options are OR'd and sent as the union
+  of their `typeIds` (see `list-filters.js`).
 - State filter — checkbox per state surfaced by any registered module.
 - Free-text search — matched on work item id and submitter.
 - Pagination — `govuk-pagination`, default page size of 20.

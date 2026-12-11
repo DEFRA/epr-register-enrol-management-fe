@@ -9,7 +9,7 @@ import { config } from '#/config/config.js'
 import { isExporterApplication } from './application-summary.js'
 import { resolveOrganisationId, stateDisplayName } from './case-header.js'
 import { requestTypeLabel } from '#/server/work-items/core/request-type-label.js'
-import { CHECKBOX_FILTERS, resolveTypeFilter } from './list-filters.js'
+import { CHECKBOX_FILTERS } from './list-filters.js'
 import {
   appendCheckboxFilterParams,
   buildCheckboxOptions,
@@ -176,8 +176,8 @@ export const workItemListController = {
     const assignableUsers = await getAssignableUsers()
 
     const result = await getWorkItems({
-      ...resolveTypeFilter(filters.selected),
-      // Applicant type, Status, Nation and Material (see CHECKBOX_FILTERS).
+      // Applicant type, Application type, Status, Nation and Material (see
+      // CHECKBOX_FILTERS).
       ...checkboxFilterRequest(CHECKBOX_FILTERS, filters.selected),
       sort: filters.sort,
       organisation: filters.organisation,
@@ -740,8 +740,8 @@ function buildActiveFilters(filters, assignableUsers) {
   // "Reprocessor") — no "Nation:" / "Type:" category prefix,
   // since the category is inferable from the value itself. Sort is the sole
   // exception (kept below): a bare sort value ("Due date") reads ambiguously
-  // as a chip, so it keeps its "Sorted by: " prefix. An option's `chip` can
-  // still differ from its text (RA-681: "ORS applications").
+  // as a chip, so it keeps its "Sorted by: " prefix. An option's `chip`, if
+  // set, can differ from its text.
   for (const chip of checkboxFilterChips(CHECKBOX_FILTERS, filters.selected)) {
     add(chip.key, chip.value, chip.label)
   }

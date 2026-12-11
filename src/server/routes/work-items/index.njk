@@ -116,16 +116,9 @@
         {# 2b. Application type (checkboxes). RA-299 AC01/15: a SECOND,      #}
         {# distinct type filter (what kind of application it is), separate  #}
         {# from "Applicant type" above (who is applying). Submitted via its #}
-        {# own `applicationType=` param.                                    #}
+        {# own `applicationType=` param. RA-863: one flat list; the in-year #}
+        {# options sit inline, with no sub-heading.                         #}
         {{ checkboxFilterSection(checkboxSections.applicationType) }}
-
-        {# 2c. In-year change (checkboxes). RA-681: narrows the in-year     #}
-        {# change part of the results to particular kinds of change.       #}
-        {{ checkboxFilterSection(checkboxSections.inYearChange) }}
-
-        {# 2d. ORS management (checkboxes). RA-681: narrows the ORS part   #}
-        {# of the in-year change results to kinds of ORS change.           #}
-        {{ checkboxFilterSection(checkboxSections.orsManagement) }}
 
         {# 3. Nation (checkboxes) #}
         {{ checkboxFilterSection(checkboxSections.nation) }}
