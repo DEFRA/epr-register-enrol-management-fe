@@ -3193,11 +3193,11 @@ describe('#workItemListController', () => {
       expect(box.attr('autocomplete')).toBe('off')
       expect(box.attr('aria-describedby')).toBeUndefined()
       expect(section.find('.govuk-hint')).toHaveLength(0)
-      expect(
-        $(`label[for="${box.attr('id')}"]`)
-          .text()
-          .trim()
-      ).toBe('Application reference')
+      const label = $(`label[for="${box.attr('id')}"]`)
+      expect(label.text().trim()).toBe('Application reference')
+      // Shown, like the Organisation box's label, not visually hidden.
+      expect(label.hasClass('govuk-label--s')).toBe(true)
+      expect(label.hasClass('govuk-visually-hidden')).toBe(false)
     })
 
     test('Has no Submission reference section', async () => {

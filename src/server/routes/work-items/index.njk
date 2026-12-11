@@ -122,13 +122,13 @@
 
         {# 2c. Application reference (text input). RA-863: matched by        #}
         {# management-be as part of the application or submission          #}
-        {# reference, case-insensitively. Label only, no hint. Applied by   #}
+        {# reference, case-insensitively. Visible label, no hint. Applied by #}
         {# the Apply button only.                                           #}
         {% call filterSection('application-reference', 'Application reference', filterCounts.applicationReference) %}
           {{ govukInput({
             id: "filter-application-reference",
             name: "applicationReference",
-            label: { text: "Application reference", classes: "govuk-visually-hidden" },
+            label: { text: "Application reference", classes: "govuk-label--s" },
             value: filters.applicationReference,
             spellcheck: false,
             autocomplete: "off",
