@@ -2,7 +2,7 @@ import { ADD_OVERSEAS_SITE_TYPE_ID } from '../add-overseas-site/type-id.js'
 import { ADD_NEW_OVERSEAS_SITE_TYPE_ID } from '../add-new-overseas-site/type-id.js'
 
 // RA-856. management-be's `UpdateOverseasSiteType` id (no module type-id file).
-const UPDATE_OVERSEAS_SITE_TYPE_ID = 'update-overseas-site'
+export const UPDATE_OVERSEAS_SITE_TYPE_ID = 'update-overseas-site'
 
 /**
  * RA-667. The ORS types queried as an add-ORS is (RA-698): one ORS per work
