@@ -461,7 +461,10 @@ type's `describeRequestType` for the item's payload, or its display name
 
 The page supports filter, search and pagination (RA-93):
 
-- Type filter — checkbox per registered module.
+- Applicant type filter (RA-324, relabelled by RA-299) — param `typeId`;
+  checkboxes Reprocessor (`re-accreditation`) and Exporter (`exporter`). Sent
+  to management-be as `wasteProcessingTypes` only when exactly one is ticked;
+  both or neither means either applicant type (see `list-filters.js`).
 - Application type filter (RA-299, flattened by RA-863) — one flat list of
   checkboxes, in order: Re-accreditation, New ORS, Update ORS, Withdraw ORS,
   Tonnage band upgrade. The ticked options are OR'd and sent as the union of

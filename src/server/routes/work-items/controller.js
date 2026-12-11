@@ -20,13 +20,13 @@ import {
   ASSIGNEE_FILTER_UNASSIGNED,
   ASSIGNEE_FILTER_USER,
   SORT_OPTIONS,
-  buildActiveFilters,
   buildFilterCounts,
-  buildPagination,
   hasActiveFilters,
   readFilters,
   resolveEffectiveQuery
 } from './list-filter-state.js'
+import { buildActiveFilters } from './list-filter-chips.js'
+import { buildPagination } from './list-pagination.js'
 
 const DEFAULT_PAGE_SIZE = 20
 
@@ -100,37 +100,11 @@ export const workItemListController = {
     const assignableUsers = await getAssignableUsers()
     const filters = readFilters(effectiveQuery, user)
 
-    const result = await getWorkItems({
-      // Applicant type, Application type, Status, Nation and Material (see
-      // CHECKBOX_FILTERS).
-      ...checkboxFilterRequest(CHECKBOX_FILTERS, filters.selected),
-      sort: filters.sort,
-      organisation: filters.organisation,
-      search: filters.search,
-      assigneeId: filters.backendAssigneeId,
-      unassigned: filters.backendUnassignedOnly,
-      includeArchived: filters.includeArchived,
-      // RA-863. The Application reference search; sent only when non-blank.
-      applicationReference: filters.applicationReference,
-      page: filters.page,
-      pageSize: DEFAULT_PAGE_SIZE,
-      user
-    })
+    const result = await fetchWorkItems(filters, user)
 
     const items = result.ok ? result.items.map((item) => decorate(item)) : []
-
-    const totalCount = result.ok ? result.totalCount : 0
-    const page = result.ok ? result.page : filters.page
-    const pageSize = result.ok ? result.pageSize : DEFAULT_PAGE_SIZE
-    const totalPages =
-      pageSize > 0 ? Math.max(1, Math.ceil(totalCount / pageSize)) : 1
-    // RA-324 phase-2. The results count is just the item range + total
-    // ("Showing 1-10 of 277") — no filter/sort recap, which the Active
-    // filters chips already communicate. `rangeEnd` uses the actual rendered
-    // item count (not `page * pageSize`) so a partial last page reports
-    // correctly (e.g. "271-277 of 277").
-    const rangeStart = totalCount === 0 ? 0 : (page - 1) * pageSize + 1
-    const rangeEnd = totalCount === 0 ? 0 : rangeStart + items.length - 1
+    const paging = buildPaging(result, filters, items.length)
+    const { page, totalPages } = paging
 
     return h.view('work-items/index', {
       // RA-324. Page is now the "Applications" tiles view. The nav LINK stays
@@ -160,12 +134,7 @@ export const workItemListController = {
       // section summaries.
       activeFilters: buildActiveFilters(filters, assignableUsers),
       filterCounts: buildFilterCounts(filters),
-      totalCount,
-      page,
-      pageSize,
-      totalPages,
-      rangeStart,
-      rangeEnd,
+      ...paging,
       pagination: buildPagination({ page, totalPages, filters }),
       // RA-127. Surface the create button only when the demo flag is on.
       showCreateWorkItem: config.get('featureFlags.workItemCreationEnabled'),
@@ -173,6 +142,46 @@ export const workItemListController = {
       filtersApplied: filters.filtersApplied
     })
   }
+}
+
+/** One page of the work items `filters` select, from the backend. */
+function fetchWorkItems(filters, user) {
+  return getWorkItems({
+    // Applicant type, Application type, Status, Nation and Material (see
+    // CHECKBOX_FILTERS).
+    ...checkboxFilterRequest(CHECKBOX_FILTERS, filters.selected),
+    sort: filters.sort,
+    organisation: filters.organisation,
+    search: filters.search,
+    assigneeId: filters.backendAssigneeId,
+    unassigned: filters.backendUnassignedOnly,
+    includeArchived: filters.includeArchived,
+    // RA-863. The Application reference search; sent only when non-blank.
+    applicationReference: filters.applicationReference,
+    page: filters.page,
+    pageSize: DEFAULT_PAGE_SIZE,
+    user
+  })
+}
+
+/**
+ * The page's paging figures: the total, page, page size, page count and the
+ * range of items shown. A failed fetch reads as an empty first page.
+ */
+function buildPaging(result, filters, itemCount) {
+  const totalCount = result.ok ? result.totalCount : 0
+  const page = result.ok ? result.page : filters.page
+  const pageSize = result.ok ? result.pageSize : DEFAULT_PAGE_SIZE
+  const totalPages =
+    pageSize > 0 ? Math.max(1, Math.ceil(totalCount / pageSize)) : 1
+  // RA-324 phase-2. The results count is just the item range + total
+  // ("Showing 1-10 of 277") — no filter/sort recap, which the Active
+  // filters chips already communicate. `rangeEnd` uses the actual rendered
+  // item count (not `page * pageSize`) so a partial last page reports
+  // correctly (e.g. "271-277 of 277").
+  const rangeStart = totalCount === 0 ? 0 : (page - 1) * pageSize + 1
+  const rangeEnd = totalCount === 0 ? 0 : rangeStart + itemCount - 1
+  return { totalCount, page, pageSize, totalPages, rangeStart, rangeEnd }
 }
 
 function typeCardFields(type, payload, stateId) {

@@ -2,16 +2,14 @@ import { CHECKBOX_FILTERS } from './list-filters.js'
 import {
   appendCheckboxFilterParams,
   checkboxFilterParamNames,
-  checkboxFilterChips,
   checkboxFilterCounts,
-  isCheckboxFilterKey,
-  readCheckboxFilters,
-  withoutCheckboxValue
+  readCheckboxFilters
 } from './checkbox-filters.js'
 
 // The work-items list's filter state: reading it from the query (and the
-// session), building the hrefs that carry it, the per-section counts and the
-// "Active filters" chips. The list controller renders the page from these.
+// session), building the hrefs that carry it and the per-section counts. The
+// "Active filters" chips are in list-filter-chips.js and the pagination in
+// list-pagination.js; the list controller renders the page from these.
 
 // RA-299 (AC10/AC14). yar session key the last-applied filter query is
 // persisted under, scoped to this route so it can't collide with other
@@ -45,7 +43,7 @@ const RECOGNISED_FILTER_PARAMS = new Set([
 // landing (see `resolveSort` below).
 const DEFAULT_SORT = 'due-date'
 
-const ASSIGNEE_FILTER_ANY = 'any'
+export const ASSIGNEE_FILTER_ANY = 'any'
 export const ASSIGNEE_FILTER_MINE = 'mine'
 export const ASSIGNEE_FILTER_UNASSIGNED = 'unassigned'
 export const ASSIGNEE_FILTER_USER = 'user'
@@ -59,7 +57,6 @@ export const SORT_OPTIONS = [
   { value: 'status', text: 'Status' }
 ]
 const SORT_VALUES = new Set(SORT_OPTIONS.map((o) => o.value))
-const SORT_LABEL = new Map(SORT_OPTIONS.map((o) => [o.value, o.text]))
 
 /**
  * The query the list is rendered from (RA-299 AC10/12/14): `?clear=1` drops
@@ -141,26 +138,6 @@ export function readFilters(query, user) {
 
   const page = clampPositiveInt(query.page, 1)
 
-  // RA-299 AC08/09. Mirrors the Nation default's filtersApplied-aware shape
-  // exactly: an explicit `assigneeMode` value wins; a form submission
-  // (filtersApplied) with no assignee option ticked honours that as "show
-  // all"; otherwise (a fresh, non-explicit landing) default to "mine".
-  // `assigneeModeExplicit` mirrors `sortExplicit`: false for the silent
-  // default, so it doesn't render as a removable active-filter chip.
-  const { value: assigneeMode, explicit: assigneeModeExplicit } =
-    resolveAssigneeMode(query.assigneeMode, filtersApplied)
-  const assigneeUserId =
-    typeof query.assigneeUserId === 'string' &&
-    query.assigneeUserId.trim() !== ''
-      ? query.assigneeUserId.trim()
-      : null
-
-  const { backendAssigneeId, backendUnassignedOnly } = resolveBackendAssignee(
-    assigneeMode,
-    assigneeUserId,
-    user
-  )
-
   const includeArchived =
     query.includeArchived === 'true' || query.includeArchived === '1'
 
@@ -172,13 +149,29 @@ export function readFilters(query, user) {
     applicationReference,
     search,
     page,
+    ...readAssigneeFilter(query, user, filtersApplied),
+    includeArchived,
+    filtersApplied
+  }
+}
+
+/**
+ * The assignee filter (RA-299 AC08/09). Mirrors the Nation default's
+ * filtersApplied-aware shape exactly: an explicit `assigneeMode` value wins;
+ * a form submission (filtersApplied) with no assignee option ticked honours
+ * that as "show all"; otherwise (a fresh, non-explicit landing) default to
+ * "mine". `assigneeModeExplicit` mirrors `sortExplicit`: false for the silent
+ * default, so it doesn't render as a removable active-filter chip.
+ */
+function readAssigneeFilter(query, user, filtersApplied) {
+  const { value: assigneeMode, explicit: assigneeModeExplicit } =
+    resolveAssigneeMode(query.assigneeMode, filtersApplied)
+  const assigneeUserId = readText(query.assigneeUserId) || null
+  return {
     assigneeMode,
     assigneeModeExplicit,
     assigneeUserId,
-    backendAssigneeId,
-    backendUnassignedOnly,
-    includeArchived,
-    filtersApplied
+    ...resolveBackendAssignee(assigneeMode, assigneeUserId, user)
   }
 }
 
@@ -269,34 +262,11 @@ function clampPositiveInt(value, fallback) {
   return Number.isFinite(parsed) && parsed >= 1 ? parsed : fallback
 }
 
-/**
- * Build a govuk-pagination compatible structure. Hidden when there is only
- * one page. Each href preserves the active filters.
- */
-export function buildPagination({ page, totalPages, filters }) {
-  if (totalPages <= 1) {
-    return null
-  }
+// The free-text filters a link carries, in query-string order.
+const TEXT_FILTER_PARAMS = ['search', 'organisation', 'applicationReference']
 
-  const makeHref = (target) => buildHref({ ...filters, page: target })
-
-  const items = []
-  for (let i = 1; i <= totalPages; i++) {
-    items.push({
-      number: i,
-      href: makeHref(i),
-      current: i === page
-    })
-  }
-
-  return {
-    previous: page > 1 ? { href: makeHref(page - 1) } : null,
-    next: page < totalPages ? { href: makeHref(page + 1) } : null,
-    items
-  }
-}
-
-function buildHref(filters) {
+/** The list's URL for `filters` (as readFilters returns them). */
+export function buildHref(filters) {
   // `filters` always comes from readFilters (directly, or via a spread in
   // withoutFilter / buildPagination), so every checkbox filter has an array of
   // values — no nullish guards needed.
@@ -318,38 +288,39 @@ function buildHref(filters) {
   if (filters.includeArchived) {
     params.append('includeArchived', 'true')
   }
-  if (filters.search) {
-    params.append('search', filters.search)
-  }
-  if (filters.organisation) {
-    params.append('organisation', filters.organisation)
-  }
-  // RA-863. Pagination and the other chips keep the applied reference.
-  if (filters.applicationReference) {
-    params.append('applicationReference', filters.applicationReference)
-  }
-  // RA-299 AC08/09. Same reasoning as `sort` above: only carry
-  // `assigneeMode=` forward when it was an explicit user choice, so the
-  // silent "mine" default doesn't leak into pagination/chip-removal hrefs as
-  // if the user had picked it (readFilters re-derives the same default on
-  // every request where filtersApplied is still false).
-  if (
-    filters.assigneeModeExplicit &&
-    filters.assigneeMode !== ASSIGNEE_FILTER_ANY
-  ) {
-    params.append('assigneeMode', filters.assigneeMode)
-    if (
-      filters.assigneeMode === ASSIGNEE_FILTER_USER &&
-      filters.assigneeUserId
-    ) {
-      params.append('assigneeUserId', filters.assigneeUserId)
+  // RA-863: this includes the applied reference, so pagination and the other
+  // chips keep it.
+  for (const name of TEXT_FILTER_PARAMS) {
+    if (filters[name]) {
+      params.append(name, filters[name])
     }
   }
-  if (filters.page && filters.page > 1) {
+  appendAssigneeParams(params, filters)
+  if (filters.page > 1) {
     params.append('page', String(filters.page))
   }
   const qs = params.toString()
   return qs === '' ? '/work-items' : `/work-items?${qs}`
+}
+
+/**
+ * RA-299 AC08/09. Same reasoning as `sort` in buildHref: only carry
+ * `assigneeMode=` forward when it was an explicit user choice, so the silent
+ * "mine" default doesn't leak into pagination/chip-removal hrefs as if the
+ * user had picked it (readFilters re-derives the same default on every
+ * request where filtersApplied is still false).
+ */
+function appendAssigneeParams(params, filters) {
+  if (
+    !filters.assigneeModeExplicit ||
+    filters.assigneeMode === ASSIGNEE_FILTER_ANY
+  ) {
+    return
+  }
+  params.append('assigneeMode', filters.assigneeMode)
+  if (filters.assigneeMode === ASSIGNEE_FILTER_USER && filters.assigneeUserId) {
+    params.append('assigneeUserId', filters.assigneeUserId)
+  }
 }
 
 /**
@@ -380,123 +351,4 @@ export function hasActiveFilters(filters) {
     Object.values(buildFilterCounts(filters)).some((count) => count > 0) ||
     filters.search !== ''
   )
-}
-
-function assigneeUserName(userId, assignableUsers) {
-  return assignableUsers.find((u) => u.id === userId)?.name ?? userId
-}
-
-/**
- * Clone the active filters with a single value removed, so a removal link can
- * rebuild the query without that one filter. Always resets to page 1 (the
- * result set changes) and stamps `filtersApplied` so the nation role-default
- * cannot silently re-apply (RA-125).
- */
-function withoutFilter(filters, key, value) {
-  const next = { ...filters, page: 1, filtersApplied: true }
-  if (isCheckboxFilterKey(CHECKBOX_FILTERS, key)) {
-    next.selected = withoutCheckboxValue(filters.selected, key, value)
-    return next
-  }
-  switch (key) {
-    case 'assignment':
-      next.assigneeMode = ASSIGNEE_FILTER_ANY
-      next.assigneeModeExplicit = false
-      next.assigneeUserId = null
-      break
-    case 'organisation':
-      next.organisation = ''
-      break
-    case 'applicationReference':
-      next.applicationReference = ''
-      break
-    case 'sort':
-      next.sort = null
-      next.sortExplicit = false
-      break
-    case 'archived':
-      next.includeArchived = false
-      break
-  }
-  return next
-}
-
-/**
- * Build the "Active filters" block: one removable tag per active filter value,
- * each with an href that rebuilds the query minus that one filter. Chip
- * labels are just the value ("England", "Reprocessor") — no
- * category prefix — except Sort, which keeps "Sorted by: {value}" since a
- * bare sort value reads ambiguously as a chip. Sort is included so the user
- * can revert to the default order without JavaScript (there is no explicit
- * "default" sort radio).
- */
-/** The "Active filters" chip label for the assignment section, or `null`. */
-function buildAssignmentChipLabel(filters, assignableUsers) {
-  if (!filters.assigneeModeExplicit) {
-    return null
-  }
-  if (filters.assigneeMode === ASSIGNEE_FILTER_MINE) {
-    return 'Your applications'
-  }
-  if (filters.assigneeMode === ASSIGNEE_FILTER_UNASSIGNED) {
-    return 'Unassigned'
-  }
-  if (filters.assigneeMode === ASSIGNEE_FILTER_USER && filters.assigneeUserId) {
-    return assigneeUserName(filters.assigneeUserId, assignableUsers)
-  }
-  return null
-}
-
-export function buildActiveFilters(filters, assignableUsers) {
-  // Every value below has already been validated by readFilters against its
-  // option list, so the label lookups always resolve — no `?? value` fallback.
-  const chips = []
-  const add = (key, value, label) =>
-    chips.push({
-      key,
-      label,
-      href: buildHref(withoutFilter(filters, key, value))
-    })
-
-  // RA-324 prototype fix: chips show ONLY the value (e.g. "England",
-  // "Reprocessor") — no "Nation:" / "Type:" category prefix,
-  // since the category is inferable from the value itself. Sort is the sole
-  // exception (kept below): a bare sort value ("Due date") reads ambiguously
-  // as a chip, so it keeps its "Sorted by: " prefix. An option's `chip`, if
-  // set, can differ from its text.
-  for (const chip of checkboxFilterChips(CHECKBOX_FILTERS, filters.selected)) {
-    add(chip.key, chip.value, chip.label)
-  }
-  // RA-863. The chip text is the entered text itself.
-  if (filters.applicationReference) {
-    add(
-      'applicationReference',
-      filters.applicationReference,
-      filters.applicationReference
-    )
-  }
-  // RA-299 AC08/09. Only render the assignment chip for an EXPLICIT
-  // selection — the silent "mine" default must not appear as a removable
-  // chip (there'd be nothing meaningful to "remove" back to; the user just
-  // wouldn't see a chip for the view they're already on).
-  const assignmentChipLabel = buildAssignmentChipLabel(filters, assignableUsers)
-  if (assignmentChipLabel) {
-    add('assignment', null, assignmentChipLabel)
-  }
-  if (filters.organisation) {
-    add('organisation', filters.organisation, filters.organisation)
-  }
-  // RA-299 AC06. Same reasoning as assignment above: only an EXPLICIT sort
-  // choice renders a "Sorted by: " chip — the silent due-date default must
-  // not appear as one (the prototype screenshot shows no such chip).
-  if (filters.sortExplicit) {
-    add('sort', filters.sort, `Sorted by: ${SORT_LABEL.get(filters.sort)}`)
-  }
-  if (filters.includeArchived) {
-    add('archived', 'true', 'Archived')
-  }
-
-  // `?clear=1` rather than a bare `/work-items` so the handler also drops the
-  // session-persisted filters (RA-299 AC12) instead of restoring them.
-  return { chips, clearAllHref: '/work-items?clear=1' }
 }
