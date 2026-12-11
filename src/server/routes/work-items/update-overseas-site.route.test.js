@@ -713,7 +713,6 @@ describe('RA-767 / RA-782: ORS update applications', () => {
           workItemId: ID,
           chargePence: 0,
           takesPaymentDate: false,
-          relatedWorkItems: [],
           ...overrides
         }
       }

@@ -474,8 +474,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
         details: {
           workItemId: ID,
           chargePence: 0,
-          takesPaymentDate: false,
-          relatedWorkItems: []
+          takesPaymentDate: false
         }
       })
       dulyMakeWorkItem.mockResolvedValue({

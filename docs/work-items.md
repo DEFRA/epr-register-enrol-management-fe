@@ -282,9 +282,11 @@ the pending-contact banner are shared by every type on the Standard workflow
 export const myType = {
   // …the Standard workflow's states and transitions…
   standardLifecycle: {
-    // Required, unless `paymentDate` is false: the raw charge (pence) and
-    // payment reference the Duly make page shows. The page formats them and
-    // says "Not provided" for a gap.
+    // Optional: the raw charge (pence) and payment reference the Duly make
+    // page shows. The page formats them and says "Not provided" for a gap.
+    // A type that is never charged (an ORS update) leaves it out. It does
+    // not decide whether a payment date is taken: management-be's
+    // `takesPaymentDate` does (see below).
     readPaymentDetails: (workItem) => ({ chargePence, paymentReference }),
     // Optional: the management-be calls. Each defaults to the type-less
     // Standard-lifecycle endpoint (`POST /work-items/{id}/duly-make`,
@@ -384,8 +386,9 @@ has not, been added to the accreditation; provisional copy).
 tabs over management-be's `withdraw-overseas-site` type. Its header
 (`routes/withdraw-overseas-site/case-header.js`) is the update-ORS layout
 with "-" for the charge and payment date, as for every uncharged type. As
-for the ORS update it has no `readPaymentDetails`, so Duly make shows "-" for
-the charge and payment reference and takes no payment date (RA-813 AC4); the
+for the ORS update its charge is 0, so management-be's `takesPaymentDate` is
+false and Duly make shows "-" for the charge and payment reference and takes
+no payment date (RA-813 AC4); the
 SLA clock starts when it is duly made. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`), called
 "Valid to date" throughout (`effectiveDateLabel`, RA-812), and goes straight on
@@ -437,8 +440,8 @@ type's folder, the row definitions and interim site details
 (`routes/work-items/ors-case-header.js`), the card site line
 (`core/ors-card-site.js`) and the detail layout
 (`work-items/ors-detail-layout.njk`). Its lifecycle
-takes no payment date (no `readPaymentDetails`; its charge is 0, so
-management-be's `takesPaymentDate` is false)
+takes no payment date (its charge is 0, so management-be's
+`takesPaymentDate` is false; it has no `readPaymentDetails`)
 and no valid from date (`effectiveDate: false`): a change to an ORS changes
 neither its status nor when it was accredited from.
 

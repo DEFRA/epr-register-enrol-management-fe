@@ -35,9 +35,8 @@ const DETAIL_TEMPLATE_V3 = 'add-overseas-site/detail-v3'
  * (`standardLifecycle`), using management-be's type-less endpoints: Duly make,
  * Make determination and Confirm applicant contact, with the pending-contact
  * banner and the closed case's Outcome panel from the shared detail template.
- * The Duly make page shows the site's own charge and the related change
- * requests from the same submission. An approval mints nothing: the site
- * joins an accreditation that already exists.
+ * The Duly make page shows the site's own charge. An approval mints nothing:
+ * the site joins an accreditation that already exists.
  */
 export const addOverseasSiteType = {
   id: ADD_OVERSEAS_SITE_TYPE_ID,
