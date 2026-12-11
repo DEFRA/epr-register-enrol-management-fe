@@ -141,52 +141,16 @@ export const workItemListController = {
   async handler(request, h) {
     const user = getUser(request)
 
-    // RA-299 AC10/14. A genuinely bare landing (NO query string at all — not
-    // even `?filtersApplied=1`) restores the last-applied filters from the
-    // yar session, if any were saved this session. Any request WITH a query
-    // string (a real filter-form submission, a chip-removal link, a
-    // pagination link, a bookmarked filtered URL, ...) is itself the
-    // "last-applied" state and overwrites the saved value. This keeps the
-    // AC06/AC08 hard defaults (due-date sort, "mine" assignee) reserved for
-    // the true first-ever bare landing of a session — restored filters are
-    // used as-is, defaults are never re-applied on top of them.
-    // RA-299 AC12. "Clear all filters" must forget the saved state as well as
-    // the current query. It cannot simply link to a bare `/work-items`: that
-    // is the restore path above, so the filters the user just cleared would
-    // come straight back. `?clear=1` drops the saved filters and lands on the
-    // AC06/AC08 default view with no active-filter chips.
-    const isClearAll = request.query.clear === '1'
-    // Only a query string carrying at least one param we actually understand
-    // counts as "the user applied filters". An incidental param on an external
-    // link (a tracking tag on a shared/bookmarked URL, say) must not be read as
-    // an empty filter submission that silently overwrites the saved filters.
-    const hasFilterParams = Object.keys(request.query).some((k) =>
-      RECOGNISED_FILTER_PARAMS.has(k)
-    )
-    let effectiveQuery = request.query
-    if (isClearAll) {
-      request.yar.clear(SESSION_FILTERS_KEY)
-      effectiveQuery = {}
-    } else if (hasFilterParams) {
-      request.yar.set(SESSION_FILTERS_KEY, request.query)
-    } else {
-      const savedQuery = request.yar.get(SESSION_FILTERS_KEY)
-      if (savedQuery) {
-        effectiveQuery = savedQuery
-      }
-    }
+    const effectiveQuery = resolveEffectiveQuery(request)
 
     // RA-863. The Submission reference options are fetched on every render,
     // before the list: a selected reference is only used when it is one of
     // them (AC09). A failed call leaves only "Select reference", and drops any
     // selected reference.
-    const [references, assignableUsers] = await Promise.all([
-      getSubmissionReferences({ user }),
+    const [submissionReferences, assignableUsers] = await Promise.all([
+      loadSubmissionReferences(user),
       getAssignableUsers()
     ])
-    const submissionReferences = references.ok
-      ? references.submissionReferences
-      : []
     const filters = readFilters(effectiveQuery, user, submissionReferences)
 
     const result = await getWorkItems({
@@ -268,6 +232,56 @@ export const workItemListController = {
   }
 }
 
+/**
+ * The query the list is rendered from (RA-299 AC10/12/14): `?clear=1` drops
+ * the saved filters and gives the default view; a query carrying a recognised
+ * filter param is saved as the last-applied state and used as-is; anything
+ * else restores the saved filters, if any, else uses the request's own query.
+ */
+function resolveEffectiveQuery(request) {
+  // RA-299 AC10/14. A genuinely bare landing (NO query string at all — not
+  // even `?filtersApplied=1`) restores the last-applied filters from the
+  // yar session, if any were saved this session. Any request WITH a query
+  // string (a real filter-form submission, a chip-removal link, a
+  // pagination link, a bookmarked filtered URL, ...) is itself the
+  // "last-applied" state and overwrites the saved value. This keeps the
+  // AC06/AC08 hard defaults (due-date sort, "mine" assignee) reserved for
+  // the true first-ever bare landing of a session — restored filters are
+  // used as-is, defaults are never re-applied on top of them.
+  // RA-299 AC12. "Clear all filters" must forget the saved state as well as
+  // the current query. It cannot simply link to a bare `/work-items`: that
+  // is the restore path above, so the filters the user just cleared would
+  // come straight back. `?clear=1` drops the saved filters and lands on the
+  // AC06/AC08 default view with no active-filter chips.
+  const isClearAll = request.query.clear === '1'
+  // Only a query string carrying at least one param we actually understand
+  // counts as "the user applied filters". An incidental param on an external
+  // link (a tracking tag on a shared/bookmarked URL, say) must not be read as
+  // an empty filter submission that silently overwrites the saved filters.
+  const hasFilterParams = Object.keys(request.query).some((k) =>
+    RECOGNISED_FILTER_PARAMS.has(k)
+  )
+  if (isClearAll) {
+    request.yar.clear(SESSION_FILTERS_KEY)
+    return {}
+  }
+  if (hasFilterParams) {
+    request.yar.set(SESSION_FILTERS_KEY, request.query)
+    return request.query
+  }
+  return request.yar.get(SESSION_FILTERS_KEY) || request.query
+}
+
+/**
+ * RA-863. The Submission reference options, newest first. A failed call gives
+ * none, so the select shows only "Select reference" and any selected
+ * reference is dropped.
+ */
+async function loadSubmissionReferences(user) {
+  const references = await getSubmissionReferences({ user })
+  return references.ok ? references.submissionReferences : []
+}
+
 function readFilters(query, user, submissionReferences) {
   // Hidden form marker that lets the controller distinguish 'user
   // submitted the filter form' from 'fresh GET of /work-items'. Without
@@ -318,30 +332,19 @@ function readFilters(query, user, submissionReferences) {
       ? query.assigneeUserId.trim()
       : null
 
-  // Translate the UI-facing assignee filter into the backend's
-  // (assigneeId, unassignedOnly) shape. "Mine" needs a logged-in user; if
-  // somehow we don't have one, treat it as no filter rather than crashing.
-  let backendAssigneeId = null
-  let backendUnassignedOnly = false
-  if (assigneeMode === ASSIGNEE_FILTER_MINE && user?.id) {
-    backendAssigneeId = user.id
-  } else if (assigneeMode === ASSIGNEE_FILTER_UNASSIGNED) {
-    backendUnassignedOnly = true
-  } else if (assigneeMode === ASSIGNEE_FILTER_USER && assigneeUserId) {
-    backendAssigneeId = assigneeUserId
-  }
+  const { backendAssigneeId, backendUnassignedOnly } = resolveBackendAssignee(
+    assigneeMode,
+    assigneeUserId,
+    user
+  )
 
   const includeArchived =
     query.includeArchived === 'true' || query.includeArchived === '1'
 
-  // RA-863 AC09. Kept only when it is exactly one of the references
-  // management-be listed; anything else (unlisted, empty, repeated) is
-  // dropped silently, so it is never sent to the backend.
-  const submissionReference = submissionReferences.includes(
-    query.submissionReference
+  const submissionReference = readSubmissionReference(
+    query,
+    submissionReferences
   )
-    ? query.submissionReference
-    : ''
 
   return {
     selected,
@@ -359,6 +362,35 @@ function readFilters(query, user, submissionReferences) {
     submissionReference,
     filtersApplied
   }
+}
+
+/**
+ * Translate the UI-facing assignee filter into the backend's
+ * (assigneeId, unassignedOnly) shape. "Mine" needs a logged-in user; if
+ * somehow we don't have one, treat it as no filter rather than crashing.
+ */
+function resolveBackendAssignee(assigneeMode, assigneeUserId, user) {
+  if (assigneeMode === ASSIGNEE_FILTER_MINE && user?.id) {
+    return { backendAssigneeId: user.id, backendUnassignedOnly: false }
+  }
+  if (assigneeMode === ASSIGNEE_FILTER_UNASSIGNED) {
+    return { backendAssigneeId: null, backendUnassignedOnly: true }
+  }
+  if (assigneeMode === ASSIGNEE_FILTER_USER && assigneeUserId) {
+    return { backendAssigneeId: assigneeUserId, backendUnassignedOnly: false }
+  }
+  return { backendAssigneeId: null, backendUnassignedOnly: false }
+}
+
+/**
+ * RA-863 AC09. The submission reference, kept only when it is exactly one of
+ * the references management-be listed; anything else (unlisted, empty,
+ * repeated) is dropped silently as '', so it is never sent to the backend.
+ */
+function readSubmissionReference(query, submissionReferences) {
+  return submissionReferences.includes(query.submissionReference)
+    ? query.submissionReference
+    : ''
 }
 
 /**
