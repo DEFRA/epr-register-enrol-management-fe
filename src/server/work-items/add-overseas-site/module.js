@@ -78,8 +78,6 @@ export const addOverseasSiteType = {
       chargePence: workItem?.payload?.site?.chargePence,
       paymentReference: workItem?.payload?.paymentReference
     }),
-    // The Duly make page lists every work item from the same submission.
-    relatedWorkItems: true,
     // RA-495 AC6: an approval names the date the site is accredited from.
     effectiveDate: true,
     // Confirming contact adds the site to an existing accreditation (or

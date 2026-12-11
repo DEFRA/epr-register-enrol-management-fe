@@ -64,8 +64,6 @@ export const updateOverseasSiteType = {
   describeCardSite,
   cardAlwaysShowsSubmittedOn: true,
   standardLifecycle: {
-    // The Duly make page lists every work item from the same submission.
-    relatedWorkItems: true,
     // No valid from date: the ORS keeps the date it was accredited from.
     effectiveDate: false,
     // RA-782 AC4 / RA-682 AC05: nothing is paid, so there are no payment

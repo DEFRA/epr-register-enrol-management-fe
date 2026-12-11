@@ -423,7 +423,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
 
   // RA-797 AC4.
   describe('duly making', () => {
-    test('asks for no payment date, shows "-" for the charge and payment reference and lists the sibling new ORSs', async () => {
+    test('asks for no payment date, shows "-" for the charge and payment reference and lists no sibling new ORSs', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: aNewOrsItem() })
       const related = (id, ref, name, orsId) => ({
         id,
@@ -462,12 +462,9 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
         squash($('[data-testid="duly-making-payment-reference"]').text())
       ).toBe('-')
       expect($('[data-testid="duly-making-payment-date"]')).toHaveLength(0)
-      expect(
-        $('[data-testid="duly-making-related-type"]')
-          .map((_, el) => squash($(el).text()))
-          .get()
-      ).toEqual(['New registered ORS', 'New registered ORS'])
-      expect($('main').text()).toContain('IYC-ORS-2026-00017')
+      // RA-893: the sibling new ORSs are on the Related change applications tab.
+      expect($('[data-testid="duly-making-related"]')).toHaveLength(0)
+      expect($('main').text()).not.toContain('IYC-ORS-2026-00017')
     })
 
     test('duly makes without a payment date', async () => {
@@ -846,16 +843,8 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       expect(
         $('[data-testid="duly-making-payment-date"]').length
       ).toBeGreaterThan(0)
-      expect(
-        $('[data-testid="duly-making-related-type"]')
-          .map((_, el) => squash($(el).text()))
-          .get()
-      ).toEqual(['New approved ORS', 'New registered ORS'])
-      expect(
-        $('[data-testid="duly-making-related-charge"]')
-          .map((_, el) => squash($(el).text()))
-          .get()
-      ).toEqual(['£328.00', '-'])
+      // RA-893: its own charge only; the uncharged sibling is not listed.
+      expect($('[data-testid="duly-making-related"]')).toHaveLength(0)
     })
 
     // RA-667 task 011: approving it is approving it onto the accreditation, so

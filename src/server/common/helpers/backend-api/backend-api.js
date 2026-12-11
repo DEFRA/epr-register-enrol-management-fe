@@ -713,9 +713,10 @@ export async function dulyMakeWorkItem({
 
 /**
  * RA-495. What the Duly make page needs that management-be works out: the
- * work item's charge and every work item from the same submission, this one
- * included, by application reference (`relatedWorkItems`, each `{ id, typeId, stateId, applicationReference,
- * siteName, orsId, selected, chargePence }`).
+ * work item's own charge (`chargePence`), whether it takes a payment date
+ * (`takesPaymentDate`) and, RA-720, any confirmed `cardPayment`. RA-893: the
+ * related work items it used to list are on the Related change applications
+ * tab (`getRelatedWorkItems`).
  *
  * Wraps the type-less `GET /work-items/{id}/duly-make`.
  *

@@ -70,7 +70,6 @@ describe('add-new-overseas-site module (RA-659 / RA-796)', () => {
   // RA-667: only a New approved ORS takes a valid from date.
   test('opts into the Standard lifecycle, with a valid from date for a New approved ORS only', () => {
     const { standardLifecycle } = addNewOverseasSiteType
-    expect(standardLifecycle.relatedWorkItems).toBe(true)
     expect(
       standardLifecycle.effectiveDate({ payload: { site: { selected: true } } })
     ).toBe(true)
