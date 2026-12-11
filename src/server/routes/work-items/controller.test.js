@@ -2342,6 +2342,39 @@ describe('#workItemListController', () => {
       expect(result).toContain('data-testid="work-items-filter-apply"')
     })
 
+    test('A text-box section with a value opens and shows "(filtered)"; checkbox sections keep "(N selected)"', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/work-items?organisation=acme&nation=England&filtersApplied=1'
+      })
+
+      const $ = cheerio.load(result)
+      const count = (key) =>
+        $(`[data-testid="filter-section-${key}"] .app-filter-section__count`)
+      const organisation = $('[data-testid="filter-section-organisation"]')
+      expect(organisation.attr('open')).toBeDefined()
+      expect(count('organisation').text()).toBe('(filtered)')
+      expect(count('nation').text()).toBe('(1 selected)')
+    })
+
+    test('An empty text-box section shows no count', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/work-items'
+      })
+
+      const $ = cheerio.load(result)
+      for (const key of ['organisation', 'application-reference']) {
+        const section = $(`[data-testid="filter-section-${key}"]`)
+        expect(section.attr('open')).toBeUndefined()
+        expect(section.find('.app-filter-section__count')).toHaveLength(0)
+      }
+    })
+
     test('Shows removable active-filter tags and a clear-all link', async () => {
       getWorkItems.mockResolvedValue(emptyPage())
 
@@ -3172,7 +3205,7 @@ describe('#workItemListController', () => {
       return { res, $: cheerio.load(res.result) }
     }
 
-    test('Renders its own section directly below Application type, with a label and no hint', async () => {
+    test('Renders its own section directly below Application type, with an "Application or submission reference" label and no hint', async () => {
       const { $ } = await get('/work-items')
 
       const keys = sectionKeys($)
@@ -3194,7 +3227,7 @@ describe('#workItemListController', () => {
       expect(box.attr('aria-describedby')).toBeUndefined()
       expect(section.find('.govuk-hint')).toHaveLength(0)
       const label = $(`label[for="${box.attr('id')}"]`)
-      expect(label.text().trim()).toBe('Application reference')
+      expect(label.text().trim()).toBe('Application or submission reference')
       // Shown, like the Organisation box's label, not visually hidden.
       expect(label.hasClass('govuk-label--s')).toBe(true)
       expect(label.hasClass('govuk-visually-hidden')).toBe(false)
@@ -3219,7 +3252,10 @@ describe('#workItemListController', () => {
       const section = $('[data-testid="filter-section-application-reference"]')
       expect(section.attr('open')).toBeDefined()
       expect(section.find('.govuk-details__summary').text()).toContain(
-        '1 selected'
+        '(filtered)'
+      )
+      expect(section.find('.govuk-details__summary').text()).not.toContain(
+        'selected'
       )
     })
 

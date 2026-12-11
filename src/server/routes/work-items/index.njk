@@ -15,11 +15,12 @@
 {# RA-324 phase-2. Collapsible filter section built on the native <details>    #}
 {# element — collapses WITHOUT JavaScript (RA-94). The `open` attribute is set #}
 {# server-side when the section has an active selection, and the summary shows #}
-{# a "N selected" count when collapsed.                                        #}
-{% macro filterSection(key, title, count) %}
+{# a "N selected" count when collapsed. A text-box section (one value) passes  #}
+{# countText "filtered" to show "(filtered)" instead.                          #}
+{% macro filterSection(key, title, count, countText) %}
   <details class="govuk-details app-filter-section" data-testid="filter-section-{{ key }}"{% if count > 0 %} open{% endif %}>
     <summary class="govuk-details__summary" data-testid="filter-section-{{ key }}-toggle">
-      <span class="govuk-details__summary-text">{{ title }}{% if count > 0 %} <span class="app-filter-section__count">({{ count }} selected)</span>{% endif %}</span>
+      <span class="govuk-details__summary-text">{{ title }}{% if count > 0 %} <span class="app-filter-section__count">({{ countText or (count + " selected") }})</span>{% endif %}</span>
     </summary>
     <div class="govuk-details__text">
       {{ caller() }}
@@ -122,13 +123,14 @@
 
         {# 2c. Application reference (text input). RA-863: matched by        #}
         {# management-be as part of the application or submission          #}
-        {# reference, case-insensitively. Visible label, no hint. Applied by #}
-        {# the Apply button only.                                           #}
-        {% call filterSection('application-reference', 'Application reference', filterCounts.applicationReference) %}
+        {# reference, case-insensitively. Visible label "Application or      #}
+        {# submission reference" under the "Application reference"           #}
+        {# heading, no hint. Applied by the Apply button only.               #}
+        {% call filterSection('application-reference', 'Application reference', filterCounts.applicationReference, 'filtered') %}
           {{ govukInput({
             id: "filter-application-reference",
             name: "applicationReference",
-            label: { text: "Application reference", classes: "govuk-label--s" },
+            label: { text: "Application or submission reference", classes: "govuk-label--s" },
             value: filters.applicationReference,
             spellcheck: false,
             autocomplete: "off",
@@ -174,7 +176,7 @@
         {{ checkboxFilterSection(checkboxSections.status) }}
 
         {# 7. Organisation (combined name-or-ID text input) #}
-        {% call filterSection('organisation', 'Organisation', filterCounts.organisation) %}
+        {% call filterSection('organisation', 'Organisation', filterCounts.organisation, 'filtered') %}
           {{ govukInput({
             id: "filter-organisation",
             name: "organisation",

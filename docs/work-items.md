@@ -474,14 +474,15 @@ The page supports filter, search and pagination (RA-93):
   session are ignored. Tonnage band upgrade is offered by decision and returns
   no results until its type exists.
 - Application reference search (RA-863) — param `applicationReference`; a
-  text box labelled "Application reference" (no hint) in its own section
-  directly below Application type. The trimmed text is sent to management-be,
-  which lists the work items whose application reference (`IYC-ORS-…`, `AP…`)
-  or submission reference (`SUB-…`) contains it, in any case, so a full
-  submission reference lists every per-site item of a split submission. Blank
-  or repeated values mean no filter. Its chip is the entered text, and
-  removing it resets to page 1. Saved in the session, kept in pagination and
-  cleared by Clear all; ANDs with the other filters.
+  text box labelled "Application or submission reference" (no hint) in its
+  own section, headed "Application reference", directly below Application
+  type. The trimmed text is sent to management-be, which lists the work items
+  whose application reference (`IYC-ORS-…`, `AP…`) or submission reference
+  (`SUB-…`) contains it, in any case, so a full submission reference lists
+  every per-site item of a split submission. Blank or repeated values mean no
+  filter. Its chip is the entered text, and removing it resets to page 1.
+  Saved in the session, kept in pagination and cleared by Clear all; ANDs
+  with the other filters.
 - Organisation search (RA-324) — param `organisation`; a text box matched by
   management-be as part of the organisation name or ReEx organisation id.
 - State filter — checkbox per state surfaced by any registered module.
@@ -492,6 +493,10 @@ All filters are submitted via plain GET (`<form method="get">` plus anchor
 links for page navigation), so the page works with no JavaScript in the
 browser. Unknown filter values are silently dropped at the controller so
 bookmarked URLs from before a module was removed still render.
+
+Each filter sits in a collapsible section that opens when it has a value. A
+checkbox or radio section shows "(N selected)" after its heading; a text-box
+section (Application reference, Organisation) shows "(filtered)".
 
 ## Conventions
 
