@@ -39,11 +39,16 @@ export function summariseOrsIdsCorrected(details) {
     : `${sites.length} ORS IDs corrected`
 }
 
+/**
+ * Names a corrected site for its row. Case Management can write `siteId` as "" and `siteName` or `country`
+ * as null, so fall back from the name to the site id, then to the country, then to the ORS ID itself.
+ */
 function siteLabel(site) {
-  if (!site.siteName) {
-    return `Site ${site.siteId}`
+  const name = site.siteName || (site.siteId ? `Site ${site.siteId}` : '')
+  if (!name) {
+    return site.country || `ORS ${site.from}`
   }
-  return site.country ? `${site.siteName} (${site.country})` : site.siteName
+  return site.country && site.siteName ? `${name} (${site.country})` : name
 }
 
 /** Detail rows: one per corrected site, then the reason and source when present. */

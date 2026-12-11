@@ -2166,12 +2166,72 @@ describe('ors-ids-corrected audit entries (RA-867)', () => {
     ).toEqual(['Rotterdam (Netherlands)', 'Reason', 'Source'])
   })
 
-  test('does not fail on an implausibly large site count', () => {
-    expect(() =>
+  test('shows at most 200 sites on an implausibly large site count', () => {
+    const details = { reason: 'Typo', siteCount: '5000000000' }
+    for (let index = 0; index < 250; index++) {
+      details[`sites.${index}.siteName`] = `Site name ${index}`
+      details[`sites.${index}.from`] = '001'
+      details[`sites.${index}.to`] = '002'
+    }
+
+    const rows = detailRowsForAuditEntry({
+      action: 'ors-ids-corrected',
+      details
+    })
+
+    expect(rows).toHaveLength(201)
+    expect(rows[199].key).toBe('Site name 199')
+    expect(rows[200]).toEqual({
+      key: 'Reason',
+      value: 'Typo',
+      multiline: true
+    })
+  })
+
+  test('names a site by its country when case management sends no name or id', () => {
+    expect(
       detailRowsForAuditEntry({
         action: 'ors-ids-corrected',
-        details: { ...oneSite, siteCount: '5000000000' }
+        details: {
+          siteCount: '1',
+          'sites.0.siteId': '',
+          'sites.0.siteName': null,
+          'sites.0.country': 'Portugal',
+          'sites.0.from': '007',
+          'sites.0.to': '003'
+        }
       })
-    ).not.toThrow()
+    ).toEqual([{ key: 'Portugal', value: 'Previous 007, corrected 003' }])
+  })
+
+  test('names a site by its previous ORS ID when case management sends no name, id or country', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'ors-ids-corrected',
+        details: {
+          siteCount: '1',
+          'sites.0.siteId': '',
+          'sites.0.siteName': null,
+          'sites.0.country': null,
+          'sites.0.from': '007',
+          'sites.0.to': '003'
+        }
+      })
+    ).toEqual([{ key: 'ORS 007', value: 'Previous 007, corrected 003' }])
+  })
+
+  test('drops a null country from the label of a named site', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'ors-ids-corrected',
+        details: {
+          siteCount: '1',
+          'sites.0.siteName': 'Rotterdam',
+          'sites.0.country': null,
+          'sites.0.from': '007',
+          'sites.0.to': '003'
+        }
+      })
+    ).toEqual([{ key: 'Rotterdam', value: 'Previous 007, corrected 003' }])
   })
 })
