@@ -36,7 +36,7 @@ const RECOGNISED_FILTER_PARAMS = new Set([
   'assigneeMode',
   'assigneeUserId',
   'includeArchived',
-  'submissionReference',
+  'applicationReference',
   'filtersApplied',
   'page'
 ])
@@ -101,7 +101,7 @@ export function resolveEffectiveQuery(request) {
   return request.yar.get(SESSION_FILTERS_KEY) || request.query
 }
 
-export function readFilters(query, user, submissionReferences) {
+export function readFilters(query, user) {
   // Hidden form marker that lets the controller distinguish 'user
   // submitted the filter form' from 'fresh GET of /work-items'. Without
   // this, role-based defaults (e.g. nation) would silently re-apply when
@@ -128,12 +128,16 @@ export function readFilters(query, user, submissionReferences) {
   // Combined "Organisation name or ID" search (backend matches org name OR
   // operatorOrganisationId). Replaces the phase-1 orgId/orgName/registrationId
   // inputs.
-  const organisation =
-    typeof query.organisation === 'string' ? query.organisation.trim() : ''
+  const organisation = readText(query.organisation)
+
+  // RA-863. The Application reference search (backend matches the
+  // application or submission reference containing it). Read like
+  // Organisation.
+  const applicationReference = readText(query.applicationReference)
 
   // Preserved free-text search param (no dedicated input in the new UI, but
   // honoured for bookmarked links / existing behaviour).
-  const search = typeof query.search === 'string' ? query.search.trim() : ''
+  const search = readText(query.search)
 
   const page = clampPositiveInt(query.page, 1)
 
@@ -160,16 +164,12 @@ export function readFilters(query, user, submissionReferences) {
   const includeArchived =
     query.includeArchived === 'true' || query.includeArchived === '1'
 
-  const submissionReference = readSubmissionReference(
-    query,
-    submissionReferences
-  )
-
   return {
     selected,
     sort,
     sortExplicit,
     organisation,
+    applicationReference,
     search,
     page,
     assigneeMode,
@@ -178,7 +178,6 @@ export function readFilters(query, user, submissionReferences) {
     backendAssigneeId,
     backendUnassignedOnly,
     includeArchived,
-    submissionReference,
     filtersApplied
   }
 }
@@ -202,14 +201,11 @@ function resolveBackendAssignee(assigneeMode, assigneeUserId, user) {
 }
 
 /**
- * RA-863 AC09. The submission reference, kept only when it is exactly one of
- * the references management-be listed; anything else (unlisted, empty,
- * repeated) is dropped silently as '', so it is never sent to the backend.
+ * A free-text filter param, trimmed. Absent or repeated (an array, not a
+ * string) reads as '', which means no filter.
  */
-function readSubmissionReference(query, submissionReferences) {
-  return submissionReferences.includes(query.submissionReference)
-    ? query.submissionReference
-    : ''
+function readText(value) {
+  return typeof value === 'string' ? value.trim() : ''
 }
 
 /**
@@ -329,8 +325,8 @@ function buildHref(filters) {
     params.append('organisation', filters.organisation)
   }
   // RA-863. Pagination and the other chips keep the applied reference.
-  if (filters.submissionReference) {
-    params.append('submissionReference', filters.submissionReference)
+  if (filters.applicationReference) {
+    params.append('applicationReference', filters.applicationReference)
   }
   // RA-299 AC08/09. Same reasoning as `sort` above: only carry
   // `assigneeMode=` forward when it was an explicit user choice, so the
@@ -372,7 +368,7 @@ export function buildFilterCounts(filters) {
     assignment: filters.assigneeModeExplicit ? 1 : 0,
     sort: filters.sortExplicit ? 1 : 0,
     organisation: filters.organisation ? 1 : 0,
-    submissionReference: filters.submissionReference ? 1 : 0,
+    applicationReference: filters.applicationReference ? 1 : 0,
     archived: filters.includeArchived ? 1 : 0
   }
 }
@@ -411,8 +407,8 @@ function withoutFilter(filters, key, value) {
     case 'organisation':
       next.organisation = ''
       break
-    case 'submissionReference':
-      next.submissionReference = ''
+    case 'applicationReference':
+      next.applicationReference = ''
       break
     case 'sort':
       next.sort = null
@@ -471,12 +467,12 @@ export function buildActiveFilters(filters, assignableUsers) {
   for (const chip of checkboxFilterChips(CHECKBOX_FILTERS, filters.selected)) {
     add(chip.key, chip.value, chip.label)
   }
-  // RA-863. The chip text is the reference itself (e.g. SUB-2026-0001).
-  if (filters.submissionReference) {
+  // RA-863. The chip text is the entered text itself.
+  if (filters.applicationReference) {
     add(
-      'submissionReference',
-      filters.submissionReference,
-      filters.submissionReference
+      'applicationReference',
+      filters.applicationReference,
+      filters.applicationReference
     )
   }
   // RA-299 AC08/09. Only render the assignment chip for an EXPLICIT

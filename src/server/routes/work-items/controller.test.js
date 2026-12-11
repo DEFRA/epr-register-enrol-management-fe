@@ -15,7 +15,6 @@ vi.mock('#/server/common/helpers/backend-api/backend-api.js', () => ({
   getBackendHealth: vi.fn(),
   raiseWorkItemQuery: vi.fn(),
   getWorkItem: vi.fn(),
-  getSubmissionReferences: vi.fn(),
   getWorkItems: vi.fn(),
   completeWorkItemTask: vi.fn(),
   setWorkItemTaskStatus: vi.fn(),
@@ -26,7 +25,7 @@ vi.mock('#/server/common/helpers/backend-api/backend-api.js', () => ({
   updateRecyclingOperations: vi.fn()
 }))
 
-const { getSubmissionReferences, getWorkItems } =
+const { getWorkItems } =
   await import('#/server/common/helpers/backend-api/backend-api.js')
 
 function emptyPage(overrides = {}) {
@@ -54,11 +53,6 @@ describe('#workItemListController', () => {
 
   beforeEach(() => {
     getWorkItems.mockReset()
-    getSubmissionReferences.mockReset()
-    getSubmissionReferences.mockResolvedValue({
-      ok: true,
-      submissionReferences: []
-    })
     // The plugin clears the registry on each createServer registration; tests
     // that need a known type must register it after server boot.
   })
@@ -3124,123 +3118,13 @@ describe('#workItemListController', () => {
     })
   })
 
-  // RA-863 task 002. The Submission reference dropdown: its own collapsible
-  // section directly below Application type, listing the references
-  // management-be returns. Selecting one does not filter yet (task 003).
-  describe('RA-863 submission reference dropdown', () => {
-    const REFERENCES = ['SUB-2026-10000', 'SUB-2026-0012', 'SUB-2025-0420']
-
-    function sectionKeys($) {
-      return $('[data-testid^="filter-section-"]')
-        .filter((_, el) => el.tagName === 'details')
-        .map((_, el) => $(el).attr('data-testid'))
-        .get()
-    }
-
-    function referenceOptions($) {
-      return $('select[name="submissionReference"] option')
-        .map((_, el) => [[$(el).attr('value'), $(el).text().trim()]])
-        .get()
-    }
-
-    test('Renders its own section directly below Application type', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-      getSubmissionReferences.mockResolvedValue({
-        ok: true,
-        submissionReferences: REFERENCES
-      })
-
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items'
-      })
-
-      const $ = cheerio.load(result)
-      const keys = sectionKeys($)
-      expect(keys.indexOf('filter-section-submission-reference')).toBe(
-        keys.indexOf('filter-section-application-type') + 1
-      )
-      const section = $('[data-testid="filter-section-submission-reference"]')
-      expect(section.find('.govuk-details__summary-text').text().trim()).toBe(
-        'Submission reference'
-      )
-      // Collapsed while nothing is selected, like the other sections.
-      expect(section.attr('open')).toBeUndefined()
-      const select = section.find('select[name="submissionReference"]')
-      expect(select).toHaveLength(1)
-      expect(select.attr('multiple')).toBeUndefined()
-      expect(
-        $(`label[for="${select.attr('id')}"]`)
-          .text()
-          .trim()
-      ).toBe('Submission reference')
-    })
-
-    test('Lists "Select reference" first, then each reference in the backend order', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-      getSubmissionReferences.mockResolvedValue({
-        ok: true,
-        submissionReferences: REFERENCES
-      })
-
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items'
-      })
-
-      expect(referenceOptions(cheerio.load(result))).toEqual([
-        ['', 'Select reference'],
-        ['SUB-2026-10000', 'SUB-2026-10000'],
-        ['SUB-2026-0012', 'SUB-2026-0012'],
-        ['SUB-2025-0420', 'SUB-2025-0420']
-      ])
-    })
-
-    test('Fetches the references on every render, as the signed-in user', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      await server.inject({ method: 'GET', url: '/work-items' })
-      await server.inject({
-        method: 'GET',
-        url: '/work-items?filtersApplied=1'
-      })
-
-      expect(getSubmissionReferences).toHaveBeenCalledTimes(2)
-      expect(getSubmissionReferences.mock.calls[0][0]).toHaveProperty('user')
-    })
-
-    test('Still renders the page, with only "Select reference", when the references call fails', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-      getSubmissionReferences.mockResolvedValue({
-        ok: false,
-        status: 500,
-        error: 'Backend returned 500'
-      })
-
-      const { result, statusCode } = await server.inject({
-        method: 'GET',
-        url: '/work-items'
-      })
-
-      expect(statusCode).toBe(statusCodes.ok)
-      const $ = cheerio.load(result)
-      expect(referenceOptions($)).toEqual([['', 'Select reference']])
-      expect(result).toContain('No items to process.')
-    })
-  })
-
-  // RA-863 task 003. Applying a Submission reference narrows the list to that
-  // submission's work items. Only a reference management-be listed is used;
-  // anything else is dropped silently (AC09).
-  describe('RA-863 submission reference filter', () => {
-    const REFERENCES = ['SUB-2026-10000', 'SUB-2026-0012', 'SUB-2025-0420']
-
+  // RA-863 task 005. The Application reference search: a text box in its own
+  // section directly below Application type. The backend matches the text
+  // case-insensitively as part of the application or submission reference.
+  // It replaces the Submission reference dropdown.
+  describe('RA-863 application reference filter', () => {
     beforeEach(() => {
       getWorkItems.mockResolvedValue(emptyPage())
-      getSubmissionReferences.mockResolvedValue({
-        ok: true,
-        submissionReferences: REFERENCES
-      })
     })
 
     function sessionCookie(res) {
@@ -3251,10 +3135,15 @@ describe('#workItemListController', () => {
       return getWorkItems.mock.calls.at(-1)[0]
     }
 
-    function selectedReference($) {
-      return $('select[name="submissionReference"] option[selected]')
-        .map((_, el) => $(el).attr('value'))
+    function sectionKeys($) {
+      return $('[data-testid^="filter-section-"]')
+        .filter((_, el) => el.tagName === 'details')
+        .map((_, el) => $(el).attr('data-testid'))
         .get()
+    }
+
+    function referenceBox($) {
+      return $('input[name="applicationReference"]')
     }
 
     function chips($) {
@@ -3273,28 +3162,81 @@ describe('#workItemListController', () => {
       return { res, $: cheerio.load(res.result) }
     }
 
-    test('Forwards a listed reference to the backend and keeps it selected', async () => {
+    test('Renders its own section directly below Application type, with a label and no hint', async () => {
+      const { $ } = await get('/work-items')
+
+      const keys = sectionKeys($)
+      expect(keys.indexOf('filter-section-application-reference')).toBe(
+        keys.indexOf('filter-section-application-type') + 1
+      )
+      const section = $('[data-testid="filter-section-application-reference"]')
+      expect(section.find('.govuk-details__summary-text').text().trim()).toBe(
+        'Application reference'
+      )
+      // Collapsed while empty, like the other sections.
+      expect(section.attr('open')).toBeUndefined()
+      const box = section.find('input[name="applicationReference"]')
+      expect(box).toHaveLength(1)
+      expect(box.attr('type')).toBe('text')
+      expect(box.val()).toBe('')
+      expect(box.attr('spellcheck')).toBe('false')
+      expect(box.attr('autocomplete')).toBe('off')
+      expect(box.attr('aria-describedby')).toBeUndefined()
+      expect(section.find('.govuk-hint')).toHaveLength(0)
+      expect(
+        $(`label[for="${box.attr('id')}"]`)
+          .text()
+          .trim()
+      ).toBe('Application reference')
+    })
+
+    test('Has no Submission reference section', async () => {
+      const { $ } = await get('/work-items')
+
+      expect(
+        $('[data-testid="filter-section-submission-reference"]')
+      ).toHaveLength(0)
+      expect($('[name="submissionReference"]')).toHaveLength(0)
+    })
+
+    test('Forwards the trimmed text to the backend and keeps it in the box', async () => {
       const { $ } = await get(
-        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
+        '/work-items?applicationReference=%20%20iyc-ors-2026%20&filtersApplied=1'
       )
 
-      expect(backendQuery().submissionReference).toBe('SUB-2026-0012')
-      expect(selectedReference($)).toEqual(['SUB-2026-0012'])
-      const section = $('[data-testid="filter-section-submission-reference"]')
+      expect(backendQuery().applicationReference).toBe('iyc-ors-2026')
+      expect(referenceBox($).attr('value')).toBe('iyc-ors-2026')
+      const section = $('[data-testid="filter-section-application-reference"]')
       expect(section.attr('open')).toBeDefined()
       expect(section.find('.govuk-details__summary').text()).toContain(
         '1 selected'
       )
     })
 
-    test('ANDs with Application type and the other filters', async () => {
+    test.each([
+      ['an empty box', 'applicationReference='],
+      ['only spaces', 'applicationReference=%20%20'],
+      [
+        'a repeated value',
+        'applicationReference=SUB-2026-0012&applicationReference=AP26'
+      ]
+    ])('Treats %s as no filter', async (_, query) => {
+      const { res, $ } = await get(`/work-items?${query}&filtersApplied=1`)
+
+      expect(res.statusCode).toBe(statusCodes.ok)
+      expect(backendQuery().applicationReference).toBeFalsy()
+      expect(referenceBox($).val()).toBe('')
+      expect(chips($)).toEqual([])
+    })
+
+    test('ANDs with Application type and the other filters, and never sends submissionReference', async () => {
       await get(
-        '/work-items?applicationType=new-ors&material=plastic&submissionReference=SUB-2025-0420&filtersApplied=1'
+        '/work-items?applicationType=new-ors&material=plastic&applicationReference=SUB-2025-0420&submissionReference=SUB-2025-0420&filtersApplied=1'
       )
 
       expect(backendQuery()).toEqual(
         expect.objectContaining({
-          submissionReference: 'SUB-2025-0420',
+          applicationReference: 'SUB-2025-0420',
           typeIds: expect.arrayContaining([
             'add-new-overseas-site',
             'add-overseas-site'
@@ -3302,54 +3244,20 @@ describe('#workItemListController', () => {
           materials: ['plastic']
         })
       )
+      expect(backendQuery()).not.toHaveProperty('submissionReference')
     })
 
-    test.each([
-      ['an unlisted reference', 'submissionReference=SUB-2026-9999'],
-      ['an empty value ("Select reference")', 'submissionReference='],
-      ['a value differing only in case', 'submissionReference=sub-2026-0012'],
-      [
-        'a repeated value',
-        'submissionReference=SUB-2026-0012&submissionReference=SUB-2025-0420'
-      ]
-    ])('Drops %s silently and does not forward it', async (_, query) => {
-      const { res, $ } = await get(`/work-items?${query}&filtersApplied=1`)
-
-      expect(res.statusCode).toBe(statusCodes.ok)
-      expect(backendQuery().submissionReference).toBeUndefined()
-      expect(selectedReference($)).toEqual([''])
-      expect(chips($)).toEqual([])
-    })
-
-    test('Drops the reference when the references call fails', async () => {
-      getSubmissionReferences.mockResolvedValue({
-        ok: false,
-        status: 500,
-        error: 'Backend returned 500'
-      })
-
-      const { res } = await get(
-        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
-      )
-
-      expect(res.statusCode).toBe(statusCodes.ok)
-      expect(backendQuery().submissionReference).toBeUndefined()
-    })
-
-    test('Shows a chip whose removal href drops only the reference and returns to page 1', async () => {
+    test('Shows a chip with the entered text whose removal href drops only it and returns to page 1', async () => {
       const { $ } = await get(
-        '/work-items?applicationType=new-ors&submissionReference=SUB-2026-0012&filtersApplied=1&page=3'
+        '/work-items?applicationType=new-ors&applicationReference=sub-2026%20(1)&filtersApplied=1&page=3'
       )
 
       expect(chips($)).toEqual([
         [
           'New ORS',
-          '/work-items?filtersApplied=1&submissionReference=SUB-2026-0012'
+          '/work-items?filtersApplied=1&applicationReference=sub-2026+%281%29'
         ],
-        [
-          'SUB-2026-0012',
-          '/work-items?applicationType=new-ors&filtersApplied=1'
-        ]
+        ['sub-2026 (1)', '/work-items?applicationType=new-ors&filtersApplied=1']
       ])
     })
 
@@ -3371,17 +3279,17 @@ describe('#workItemListController', () => {
       )
 
       const { $ } = await get(
-        '/work-items?submissionReference=SUB-2026-10000&filtersApplied=1'
+        '/work-items?applicationReference=SUB-2026-10000&filtersApplied=1'
       )
 
       expect($('.govuk-pagination__next a').attr('href')).toBe(
-        '/work-items?filtersApplied=1&submissionReference=SUB-2026-10000&page=2'
+        '/work-items?filtersApplied=1&applicationReference=SUB-2026-10000&page=2'
       )
     })
 
     test('Shows the filtered empty state when no work items match', async () => {
       const { res } = await get(
-        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
+        '/work-items?applicationReference=SUB-2026-0099&filtersApplied=1'
       )
 
       expect(res.result).toContain('No work items match your filters.')
@@ -3389,55 +3297,41 @@ describe('#workItemListController', () => {
 
     test('Is saved with the session filters and restored on a bare landing', async () => {
       const { res: applied } = await get(
-        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
+        '/work-items?applicationReference=SUB-2026-0012&filtersApplied=1'
       )
 
       const { $ } = await get('/work-items', {
         cookie: sessionCookie(applied)
       })
 
-      expect(backendQuery().submissionReference).toBe('SUB-2026-0012')
-      expect(selectedReference($)).toEqual(['SUB-2026-0012'])
-    })
-
-    test('A restored reference no longer listed is dropped', async () => {
-      const { res: applied } = await get(
-        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
-      )
-      getSubmissionReferences.mockResolvedValue({
-        ok: true,
-        submissionReferences: ['SUB-2026-10000']
-      })
-
-      await get('/work-items', { cookie: sessionCookie(applied) })
-
-      expect(backendQuery().submissionReference).toBeUndefined()
+      expect(backendQuery().applicationReference).toBe('SUB-2026-0012')
+      expect(referenceBox($).attr('value')).toBe('SUB-2026-0012')
     })
 
     test('"Clear all filters" forgets the saved reference', async () => {
       const { res: applied } = await get(
-        '/work-items?submissionReference=SUB-2026-0012&filtersApplied=1'
+        '/work-items?applicationReference=SUB-2026-0012&filtersApplied=1'
       )
       const { res: cleared } = await get('/work-items?clear=1', {
         cookie: sessionCookie(applied)
       })
 
-      expect(backendQuery().submissionReference).toBeUndefined()
+      expect(backendQuery().applicationReference).toBeFalsy()
       await get('/work-items', {
         cookie: sessionCookie(cleared) || sessionCookie(applied)
       })
-      expect(backendQuery().submissionReference).toBeUndefined()
+      expect(backendQuery().applicationReference).toBeFalsy()
     })
 
     test('A reference-only URL counts as applied filters and is saved', async () => {
       const { res: applied } = await get(
-        '/work-items?submissionReference=SUB-2026-0012'
+        '/work-items?applicationReference=AP26EA0001'
       )
-      expect(backendQuery().submissionReference).toBe('SUB-2026-0012')
+      expect(backendQuery().applicationReference).toBe('AP26EA0001')
 
       await get('/work-items', { cookie: sessionCookie(applied) })
 
-      expect(backendQuery().submissionReference).toBe('SUB-2026-0012')
+      expect(backendQuery().applicationReference).toBe('AP26EA0001')
     })
   })
 

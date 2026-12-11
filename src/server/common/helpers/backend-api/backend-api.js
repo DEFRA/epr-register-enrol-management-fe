@@ -171,8 +171,9 @@ export async function getBackendHealth({
  *  - `wasteProcessingTypes` — string array, repeated as `wasteProcessingType=`
  *    (RA-412 — matches `payload.wasteProcessingType`, e.g. Exporter)
  *  - `search`               — free-text needle
- *  - `submissionReference`  — one SUB-yyyy-nnnn reference, matched exactly
- *    (RA-863); management-be answers 400 for a badly formatted one
+ *  - `applicationReference` — free-text needle (RA-863), matched by
+ *    management-be case-insensitively as part of the application or
+ *    submission reference; trimmed, and sent only when non-blank
  *  - `page` / `pageSize`    — 1-based page + page size
  *
  * Returns an object describing the result:
@@ -197,7 +198,7 @@ export async function getWorkItems({
   assigneeId,
   unassigned,
   includeArchived,
-  submissionReference,
+  applicationReference,
   page,
   pageSize,
   user = null,
@@ -220,7 +221,7 @@ export async function getWorkItems({
     assigneeId,
     unassigned,
     includeArchived,
-    submissionReference,
+    applicationReference,
     page,
     pageSize
   })
@@ -285,7 +286,7 @@ function buildWorkItemsUrl(
     assigneeId,
     unassigned,
     includeArchived,
-    submissionReference,
+    applicationReference,
     page,
     pageSize
   }
@@ -310,8 +311,9 @@ function buildWorkItemsUrl(
   appendTrimmed(params, 'orgId', orgId)
   appendTrimmed(params, 'registrationId', registrationId)
   appendTrimmed(params, 'orgName', orgName)
-  // RA-863. The Submission reference filter (one reference, exact match).
-  appendTrimmed(params, 'submissionReference', submissionReference)
+  // RA-863. The Application reference search (application or submission
+  // reference contains the text).
+  appendTrimmed(params, 'applicationReference', applicationReference)
   appendTrimmed(params, 'assigneeId', assigneeId)
 
   appendFlag(params, 'unassigned', unassigned)
@@ -1391,45 +1393,6 @@ export async function getRelatedWorkItems({
             error: 'Backend returned unusable related work items'
           }
   })
-}
-
-/**
- * RA-863. Every submission reference, newest first, for the work-items
- * list's Submission reference filter. management-be sorts them; the order is
- * kept as given. A body that is not an array of strings is unusable.
- *
- * Wraps `GET /work-items/submission-references`.
- *
- * @returns {Promise<{ ok: true, submissionReferences: string[] } | { ok: false, status?: number, error: string, unusable?: true }>}
- */
-export async function getSubmissionReferences({
-  user = null,
-  baseUrl = config.get(CONFIG_BACKEND_API_URL),
-  timeoutMs = config.get(CONFIG_BACKEND_API_TIMEOUT_MS),
-  fetchImpl = fetch
-} = {}) {
-  const url = `${baseUrl.replace(/\/$/, '')}/work-items/submission-references`
-  return getJson({
-    url,
-    timeoutMs,
-    fetchImpl,
-    user,
-    label: 'getSubmissionReferences',
-    read: (body) =>
-      isStringArray(body?.submissionReferences)
-        ? { ok: true, submissionReferences: body.submissionReferences }
-        : {
-            ok: false,
-            unusable: true,
-            error: 'Backend returned unusable submission references'
-          }
-  })
-}
-
-function isStringArray(value) {
-  return (
-    Array.isArray(value) && value.every((entry) => typeof entry === 'string')
-  )
 }
 
 function isWholeAtLeast(value, min) {

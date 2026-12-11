@@ -1,7 +1,4 @@
-import {
-  getSubmissionReferences,
-  getWorkItems
-} from '#/server/common/helpers/backend-api/backend-api.js'
+import { getWorkItems } from '#/server/common/helpers/backend-api/backend-api.js'
 import { getWorkItemType } from '#/server/work-items/core/registry.js'
 import { getAssignableUsers } from '#/server/work-items/core/assignees.js'
 import { stateTagClass as resolveStateTagClass } from '#/server/work-items/core/state-badge.js'
@@ -100,15 +97,8 @@ export const workItemListController = {
 
     const effectiveQuery = resolveEffectiveQuery(request)
 
-    // RA-863. The Submission reference options are fetched on every render,
-    // before the list: a selected reference is only used when it is one of
-    // them (AC09). A failed call leaves only "Select reference", and drops any
-    // selected reference.
-    const [submissionReferences, assignableUsers] = await Promise.all([
-      loadSubmissionReferences(user),
-      getAssignableUsers()
-    ])
-    const filters = readFilters(effectiveQuery, user, submissionReferences)
+    const assignableUsers = await getAssignableUsers()
+    const filters = readFilters(effectiveQuery, user)
 
     const result = await getWorkItems({
       // Applicant type, Application type, Status, Nation and Material (see
@@ -120,8 +110,8 @@ export const workItemListController = {
       assigneeId: filters.backendAssigneeId,
       unassigned: filters.backendUnassignedOnly,
       includeArchived: filters.includeArchived,
-      // RA-863. Absent unless a listed reference was chosen.
-      submissionReference: filters.submissionReference || undefined,
+      // RA-863. The Application reference search; sent only when non-blank.
+      applicationReference: filters.applicationReference,
       page: filters.page,
       pageSize: DEFAULT_PAGE_SIZE,
       user
@@ -161,10 +151,6 @@ export const workItemListController = {
         filters.selected
       ),
       sortOptions: buildCheckboxOptions(SORT_OPTIONS, [filters.sort]),
-      submissionReferenceOptions: buildSubmissionReferenceOptions(
-        submissionReferences,
-        filters.submissionReference
-      ),
       assigneeFilterOptions: buildAssigneeFilterOptions(filters),
       assigneeUserOptions: buildAssigneeUserOptions(
         filters.assigneeUserId,
@@ -187,37 +173,6 @@ export const workItemListController = {
       filtersApplied: filters.filtersApplied
     })
   }
-}
-
-/**
- * RA-863. The Submission reference options, newest first. A failed call gives
- * none, so the select shows only "Select reference" and any selected
- * reference is dropped.
- */
-async function loadSubmissionReferences(user) {
-  const references = await getSubmissionReferences({ user })
-  return references.ok ? references.submissionReferences : []
-}
-
-/**
- * RA-863. The Submission reference select's items: "Select reference" (no
- * filter) first, then each reference in the order management-be gave them
- * (newest first). Empty `submissionReferences` (the references call failed)
- * leaves only "Select reference".
- * The applied reference, if any, stays selected; otherwise "Select reference".
- */
-function buildSubmissionReferenceOptions(
-  submissionReferences,
-  selectedReference
-) {
-  return [
-    { value: '', text: 'Select reference', selected: !selectedReference },
-    ...submissionReferences.map((reference) => ({
-      value: reference,
-      text: reference,
-      selected: reference === selectedReference
-    }))
-  ]
 }
 
 function typeCardFields(type, payload, stateId) {
