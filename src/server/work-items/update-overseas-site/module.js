@@ -45,9 +45,10 @@ export const updateOverseasSiteType = {
   // own status tags, from the site's `selected` flag.
   describeRequestType,
   category: IN_YEAR_CHANGE_CATEGORY,
-  // management-be's `UpdateOverseasSiteType` keeps the default template
-  // version. Keep the two in lock-step.
-  templateVersion: 'v1',
+  // management-be's `UpdateOverseasSiteType` is v2 (RA-856, which adds the
+  // regulator query). Keep the two in lock-step: an unregistered version falls
+  // back to the generic detail page.
+  templateVersion: 'v2',
   initialState: standardWorkflow.initialState,
   states: standardWorkflow.states,
   transitions: standardWorkflow.transitions,
@@ -105,7 +106,9 @@ export const updateOverseasSiteModule = {
   type: updateOverseasSiteType,
   async register(server) {
     registerModuleDetailTemplates(updateOverseasSiteType.id, {
-      v1: DETAIL_TEMPLATE_V1
+      v1: DETAIL_TEMPLATE_V1,
+      // RA-856: the same page; v2 only marks that the type can be queried.
+      v2: DETAIL_TEMPLATE_V1
     })
     // RA-856: Continue review after a query, as add-ORS has (RA-698).
     server.route([
