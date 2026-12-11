@@ -10,13 +10,16 @@
 
 export const ORS_IDS_CORRECTED_ACTION = 'ors-ids-corrected'
 
+// management-be corrects at most 200 sites on one work item, so a larger count is corrupt.
+const MAX_SITES = 200
+
 /** The corrected sites, in the order management-be listed them. */
 function correctedSites(details) {
   const count = Number.parseInt(details?.siteCount ?? '0', 10)
   if (!Number.isInteger(count) || count <= 0) {
     return []
   }
-  return Array.from({ length: count }, (_, index) => ({
+  return Array.from({ length: Math.min(count, MAX_SITES) }, (_, index) => ({
     siteId: details[`sites.${index}.siteId`],
     siteName: details[`sites.${index}.siteName`],
     country: details[`sites.${index}.country`],

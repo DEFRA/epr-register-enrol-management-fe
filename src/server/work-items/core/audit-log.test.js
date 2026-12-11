@@ -2133,4 +2133,45 @@ describe('ors-ids-corrected audit entries (RA-867)', () => {
   test('returns an empty array when the entry has no details', () => {
     expect(detailRowsForAuditEntry({ action: 'ors-ids-corrected' })).toEqual([])
   })
+
+  test('names a site by its name alone when it has no country', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'ors-ids-corrected',
+        details: {
+          siteCount: '1',
+          'sites.0.siteName': 'Rotterdam',
+          'sites.0.from': '007',
+          'sites.0.to': '003'
+        }
+      })
+    ).toEqual([{ key: 'Rotterdam', value: 'Previous 007, corrected 003' }])
+  })
+
+  test('leaves out a site missing its previous or corrected ID', () => {
+    const details = {
+      ...oneSite,
+      siteCount: '2',
+      'sites.1.siteName': 'Antwerp',
+      'sites.1.from': '003'
+    }
+
+    expect(summariseAuditEntry({ action: 'ors-ids-corrected', details })).toBe(
+      'ORS ID corrected from 007 to 003'
+    )
+    expect(
+      detailRowsForAuditEntry({ action: 'ors-ids-corrected', details }).map(
+        (row) => row.key
+      )
+    ).toEqual(['Rotterdam (Netherlands)', 'Reason', 'Source'])
+  })
+
+  test('does not fail on an implausibly large site count', () => {
+    expect(() =>
+      detailRowsForAuditEntry({
+        action: 'ors-ids-corrected',
+        details: { ...oneSite, siteCount: '5000000000' }
+      })
+    ).not.toThrow()
+  })
 })
