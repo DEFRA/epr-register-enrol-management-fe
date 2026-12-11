@@ -643,7 +643,8 @@ describe('decorateAuditLog — workItemSnapshot rows', () => {
     'routed-to-nation',
     'nation-corrected',
     'accreditation-number-corrected',
-    'last-years-accreditation-number-added'
+    'last-years-accreditation-number-added',
+    'ors-ids-corrected'
   ])(
     'omits ALL snapshot context rows for a %s entry, unlike every other action',
     (action) => {
@@ -665,7 +666,8 @@ describe('decorateAuditLog — workItemSnapshot rows', () => {
           derivedFrom: 'submitted',
           from: 'Wales',
           to: 'England',
-          accreditationNumber: 'A26ER5000270063WO'
+          accreditationNumber: 'A26ER5000270063WO',
+          source: 'Re/Ex admin'
         },
         createdAt: '2026-05-01T09:00:00Z'
       }
@@ -2051,5 +2053,203 @@ describe('a type that names its effective date (RA-813, RA-812)', () => {
       'New valid to date',
       'Changed by'
     ])
+  })
+})
+
+describe('ors-ids-corrected audit entries (RA-867)', () => {
+  // management-be stamps this shape when Reg-Accred corrects the ORS IDs a
+  // work item holds. It changes no state.
+  const oneSite = {
+    reason: 'Admin data correction',
+    source: 'Re/Ex admin',
+    siteCount: '1',
+    'sites.0.siteId': '7',
+    'sites.0.siteName': 'Rotterdam',
+    'sites.0.country': 'Netherlands',
+    'sites.0.from': '007',
+    'sites.0.to': '003'
+  }
+  const twoSites = {
+    ...oneSite,
+    siteCount: '2',
+    'sites.1.siteId': '2',
+    'sites.1.siteName': 'Antwerp',
+    'sites.1.country': 'Belgium',
+    'sites.1.from': '003',
+    'sites.1.to': '007'
+  }
+
+  test('falls back to "ORS IDs corrected" when the backend supplies no display name', () => {
+    const [decorated] = decorateAuditLog([
+      { action: 'ors-ids-corrected', details: oneSite }
+    ])
+    expect(decorated.actionDisplayName).toBe('ORS IDs corrected')
+  })
+
+  test('summarises one corrected site as its previous and corrected ID', () => {
+    expect(
+      summariseAuditEntry({ action: 'ors-ids-corrected', details: oneSite })
+    ).toBe('ORS ID corrected from 007 to 003')
+  })
+
+  test('summarises a put-back of one site as undoing the correction', () => {
+    expect(
+      summariseAuditEntry({
+        action: 'ors-ids-corrected',
+        details: { ...oneSite, reversalOf: 'a1b2c3' }
+      })
+    ).toBe('ORS ID correction put back, from 007 to 003')
+  })
+
+  test('summarises a put-back of several sites by how many', () => {
+    expect(
+      summariseAuditEntry({
+        action: 'ors-ids-corrected',
+        details: { ...twoSites, reversalOf: 'a1b2c3' }
+      })
+    ).toBe('2 ORS ID corrections put back')
+  })
+
+  test('summarises several corrected sites by how many', () => {
+    expect(
+      summariseAuditEntry({ action: 'ors-ids-corrected', details: twoSites })
+    ).toBe('2 ORS IDs corrected')
+  })
+
+  test('has no summary without details', () => {
+    expect(summariseAuditEntry({ action: 'ors-ids-corrected' })).toBe('')
+  })
+
+  test('projects one row per site, then the reason and source', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'ors-ids-corrected',
+        details: twoSites
+      })
+    ).toEqual([
+      { key: 'Rotterdam (Netherlands)', value: 'Previous 007, corrected 003' },
+      { key: 'Antwerp (Belgium)', value: 'Previous 003, corrected 007' },
+      { key: 'Reason', value: 'Admin data correction', multiline: true },
+      { key: 'Source', value: 'Re/Ex admin' }
+    ])
+  })
+
+  test('names a site by its id when it has no name', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'ors-ids-corrected',
+        details: {
+          siteCount: '1',
+          'sites.0.siteId': '7',
+          'sites.0.from': '007',
+          'sites.0.to': '003'
+        }
+      })
+    ).toEqual([{ key: 'Site 7', value: 'Previous 007, corrected 003' }])
+  })
+
+  test('returns an empty array when the entry has no details', () => {
+    expect(detailRowsForAuditEntry({ action: 'ors-ids-corrected' })).toEqual([])
+  })
+
+  test('names a site by its name alone when it has no country', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'ors-ids-corrected',
+        details: {
+          siteCount: '1',
+          'sites.0.siteName': 'Rotterdam',
+          'sites.0.from': '007',
+          'sites.0.to': '003'
+        }
+      })
+    ).toEqual([{ key: 'Rotterdam', value: 'Previous 007, corrected 003' }])
+  })
+
+  test('leaves out a site missing its previous or corrected ID', () => {
+    const details = {
+      ...oneSite,
+      siteCount: '2',
+      'sites.1.siteName': 'Antwerp',
+      'sites.1.from': '003'
+    }
+
+    expect(summariseAuditEntry({ action: 'ors-ids-corrected', details })).toBe(
+      'ORS ID corrected from 007 to 003'
+    )
+    expect(
+      detailRowsForAuditEntry({ action: 'ors-ids-corrected', details }).map(
+        (row) => row.key
+      )
+    ).toEqual(['Rotterdam (Netherlands)', 'Reason', 'Source'])
+  })
+
+  test('shows at most 200 sites on an implausibly large site count', () => {
+    const details = { reason: 'Typo', siteCount: '5000000000' }
+    for (let index = 0; index < 250; index++) {
+      details[`sites.${index}.siteName`] = `Site name ${index}`
+      details[`sites.${index}.from`] = '001'
+      details[`sites.${index}.to`] = '002'
+    }
+
+    const rows = detailRowsForAuditEntry({
+      action: 'ors-ids-corrected',
+      details
+    })
+
+    expect(rows).toHaveLength(201)
+    expect(rows[199].key).toBe('Site name 199')
+    expect(rows[200]).toEqual({
+      key: 'Reason',
+      value: 'Typo',
+      multiline: true
+    })
+  })
+
+  test('names a site by its country when case management sends no name or id', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'ors-ids-corrected',
+        details: {
+          siteCount: '1',
+          'sites.0.siteId': '',
+          'sites.0.siteName': null,
+          'sites.0.country': 'Portugal',
+          'sites.0.from': '007',
+          'sites.0.to': '003'
+        }
+      })
+    ).toEqual([{ key: 'Portugal', value: 'Previous 007, corrected 003' }])
+  })
+
+  test('names a site by its previous ORS ID when case management sends no name, id or country', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'ors-ids-corrected',
+        details: {
+          siteCount: '1',
+          'sites.0.siteId': '',
+          'sites.0.siteName': null,
+          'sites.0.country': null,
+          'sites.0.from': '007',
+          'sites.0.to': '003'
+        }
+      })
+    ).toEqual([{ key: 'ORS 007', value: 'Previous 007, corrected 003' }])
+  })
+
+  test('drops a null country from the label of a named site', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'ors-ids-corrected',
+        details: {
+          siteCount: '1',
+          'sites.0.siteName': 'Rotterdam',
+          'sites.0.country': null,
+          'sites.0.from': '007',
+          'sites.0.to': '003'
+        }
+      })
+    ).toEqual([{ key: 'Rotterdam', value: 'Previous 007, corrected 003' }])
   })
 })

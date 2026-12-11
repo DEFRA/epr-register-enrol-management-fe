@@ -26,6 +26,7 @@ import {
   notificationDetailRows,
   statusPushDetailRows
 } from './audit-log-delivery.js'
+import * as orsIds from './audit-log-ors-ids.js'
 
 /**
  * Audit log helpers (RA-97).
@@ -244,12 +245,18 @@ const STATE_BEARING_ACTIONS = new Set([
  * migration) rather than a workflow action against the item, so none of that context — including who the item happens to be
  * assigned to — has anything to do with why a nation was chosen or a value
  * was corrected.
+ * RA-867's ORS ID correction is written on behalf of a Re/Ex admin user, so
+ * "system-written" is not why it is here. It is left out because the entry
+ * already says who made the change (the audit user) and why (its reason), and
+ * a correction applies to every work item holding the ORS ID, whatever state
+ * or assignee each one has, so none of that snapshot says anything about it.
  */
 const NO_SNAPSHOT_CONTEXT_ACTIONS = new Set([
   ACTION_ROUTED_TO_NATION,
   ACTION_NATION_CORRECTED,
   ACCREDITATION_NUMBER_CORRECTED_ACTION,
-  LAST_YEARS_ACCREDITATION_NUMBER_ADDED_ACTION
+  LAST_YEARS_ACCREDITATION_NUMBER_ADDED_ACTION,
+  orsIds.ORS_IDS_CORRECTED_ACTION
 ])
 
 /**
@@ -375,6 +382,7 @@ const ACTION_DISPLAY_NAMES = {
   [ACCREDITATION_NUMBER_CORRECTED_ACTION]: 'Accreditation number corrected',
   [LAST_YEARS_ACCREDITATION_NUMBER_ADDED_ACTION]:
     "Last year's accreditation number added",
+  [orsIds.ORS_IDS_CORRECTED_ACTION]: 'ORS IDs corrected',
   [ACTION_APPLICATION_QUERIED]: 'Application queried'
 }
 
@@ -507,6 +515,8 @@ export function summariseAuditEntry(entry) {
       return summariseAccreditationNumberCorrected(details)
     case LAST_YEARS_ACCREDITATION_NUMBER_ADDED_ACTION:
       return summariseLastYearsAccreditationNumberAdded(details)
+    case orsIds.ORS_IDS_CORRECTED_ACTION:
+      return orsIds.summariseOrsIdsCorrected(details)
     default:
       return ''
   }
@@ -730,6 +740,8 @@ export function detailRowsForAuditEntry(entry, { payload } = {}) {
       return accreditationNumberCorrectedRows(details)
     case LAST_YEARS_ACCREDITATION_NUMBER_ADDED_ACTION:
       return lastYearsAccreditationNumberAddedRows(details)
+    case orsIds.ORS_IDS_CORRECTED_ACTION:
+      return orsIds.orsIdsCorrectedRows(details)
     default:
       return []
   }
