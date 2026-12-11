@@ -61,7 +61,19 @@
   </div>
 {% endblock %}
 
+{# RA-856. Continue review and Query, as add-ORS's (RA-698). #}
+{% block lifecycleActionsExtra %}
+  {% include "work-items/ors-continue-review-cta.njk" %}
+{% endblock %}
+
+{% block lifecycleActionLinks %}
+  {% include "work-items/ors-query-cta.njk" %}
+{% endblock %}
+
 {% block applicationSummary %}
+  {# RA-856. The operator's response to a query, as add-ORS's. #}
+  {% include "work-items/ors-operator-response.njk" %}
+
   <h2 class="govuk-heading-m" data-testid="application-details-heading">Application details</h2>
   <p class="govuk-body" data-testid="update-ors-intro">{{ applicationSummary.intro }}</p>
 

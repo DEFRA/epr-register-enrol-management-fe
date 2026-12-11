@@ -2,6 +2,7 @@ import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
+import { buildOrsContinueReviewRoutes } from '../core/continue-review/ors-routes.js'
 import { buildUpdateOverseasSiteSummary } from '#/server/routes/update-overseas-site/application-summary.js'
 import { buildUpdateOverseasSiteHeader } from '#/server/routes/update-overseas-site/case-header.js'
 import { describeCardSite } from '../core/ors-card-site.js'
@@ -106,6 +107,10 @@ export const updateOverseasSiteModule = {
     registerModuleDetailTemplates(updateOverseasSiteType.id, {
       v1: DETAIL_TEMPLATE_V1
     })
-    server.route(buildStandardLifecycleRoutes(updateOverseasSiteType.id))
+    // RA-856: Continue review after a query, as add-ORS has (RA-698).
+    server.route([
+      ...buildStandardLifecycleRoutes(updateOverseasSiteType.id),
+      ...buildOrsContinueReviewRoutes(updateOverseasSiteType.id)
+    ])
   }
 }

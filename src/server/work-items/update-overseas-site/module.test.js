@@ -103,7 +103,9 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
       'GET /work-items/update-overseas-site/{id}/confirm-contact',
       'POST /work-items/update-overseas-site/{id}/confirm-contact',
       'GET /work-items/update-overseas-site/{id}/change-valid-from',
-      'POST /work-items/update-overseas-site/{id}/change-valid-from'
+      'POST /work-items/update-overseas-site/{id}/change-valid-from',
+      // RA-856: Continue review after a query.
+      'POST /work-items/update-overseas-site/{id}/continue-review'
     ])
   })
 

@@ -114,8 +114,10 @@ function addOrsSiteSummary(workItem) {
   }
 }
 
+// RA-856: a registered update is queried about the ORS alone too.
 const isNewRegisteredOrs = (workItem) =>
-  workItem?.typeId === ADD_NEW_OVERSEAS_SITE_TYPE_ID &&
+  (workItem?.typeId === ADD_NEW_OVERSEAS_SITE_TYPE_ID ||
+    workItem?.typeId === 'update-overseas-site') &&
   workItem?.payload?.site?.selected !== true
 
 function renderForm(
