@@ -35,6 +35,7 @@
  * true by construction rather than by test.
  */
 
+import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { getWorkItem } from '#/server/common/helpers/backend-api/backend-api.js'
 import { getUser } from '#/server/common/helpers/auth/get-user.js'
 import { createLogger } from '#/server/common/helpers/logging/logger.js'
@@ -197,7 +198,7 @@ function detailsUnavailable(h, id, applicationRef) {
         'The payment details for this application could not be loaded. Try again later.',
       breadcrumbs: breadcrumbs(id, applicationRef)
     })
-    .code(502)
+    .code(statusCodes.badGateway)
 }
 
 async function loadWorkItem(request, h, id) {
