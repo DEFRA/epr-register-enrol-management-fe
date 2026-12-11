@@ -53,6 +53,9 @@ function withoutFilter(filters, key, value) {
     case 'archived':
       next.includeArchived = false
       break
+    default:
+      // An unknown key removes nothing; only the page reset applies.
+      break
   }
   return next
 }
