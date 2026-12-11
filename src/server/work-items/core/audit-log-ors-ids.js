@@ -5,7 +5,8 @@
  * Reg-Accred corrects the ORS IDs a work item holds, on behalf of a Re/Ex
  * admin user. Details carry the `reason`, the `source`, a `siteCount` and,
  * for each corrected site N, `sites.N.siteId`, `sites.N.siteName`,
- * `sites.N.country`, `sites.N.from` and `sites.N.to`.
+ * `sites.N.country`, `sites.N.from` and `sites.N.to`. A put-back of an earlier
+ * correction also carries `reversalOf`, and either carries its `requestId`.
  */
 
 export const ORS_IDS_CORRECTED_ACTION = 'ors-ids-corrected'
@@ -28,14 +29,23 @@ function correctedSites(details) {
   })).filter((site) => site.from && site.to)
 }
 
-/** At-a-glance summary: the one change, or how many (empty without any). */
+/**
+ * At-a-glance summary: the one change, or how many (empty without any). A put-back (`reversalOf` is the request
+ * it undoes) says so, so it does not read as a second correction.
+ */
 export function summariseOrsIdsCorrected(details) {
   const sites = correctedSites(details)
   if (sites.length === 0) {
     return ''
   }
-  return sites.length === 1
-    ? `ORS ID corrected from ${sites[0].from} to ${sites[0].to}`
+  const putBack = Boolean(details?.reversalOf)
+  if (sites.length === 1) {
+    return putBack
+      ? `ORS ID correction put back, from ${sites[0].from} to ${sites[0].to}`
+      : `ORS ID corrected from ${sites[0].from} to ${sites[0].to}`
+  }
+  return putBack
+    ? `${sites.length} ORS ID corrections put back`
     : `${sites.length} ORS IDs corrected`
 }
 

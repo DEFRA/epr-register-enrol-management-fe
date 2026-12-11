@@ -2092,6 +2092,24 @@ describe('ors-ids-corrected audit entries (RA-867)', () => {
     ).toBe('ORS ID corrected from 007 to 003')
   })
 
+  test('summarises a put-back of one site as undoing the correction', () => {
+    expect(
+      summariseAuditEntry({
+        action: 'ors-ids-corrected',
+        details: { ...oneSite, reversalOf: 'a1b2c3' }
+      })
+    ).toBe('ORS ID correction put back, from 007 to 003')
+  })
+
+  test('summarises a put-back of several sites by how many', () => {
+    expect(
+      summariseAuditEntry({
+        action: 'ors-ids-corrected',
+        details: { ...twoSites, reversalOf: 'a1b2c3' }
+      })
+    ).toBe('2 ORS ID corrections put back')
+  })
+
   test('summarises several corrected sites by how many', () => {
     expect(
       summariseAuditEntry({ action: 'ors-ids-corrected', details: twoSites })
