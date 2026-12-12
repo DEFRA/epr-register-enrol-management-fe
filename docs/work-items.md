@@ -282,19 +282,16 @@ the pending-contact banner are shared by every type on the Standard workflow
 export const myType = {
   // …the Standard workflow's states and transitions…
   standardLifecycle: {
-    // Required, unless `paymentDate` is false: the raw charge (pence) and
-    // payment reference the Duly make page shows. The page formats them and
-    // says "Not provided" for a gap.
+    // Optional: the raw charge (pence) and payment reference the Duly make
+    // page shows. The page formats them and says "Not provided" for a gap.
+    // A type that is never charged (an ORS update) leaves it out. It does
+    // not decide whether a payment date is taken: management-be's
+    // `takesPaymentDate` does (see below).
     readPaymentDetails: (workItem) => ({ chargePence, paymentReference }),
     // Optional: the management-be calls. Each defaults to the type-less
     // Standard-lifecycle endpoint (`POST /work-items/{id}/duly-make`,
     // `/decision`, `/confirm-contact`, `/change-valid-from`).
     backend: { dulyMake, recordDecision, confirmContact, changeValidFrom },
-    // Optional: list every work item from the same submission, this one
-    // included, on the Duly make page ("Related change requests", from
-    // management-be's `GET /work-items/{id}/duly-make`). No section for a
-    // one-site submission.
-    relatedWorkItems: true,
     // Optional: the "Applicant contacted" success banner by outcome, each
     // `{ title, text }`. An outcome left out keeps the default copy
     // ("…accreditation is granted." / "…accreditation is refused.").
@@ -329,15 +326,13 @@ export const myType = {
     // granted case of a type with `effectiveDate` shows the Application
     // Approval section (`standard-lifecycle/approval-summary.njk`: Status
     // "Granted", Approved by, and the date). Default false.
-    requestPresentation: true,
-    // Optional (RA-782): false for a type that takes no payment date (an ORS
-    // update, which is never charged). Its Duly make
-    // page shows the charge and payment reference as "-", asks for no payment
-    // date and sends management-be none (management-be refuses one), and the
-    // type needs no `readPaymentDetails`. With `relatedWorkItems`,
-    // management-be's `takesPaymentDate` (same `GET …/duly-make`) decides
-    // instead; this is the fallback when that is not to hand.
-    paymentDate: false
+    requestPresentation: true
+    // No payment-date setting (RA-659 / RA-893): management-be's
+    // `takesPaymentDate` on `GET /work-items/{id}/duly-make` decides, true
+    // only when the work item itself has a charge above 0. Otherwise the Duly
+    // make page shows the charge and payment reference as "-", asks for no
+    // payment date and sends management-be none (management-be refuses one).
+    // When that read fails the page shows an error rather than guess.
   }
 }
 
@@ -378,7 +373,7 @@ and keeps its existing URLs, mounting the pages with
 The shared pages' unit tests live beside them in
 `core/standard-lifecycle/` and run against re-accreditation. Add-ORS
 opts in with the type-less endpoints, the site's own charge and
-`relatedWorkItems` and `effectiveDate`, mounts all four pages and hides the
+`effectiveDate`, mounts all four pages and hides the
 generic actions.
 An add-ORS approval mints nothing: the site joins an accreditation that
 already exists, so the approval banner has no accreditation ID. For the
@@ -391,8 +386,9 @@ has not, been added to the accreditation; provisional copy).
 tabs over management-be's `withdraw-overseas-site` type. Its header
 (`routes/withdraw-overseas-site/case-header.js`) is the update-ORS layout
 with "-" for the charge and payment date, as for every uncharged type. As
-for the ORS update it has no `readPaymentDetails`, so Duly make shows "-" for
-the charge and payment reference and takes no payment date (RA-813 AC4); the
+for the ORS update its charge is 0, so management-be's `takesPaymentDate` is
+false and Duly make shows "-" for the charge and payment reference and takes
+no payment date (RA-813 AC4); the
 SLA clock starts when it is duly made. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`), called
 "Valid to date" throughout (`effectiveDateLabel`, RA-812), and goes straight on
@@ -444,8 +440,8 @@ type's folder, the row definitions and interim site details
 (`routes/work-items/ors-case-header.js`), the card site line
 (`core/ors-card-site.js`) and the detail layout
 (`work-items/ors-detail-layout.njk`). Its lifecycle
-takes no payment date (`paymentDate: false`, so no `readPaymentDetails`;
-management-be's `takesPaymentDate` decides when the Duly make page has it)
+takes no payment date (its charge is 0, so management-be's
+`takesPaymentDate` is false; it has no `readPaymentDetails`)
 and no valid from date (`effectiveDate: false`): a change to an ORS changes
 neither its status nor when it was accredited from.
 

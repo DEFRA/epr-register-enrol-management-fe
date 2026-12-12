@@ -426,6 +426,26 @@ describe('assertValidWorkItemModule', () => {
     }
   )
 
+  // RA-893. The Duly make page lists no related work items, so the retired
+  // opt-in is refused rather than silently ignored.
+  test.each([true, false, 'true'])(
+    'rejects a Standard-lifecycle relatedWorkItems flag of %s',
+    (relatedWorkItems) => {
+      expect(() =>
+        assertValidWorkItemModule(
+          validModule({
+            type: {
+              standardLifecycle: {
+                readPaymentDetails: () => ({}),
+                relatedWorkItems
+              }
+            }
+          })
+        )
+      ).toThrow(/`standardLifecycle.relatedWorkItems` is no longer supported/)
+    }
+  )
+
   // RA-410. `getTasksForState` is no longer part of the type contract, so
   // there is nothing left to validate — the two suites that asserted the
   // validator rejected a missing / non-function member went with it.
