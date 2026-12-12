@@ -1,4 +1,3 @@
-import { IN_YEAR_CHANGE_CATEGORY } from '#/server/work-items/core/categories.js'
 import { NATION_OPTIONS } from '#/server/work-items/core/nations.js'
 import {
   MATERIAL_FILTER_OPTIONS,
@@ -50,90 +49,60 @@ const TYPE_FILTER_OPTIONS = [
   { value: EXPORTER_TYPE_FILTER.typeIdToken, text: 'Exporter' }
 ]
 
-// RA-299 AC01/15. A SECOND, distinct type-style filter: "Application type"
-// (what kind of application it is), separate from "Applicant type" (who is
-// applying) above. It alone sets the backend's `typeIds`, submitted via a
-// separate `applicationType=` query param so the two checkbox groups don't
-// collide in the form / active-filter chips.
-// "Re-accreditation" maps to the real `re-accreditation` typeId;
-// "Accreditation", "Registration application" and
-// "Payment of annual registration fee" are BA-requested options with no
-// backend type yet, so they are given not-yet-existing typeId tokens and
-// correctly return zero results via the backend's `builder.In(w => w.TypeId,
-// typeIds)` until those work item types exist.
+// RA-299 AC01/15, flattened by RA-863. A SECOND, distinct type-style filter:
+// "Application type" (what kind of application it is), separate from
+// "Applicant type" (who is applying) above. It alone sets the backend's
+// `typeIds`, submitted via a separate `applicationType=` query param so the
+// two checkbox groups don't collide in the form / active-filter chips.
 //
-// RA-739. "In-year change" is a CATEGORY, not a typeId: it is sent as
-// `category=in-year-change` and management-be expands it to every type
-// registered with that category (add-ORS now, update ORS / tonnage band
-// upgrade later), unioned with the typeIds.
+// Each option lists the work item typeIds it stands for; the ticked options
+// are OR'd, so the backend gets the union of their typeIds. Nothing ticked
+// sends no typeId, which is no type restriction at all.
+//
+// Only types that have a work item type are offered: "Accreditation",
+// "Registration application" and "Payment of annual registration fee" were
+// removed (RA-863 AC01, 2026-12-11) and are re-added as each type is built;
+// their old values in URLs or saved sessions are dropped as unknown.
+// "Tonnage band upgrade" stays by decision although it has no work item type
+// yet: its not-yet-existing typeId returns zero results via the backend's
+// `builder.In(w => w.TypeId, typeIds)` until it exists. `upgrade-tonnage-band`
+// is the operator's change type value. "New ORS" covers a brand-new ORS
+// (`add-new-overseas-site`, RA-659) and adding an existing registered ORS
+// (`add-overseas-site`).
+//
+// RA-863 replaced the RA-739 "In-year change" category option and the RA-681
+// "In-year change" / "ORS management" sections with the in-year options
+// below. Their old values (`applicationType=in-year-change`, `inYearChange=`,
+// `orsManagement=`) in bookmarks or saved sessions are dropped as unknown.
 const APPLICATION_TYPE_FILTER_OPTIONS = [
-  { value: RE_ACCREDITATION_TYPE_ID, text: 'Re-accreditation' },
-  { value: 'accreditation', text: 'Accreditation' },
-  { value: 'registration-application', text: 'Registration application' },
   {
-    value: 'annual-fee-payment',
-    text: 'Payment of annual registration fee'
+    value: RE_ACCREDITATION_TYPE_ID,
+    text: 'Re-accreditation',
+    typeIds: [RE_ACCREDITATION_TYPE_ID]
   },
-  { value: IN_YEAR_CHANGE_CATEGORY, text: 'In-year change', isCategory: true }
-]
-const APPLICATION_TYPE_CATEGORIES = new Set(
-  APPLICATION_TYPE_FILTER_OPTIONS.filter((o) => o.isCategory).map(
-    (o) => o.value
-  )
-)
-
-// RA-681. The "In-year change" section narrows the in-year change part of the
-// results to particular kinds of change (see resolveTypeFilter). Each option
-// lists the work item typeIds it stands for, so it is sent as `typeIds`, not
-// as the `in-year-change` category. Types case management doesn't have yet
-// are given placeholder typeIds, which match nothing until they exist:
-// `withdraw-overseas-site` (an ORS withdrawal, RA-813) and
-// `upgrade-tonnage-band` (the operator's change type value).
-// `add-new-overseas-site` (a brand-new ORS) exists since RA-659.
-// SIP is phase 2. The ORS option's typeIds are every ORS management option's,
-// so the two sections can't drift apart.
-const IN_YEAR_CHANGE_ORS = 'ors'
-
-// RA-681. The "ORS management" section narrows the ORS part of the in-year
-// change results to kinds of ORS change (see resolveTypeFilter). Option text
-// is Figma's; `chip` is prefixed so it can't be confused with the page
-// heading "Applications" or the "Withdrawn" status chip. Applications covers
-// a brand-new ORS (`add-new-overseas-site`, RA-659) and adding an
-// existing registered ORS (`add-overseas-site`).
-const ORS_MANAGEMENT_FILTER_OPTIONS = [
   {
-    value: 'applications',
-    text: 'Applications',
-    chip: 'ORS applications',
+    value: 'new-ors',
+    text: 'New ORS',
     typeIds: ['add-new-overseas-site', 'add-overseas-site']
   },
   {
-    value: 'withdrawals',
-    text: 'Withdrawals',
-    chip: 'ORS withdrawals',
+    value: 'update-ors',
+    text: 'Update ORS',
+    typeIds: ['update-overseas-site']
+  },
+  {
+    value: 'withdraw-ors',
+    text: 'Withdraw ORS',
     typeIds: ['withdraw-overseas-site']
   },
   {
-    value: 'updates',
-    text: 'Updates (detail changes)',
-    chip: 'ORS updates (detail changes)',
-    typeIds: ['update-overseas-site']
+    value: 'tonnage-band-upgrade',
+    text: 'Tonnage band upgrade',
+    typeIds: ['upgrade-tonnage-band']
   }
 ]
-const ORS_MANAGEMENT_OPTION_BY_VALUE = new Map(
-  ORS_MANAGEMENT_FILTER_OPTIONS.map((o) => [o.value, o])
-)
-
-const IN_YEAR_CHANGE_FILTER_OPTIONS = [
-  { value: 'tonnage', text: 'Tonnage', typeIds: ['upgrade-tonnage-band'] },
-  {
-    value: IN_YEAR_CHANGE_ORS,
-    text: 'ORS',
-    typeIds: ORS_MANAGEMENT_FILTER_OPTIONS.flatMap((o) => o.typeIds)
-  }
-]
-const IN_YEAR_CHANGE_OPTION_BY_VALUE = new Map(
-  IN_YEAR_CHANGE_FILTER_OPTIONS.map((o) => [o.value, o])
+const APPLICATION_TYPE_OPTION_BY_VALUE = new Map(
+  APPLICATION_TYPE_FILTER_OPTIONS.map((o) => [o.value, o])
 )
 
 // RA-324 phase-2. The "Status" filter groups the backend state ids under the
@@ -223,10 +192,6 @@ function defaultNations({ user, filtersApplied }) {
  * The Applications list's checkbox filters (see checkbox-filters.js for the
  * descriptor shape). Their order is the order of the params in links and of
  * the active-filter chips; index.njk places each section on the page.
- *
- * Application type, In-year change and ORS management have no `toRequest`:
- * between them they set the backend's `typeIds` and `categories`, so they
- * are resolved together by resolveTypeFilter.
  */
 export const CHECKBOX_FILTERS = [
   {
@@ -240,19 +205,18 @@ export const CHECKBOX_FILTERS = [
     })
   },
   {
+    // RA-863. The union of the ticked options' typeIds (see
+    // APPLICATION_TYPE_FILTER_OPTIONS).
     key: 'applicationType',
     title: 'Application type',
-    options: APPLICATION_TYPE_FILTER_OPTIONS
-  },
-  {
-    key: 'inYearChange',
-    title: 'In-year change',
-    options: IN_YEAR_CHANGE_FILTER_OPTIONS
-  },
-  {
-    key: 'orsManagement',
-    title: 'ORS management',
-    options: ORS_MANAGEMENT_FILTER_OPTIONS
+    options: APPLICATION_TYPE_FILTER_OPTIONS,
+    toRequest: (values) => ({
+      typeIds: [
+        ...new Set(
+          values.flatMap((v) => APPLICATION_TYPE_OPTION_BY_VALUE.get(v).typeIds)
+        )
+      ]
+    })
   },
   {
     // Status is a UI grouping over backend state ids: "Updated", "Duly made"
@@ -288,70 +252,3 @@ export const CHECKBOX_FILTERS = [
     toRequest: (values) => ({ materials: toBackendMaterialTokens(values) })
   }
 ]
-
-/**
- * The backend's `typeIds` and `categories` list params, from the type-style
- * filter sections. Applicant type is not one of them: it narrows these
- * through `wasteProcessingTypes`.
- *
- * RA-681. The "In-year change" and "ORS management" sections narrow only
- * the in-year change part of Application type:
- *   - Application type ticked without "In-year change": they are ignored.
- *   - Nothing ticked in either: the request is as before RA-681.
- *   - Otherwise the narrowed in-year typeIds (see narrowedInYearChangeTypeIds)
- *     replace the `in-year-change` category. An empty Application type
- *     counts as every option ticked, so the other types are never hidden.
- *
- * @param {Record<string, string[]>} selected the checkbox filters' values
- */
-export function resolveTypeFilter(selected) {
-  const { applicationType, inYearChange, orsManagement } = selected
-  const inYearChangeApplies =
-    applicationType.length === 0 ||
-    applicationType.includes(IN_YEAR_CHANGE_CATEGORY)
-  const inYearChangeNarrowed =
-    inYearChange.length > 0 || orsManagement.length > 0
-  if (inYearChangeApplies && inYearChangeNarrowed) {
-    const selectedApplicationTypes =
-      applicationType.length > 0
-        ? applicationType
-        : APPLICATION_TYPE_FILTER_OPTIONS.map((o) => o.value)
-    return {
-      typeIds: [
-        ...selectedApplicationTypes.filter(
-          (id) => !APPLICATION_TYPE_CATEGORIES.has(id)
-        ),
-        ...narrowedInYearChangeTypeIds(inYearChange, orsManagement)
-      ],
-      categories: []
-    }
-  }
-  return {
-    // RA-299 AC01/15. The Application type options that are typeIds.
-    typeIds: applicationType.filter(
-      (id) => !APPLICATION_TYPE_CATEGORIES.has(id)
-    ),
-    // RA-739. Category options ("In-year change") are expanded to typeIds by
-    // the backend and unioned with `typeIds` above.
-    categories: applicationType.filter((id) =>
-      APPLICATION_TYPE_CATEGORIES.has(id)
-    )
-  }
-}
-
-/**
- * RA-681. The in-year typeIds the two sub-sections select, when either has a
- * tick. "ORS management" narrows only the ORS option, and with "In-year
- * change" empty it selects that option alone. An empty "ORS management" counts
- * as every option ticked.
- */
-function narrowedInYearChangeTypeIds(inYearChange, orsManagement) {
-  const included = inYearChange.length > 0 ? inYearChange : [IN_YEAR_CHANGE_ORS]
-  return included.flatMap((v) =>
-    v === IN_YEAR_CHANGE_ORS && orsManagement.length > 0
-      ? orsManagement.flatMap(
-          (o) => ORS_MANAGEMENT_OPTION_BY_VALUE.get(o).typeIds
-        )
-      : IN_YEAR_CHANGE_OPTION_BY_VALUE.get(v).typeIds
-  )
-}

@@ -315,8 +315,8 @@ describe('#getWorkItems', () => {
     expect(calledUrl).toContain('wasteProcessingType=Exporter')
   })
 
-  // RA-739.
-  test('Appends category as a repeated query string param', async () => {
+  // RA-863. The frontend no longer filters by category, so it never sends one.
+  test('Never sends a category param', async () => {
     const fetchImpl = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -336,27 +336,7 @@ describe('#getWorkItems', () => {
     expect(calledUrl.searchParams.getAll('typeId')).toEqual([
       're-accreditation'
     ])
-    expect(calledUrl.searchParams.getAll('category')).toEqual([
-      'in-year-change'
-    ])
-  })
-
-  test('Omits the category param when categories is empty', async () => {
-    const fetchImpl = vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: () =>
-        Promise.resolve({ items: [], totalCount: 0, page: 1, pageSize: 20 })
-    })
-
-    await getWorkItems({
-      categories: [],
-      baseUrl: 'http://backend:8085',
-      timeoutMs: 1000,
-      fetchImpl
-    })
-
-    expect(fetchImpl.mock.calls[0][0]).not.toContain('category=')
+    expect(calledUrl.searchParams.has('category')).toBe(false)
   })
 
   test('Omits the wasteProcessingType param when wasteProcessingTypes is empty', async () => {
@@ -415,6 +395,39 @@ describe('#getWorkItems', () => {
     const calledUrl = fetchImpl.mock.calls[0][0]
     expect(calledUrl).not.toContain('includeArchived')
   })
+
+  // RA-863. The Application reference search: trimmed and sent once when
+  // given, never when absent or blank.
+  test.each([
+    ['SUB-2026-0012', ['SUB-2026-0012']],
+    ['  iyc-ors-2026 ', ['iyc-ors-2026']],
+    [undefined, []],
+    ['', []],
+    ['   ', []]
+  ])(
+    'Sends applicationReference %j as %j',
+    async (applicationReference, expected) => {
+      const fetchImpl = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve({ items: [], totalCount: 0, page: 1, pageSize: 20 })
+      })
+
+      await getWorkItems({
+        applicationReference,
+        typeIds: ['add-overseas-site'],
+        baseUrl: 'http://backend:8085',
+        timeoutMs: 1000,
+        fetchImpl
+      })
+
+      const params = new URL(fetchImpl.mock.calls[0][0]).searchParams
+      expect(params.getAll('applicationReference')).toEqual(expected)
+      expect(params.has('submissionReference')).toBe(false)
+      expect(params.getAll('typeId')).toEqual(['add-overseas-site'])
+    }
+  )
 })
 
 describe('#applyWorkItemAction', () => {

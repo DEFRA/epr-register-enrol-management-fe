@@ -457,10 +457,30 @@ type's `describeRequestType` for the item's payload, or its display name
 
 The page supports filter, search and pagination (RA-93):
 
-- Type filter — checkbox per registered module.
-- In-year change and ORS management filters (RA-681) — checkboxes that narrow
-  the in-year change part of the list. They are sent as `typeIds` (see
-  `list-filters.js`).
+- Applicant type filter (RA-324, relabelled by RA-299) — param `typeId`;
+  checkboxes Reprocessor (`re-accreditation`) and Exporter (`exporter`). Sent
+  to management-be as `wasteProcessingTypes` only when exactly one is ticked;
+  both or neither means either applicant type (see `list-filters.js`).
+- Application type filter (RA-299, flattened by RA-863) — one flat list of
+  checkboxes, in order: Re-accreditation, New ORS, Update ORS, Withdraw ORS,
+  Tonnage band upgrade. The ticked options are OR'd and sent as the union of
+  their `typeIds` (see `list-filters.js`). Types with no work item type yet
+  (Accreditation, Registration application, Payment of annual registration
+  fee) are not offered until each is built; their old values in URLs or the
+  session are ignored. Tonnage band upgrade is offered by decision and returns
+  no results until its type exists.
+- Application reference search (RA-863) — param `applicationReference`; a
+  text box labelled "Application or submission reference" (no hint) in its
+  own section, headed "Application reference", directly below Application
+  type. The trimmed text is sent to management-be, which lists the work items
+  whose application reference (`IYC-ORS-…`, `AP…`) or submission reference
+  (`SUB-…`) contains it, in any case, so a full submission reference lists
+  every per-site item of a split submission. Blank or repeated values mean no
+  filter. Its chip is the entered text, and removing it resets to page 1.
+  Saved in the session, kept in pagination and cleared by Clear all; ANDs
+  with the other filters.
+- Organisation search (RA-324) — param `organisation`; a text box matched by
+  management-be as part of the organisation name or ReEx organisation id.
 - State filter — checkbox per state surfaced by any registered module.
 - Free-text search — matched on work item id and submitter.
 - Pagination — `govuk-pagination`, default page size of 20.
@@ -469,6 +489,10 @@ All filters are submitted via plain GET (`<form method="get">` plus anchor
 links for page navigation), so the page works with no JavaScript in the
 browser. Unknown filter values are silently dropped at the controller so
 bookmarked URLs from before a module was removed still render.
+
+Each filter sits in a collapsible section that opens when it has a value. A
+checkbox or radio section shows "(N selected)" after its heading; a text-box
+section (Application reference, Organisation) shows "(filtered)".
 
 ## Conventions
 
