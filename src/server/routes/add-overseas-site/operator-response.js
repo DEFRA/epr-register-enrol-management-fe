@@ -13,6 +13,9 @@ import {
  *  - `interimSiteChanges[]`: `{ siteId, siteNumber, changes }`, changes as above
  *    (RA-667: an interim site the request adds has no id or number yet, and is
  *    `{ changeId, changes }`, its add's id in `site.interimSiteChanges`);
+ *  - AC02B: `addedInterimSites[]` (`changeId`, `details`) and
+ *    `removedInterimSites[]` (`siteId`, `siteNumber`, `changeId`): the interim
+ *    sites the response adds and removes, for a type that has them;
  *  - `besEvidenceFiles[]`: the new files (`fileId`, `filename`, `s3Key`, ...);
  *  - `responderContactDetails` (`fullName`, `role`) and `submittedAt`.
  * Only the latest response is kept there; earlier ones are on the audit log
@@ -26,6 +29,8 @@ const SITE_FIELD_LABELS = {
   townOrCity: 'Town or city',
   stateOrRegion: 'State or region',
   postcode: 'Postcode',
+  country: 'Country',
+  operationCodes: 'Recycling operations',
   contactName: 'Contact name',
   contactEmail: 'Contact email',
   contactPhone: 'Contact phone number',
@@ -105,6 +110,37 @@ function interimSiteName(site, response) {
   return changed?.proposed?.siteName ?? found?.siteName ?? null
 }
 
+const array = (value) => (Array.isArray(value) ? value : [])
+
+const lineOf = (details) =>
+  [
+    details?.siteName,
+    details?.country,
+    array(details?.operationCodes).join(', ')
+  ]
+    .filter(Boolean)
+    .join(', ')
+
+// AC02B: a removed interim site, named from the ORS's record of it, or from
+// the addition it takes back.
+function removedInterimSiteName(site, removed) {
+  const added = array(site?.interimSiteChanges).find(
+    (change) =>
+      removed.changeId != null &&
+      String(change?.changeId) === String(removed.changeId) &&
+      change.proposed
+  )
+  if (added) {
+    return added.proposed.siteName ?? null
+  }
+  const found = array(site?.interimSites).find(
+    (s) =>
+      (removed.siteId != null && s.siteId === removed.siteId) ||
+      (removed.siteNumber != null && s.siteNumber === removed.siteNumber)
+  )
+  return found?.siteName ?? null
+}
+
 function submitterOf(response) {
   const { fullName, role } = response.responderContactDetails ?? {}
   return [fullName, role].filter(Boolean).join(', ') || NO_VALUE
@@ -140,6 +176,15 @@ export function buildOperatorResponse({ workItem }) {
       NO_VALUE,
     changes: siteChanges,
     interimSites: interimSites.filter((i) => i.changes.length > 0),
+    addedInterimSites: array(response.addedInterimSites).map((added) => ({
+      key: added.changeId ?? lineOf(added.details),
+      line: lineOf(added.details)
+    })),
+    removedInterimSites: array(response.removedInterimSites).map((removed) => ({
+      key: removed.changeId ?? removed.siteNumber ?? removed.siteId,
+      siteNumber: removed.siteNumber ?? null,
+      line: removedInterimSiteName(site, removed) ?? NO_VALUE
+    })),
     besFiles: operatorResponseBesFiles(workItem).map((file) =>
       fileViewModel(file, workItemId)
     )

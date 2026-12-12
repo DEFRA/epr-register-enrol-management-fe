@@ -230,3 +230,65 @@ describe('operatorResponseBesFiles', () => {
     expect(operatorResponseBesFiles(undefined)).toEqual([])
   })
 })
+
+describe('interim sites added and removed in the response (AC02B)', () => {
+  const response = {
+    ...LATEST,
+    addedInterimSites: [
+      {
+        changeId: 'c-1',
+        details: {
+          siteName: 'Ghent Yard',
+          country: 'Belgium',
+          operationCodes: ['R12', 'R13']
+        }
+      }
+    ],
+    removedInterimSites: [
+      { siteId: 1, siteNumber: '002', changeId: null },
+      { siteId: null, siteNumber: null, changeId: 'c-2' }
+    ]
+  }
+  const item = {
+    id: 'wi-1',
+    payload: {
+      site: {
+        interimSites: [
+          { siteId: 1, siteNumber: '002', siteName: 'Interim One' }
+        ],
+        interimSiteChanges: [
+          {
+            action: 'add',
+            changeId: 'c-2',
+            proposed: { siteName: 'Held Addition' }
+          }
+        ]
+      },
+      latestQueryResponse: response
+    }
+  }
+
+  test('lists the added interim sites with country and operations', () => {
+    const built = buildOperatorResponse({ workItem: item })
+
+    expect(built.addedInterimSites).toEqual([
+      { key: 'c-1', line: 'Ghent Yard, Belgium, R12, R13' }
+    ])
+  })
+
+  test('names the removed interim sites from the ORS or the addition taken back', () => {
+    const built = buildOperatorResponse({ workItem: item })
+
+    expect(built.removedInterimSites).toEqual([
+      { key: '002', siteNumber: '002', line: 'Interim One' },
+      { key: 'c-2', siteNumber: null, line: 'Held Addition' }
+    ])
+  })
+
+  test('has none when the response adds or removes nothing', () => {
+    const built = buildOperatorResponse({ workItem: workItem(LATEST) })
+
+    expect(built.addedInterimSites).toEqual([])
+    expect(built.removedInterimSites).toEqual([])
+  })
+})

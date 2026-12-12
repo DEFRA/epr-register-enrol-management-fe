@@ -21,7 +21,7 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
       id: 'update-overseas-site',
       displayName: 'Update ORS',
       category: 'in-year-change',
-      templateVersion: 'v1',
+      templateVersion: 'v2',
       cardAlwaysShowsSubmittedOn: true
     })
     expect(updateOverseasSiteType.initialState).toBe(
@@ -85,9 +85,11 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
 
     await updateOverseasSiteModule.register(server)
 
-    expect(resolveDetailTemplate('update-overseas-site', 'v1')).toBe(
-      'update-overseas-site/detail-v1'
-    )
+    for (const version of ['v1', 'v2']) {
+      expect(resolveDetailTemplate('update-overseas-site', version)).toBe(
+        'update-overseas-site/detail-v1'
+      )
+    }
     expect(() =>
       assertCurrentTemplateVersionIsRegistered(
         updateOverseasSiteType.id,
@@ -103,7 +105,9 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
       'GET /work-items/update-overseas-site/{id}/confirm-contact',
       'POST /work-items/update-overseas-site/{id}/confirm-contact',
       'GET /work-items/update-overseas-site/{id}/change-valid-from',
-      'POST /work-items/update-overseas-site/{id}/change-valid-from'
+      'POST /work-items/update-overseas-site/{id}/change-valid-from',
+      // RA-856: Continue review after a query.
+      'POST /work-items/update-overseas-site/{id}/continue-review'
     ])
   })
 
