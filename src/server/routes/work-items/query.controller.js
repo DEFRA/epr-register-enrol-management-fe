@@ -118,10 +118,13 @@ function addOrsSiteSummary(workItem) {
 }
 
 // RA-856: a registered update is queried about the ORS alone too.
+// An update that predates the flag reads as approved, as the update summary
+// and the operator backend read it, so only an explicit false is registered.
 const isNewRegisteredOrs = (workItem) =>
-  (workItem?.typeId === ADD_NEW_OVERSEAS_SITE_TYPE_ID ||
-    workItem?.typeId === UPDATE_OVERSEAS_SITE_TYPE_ID) &&
-  workItem?.payload?.site?.selected !== true
+  (workItem?.typeId === ADD_NEW_OVERSEAS_SITE_TYPE_ID &&
+    workItem?.payload?.site?.selected !== true) ||
+  (workItem?.typeId === UPDATE_OVERSEAS_SITE_TYPE_ID &&
+    workItem?.payload?.site?.selected === false)
 
 function renderForm(
   h,

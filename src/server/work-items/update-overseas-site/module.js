@@ -15,6 +15,7 @@ import {
 } from '#/server/routes/work-items/case-header.js'
 
 const DETAIL_TEMPLATE_V1 = 'update-overseas-site/detail-v1'
+const DETAIL_TEMPLATE_V2 = 'update-overseas-site/detail-v2'
 
 /**
  * RA-767 / RA-782. ORS update work item module: an operator's request to
@@ -105,8 +106,9 @@ export const updateOverseasSiteModule = {
   async register(server) {
     registerModuleDetailTemplates(updateOverseasSiteType.id, {
       v1: DETAIL_TEMPLATE_V1,
-      // RA-856: the same page; v2 only marks that the type can be queried.
-      v2: DETAIL_TEMPLATE_V1
+      // RA-856: v2 adds Query, Continue review and the operator's response.
+      // v1 stays as it was, so older items render as they were assessed.
+      v2: DETAIL_TEMPLATE_V2
     })
     // RA-856: Continue review after a query, as add-ORS has (RA-698).
     server.route([

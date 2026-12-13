@@ -198,7 +198,7 @@ function anUpdateItem({ stateId = 'submitted', assignedToName = null } = {}) {
     id: ID,
     typeId: 'update-overseas-site',
     stateId,
-    templateVersion: 'v1',
+    templateVersion: 'v2',
     submittedAt: '2027-02-11T10:00:00Z',
     lastModifiedAt: '2027-02-11T10:00:00Z',
     assignedToId: assignedToName ? 'test-standard-id' : null,
@@ -443,6 +443,30 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         const $ = await detailPage(item)
 
         expect($('[data-testid="action-query"]')).toHaveLength(1)
+      }
+    )
+
+    // RA-856: a missing flag reads as approved, as the summary and the operator
+    // backend read it, so only an explicit false drops the BES part.
+    test.each([
+      [true, 'Overseas reprocessing site and BES evidence'],
+      [undefined, 'Overseas reprocessing site and BES evidence'],
+      [false, 'Overseas reprocessing site']
+    ])(
+      'the query form scope for selected=%s is %s',
+      async (selected, scope) => {
+        const item = anUpdateItem()
+        item.payload.site.selected = selected
+        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+
+        const { result, statusCode } = await server.inject({
+          method: 'GET',
+          url: `/work-items/${ID}/query`
+        })
+        const $ = cheerio.load(result)
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(squash($('[data-testid="query-scope"]').text())).toBe(scope)
       }
     )
 

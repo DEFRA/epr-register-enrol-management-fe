@@ -1,4 +1,4 @@
-import { buildOperatorResponse } from '#/server/routes/add-overseas-site/operator-response.js'
+import { buildOperatorResponse } from '#/server/routes/work-items/operator-response.js'
 import {
   grantedSiteNumber,
   validFromEntry

@@ -85,11 +85,12 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
 
     await updateOverseasSiteModule.register(server)
 
-    for (const version of ['v1', 'v2']) {
-      expect(resolveDetailTemplate('update-overseas-site', version)).toBe(
-        'update-overseas-site/detail-v1'
-      )
-    }
+    expect(resolveDetailTemplate('update-overseas-site', 'v1')).toBe(
+      'update-overseas-site/detail-v1'
+    )
+    expect(resolveDetailTemplate('update-overseas-site', 'v2')).toBe(
+      'update-overseas-site/detail-v2'
+    )
     expect(() =>
       assertCurrentTemplateVersionIsRegistered(
         updateOverseasSiteType.id,

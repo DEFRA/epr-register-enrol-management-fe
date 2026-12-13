@@ -3,7 +3,7 @@ import {
   STATE_APPROVED,
   STATE_APPROVED_PENDING_CONTACT
 } from '#/server/work-items/core/standard-workflow.js'
-import { buildOperatorResponse } from './operator-response.js'
+import { buildOperatorResponse } from '#/server/routes/work-items/operator-response.js'
 import {
   NO_VALUE,
   buildInterimSites,

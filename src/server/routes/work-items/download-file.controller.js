@@ -3,7 +3,7 @@ import { GetObjectCommand } from '@aws-sdk/client-s3'
 import { config } from '#/config/config.js'
 import { getWorkItem } from '#/server/common/helpers/backend-api/backend-api.js'
 import { s3Client } from '#/server/common/helpers/s3-client.js'
-import { operatorResponseBesFiles } from '#/server/routes/add-overseas-site/operator-response.js'
+import { operatorResponseBesFiles } from '#/server/routes/work-items/operator-response.js'
 import { createLogger } from '#/server/common/helpers/logging/logger.js'
 import { filesIn } from '#/server/routes/work-items/application-summary.js'
 
