@@ -157,15 +157,20 @@ export const myTypeModule = {
    export const workItemModules = [myTypeModule]
    ```
 
-That is the complete list of changes required outside the new module folder.
+That is the complete list of changes required outside the new module folder,
+except that a type to be listed in the Application type filter also needs an
+option entry (see below).
 
 A type that follows the shared Standard workflow (RA-739) takes its
 `initialState`, `states` and `transitions` from
 `src/server/work-items/core/standard-workflow.js`, mirroring management-be's
 `StandardWorkflow`. A type may declare a `category` (`in-year-change`, see
-`core/categories.js`), which the Applications list's category filter and the
-card's class modifier use. Everything else a type shows differently comes
-from its own hooks, never from a check on its category:
+`core/categories.js`), which only sets the Applications list card's class
+modifier. It does not make the type filterable: to appear in the Application
+type filter, a type's id must be added to an option's `typeIds` in
+`APPLICATION_TYPE_FILTER_OPTIONS` (`src/server/routes/work-items/list-filters.js`,
+RA-863). Everything else a type shows differently comes from its own hooks,
+never from a check on its category:
 
 - `buildCaseHeader({ header, workItem, assignment })` builds the case header
   from the fields every header shares. The ORS cases' (add-ORS and ORS
