@@ -746,6 +746,31 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       ).toBe('Luis Perez')
     })
 
+    test('an interim site the operator removed in a query response is not listed', async () => {
+      const item = anApprovedItem()
+      item.payload.site.interimSiteChanges = [
+        {
+          changeId: 'c1',
+          action: 'add',
+          interimSiteId: null,
+          removedInQueryResponse: 'round-1',
+          proposed: { siteName: 'Vigo Depot', country: 'Spain' }
+        },
+        {
+          changeId: 'c2',
+          action: 'add',
+          interimSiteId: null,
+          proposed: { siteName: 'Porto Depot', country: 'Portugal' }
+        }
+      ]
+      const $ = await detailPage(item)
+
+      expect($('[data-testid="interim-site"]')).toHaveLength(1)
+      expect(squash($('[data-testid="interim-sites"]').text())).not.toContain(
+        'Vigo Depot'
+      )
+    })
+
     test('once Granted, each interim site shows the number the grant gave it', async () => {
       const item = anApprovedItem()
       item.stateId = 'approved'
