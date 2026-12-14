@@ -1765,6 +1765,24 @@ describe('accreditation-number-corrected audit entries (RA-691)', () => {
     ])
   })
 
+  test('names a site by its id and country when it has no name', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'ors-ids-corrected',
+        details: {
+          siteCount: '1',
+          'sites.0.siteId': '7',
+          'sites.0.siteName': null,
+          'sites.0.country': 'Portugal',
+          'sites.0.from': '007',
+          'sites.0.to': '003'
+        }
+      })
+    ).toEqual([
+      { key: 'Site 7 (Portugal)', value: 'Previous 007, corrected 003' }
+    ])
+  })
+
   test('returns an empty array when the entry has no details', () => {
     expect(
       detailRowsForAuditEntry({ action: 'accreditation-number-corrected' })

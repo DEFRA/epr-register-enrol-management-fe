@@ -58,7 +58,7 @@ function siteLabel(site) {
   if (!name) {
     return site.country || `ORS ${site.from}`
   }
-  return site.country && site.siteName ? `${name} (${site.country})` : name
+  return site.country ? `${name} (${site.country})` : name
 }
 
 /** Detail rows: one per corrected site, then the reason and source when present. */
