@@ -157,15 +157,20 @@ export const myTypeModule = {
    export const workItemModules = [myTypeModule]
    ```
 
-That is the complete list of changes required outside the new module folder.
+That is the complete list of changes required outside the new module folder,
+except that a type to be listed in the Application type filter also needs an
+option entry (see below).
 
 A type that follows the shared Standard workflow (RA-739) takes its
 `initialState`, `states` and `transitions` from
 `src/server/work-items/core/standard-workflow.js`, mirroring management-be's
 `StandardWorkflow`. A type may declare a `category` (`in-year-change`, see
-`core/categories.js`), which the Applications list's category filter and the
-card's class modifier use. Everything else a type shows differently comes
-from its own hooks, never from a check on its category:
+`core/categories.js`), which only sets the Applications list card's class
+modifier. It does not make the type filterable: to appear in the Application
+type filter, a type's id must be added to an option's `typeIds` in
+`APPLICATION_TYPE_FILTER_OPTIONS` (`src/server/routes/work-items/list-filters.js`,
+RA-863). Everything else a type shows differently comes from its own hooks,
+never from a check on its category:
 
 - `buildCaseHeader({ header, workItem, assignment })` builds the case header
   from the fields every header shares. The ORS cases' (add-ORS and ORS
@@ -282,19 +287,16 @@ the pending-contact banner are shared by every type on the Standard workflow
 export const myType = {
   // …the Standard workflow's states and transitions…
   standardLifecycle: {
-    // Required, unless `paymentDate` is false: the raw charge (pence) and
-    // payment reference the Duly make page shows. The page formats them and
-    // says "Not provided" for a gap.
+    // Optional: the raw charge (pence) and payment reference the Duly make
+    // page shows. The page formats them and says "Not provided" for a gap.
+    // A type that is never charged (an ORS update) leaves it out. It does
+    // not decide whether a payment date is taken: management-be's
+    // `takesPaymentDate` does (see below).
     readPaymentDetails: (workItem) => ({ chargePence, paymentReference }),
     // Optional: the management-be calls. Each defaults to the type-less
     // Standard-lifecycle endpoint (`POST /work-items/{id}/duly-make`,
     // `/decision`, `/confirm-contact`, `/change-valid-from`).
     backend: { dulyMake, recordDecision, confirmContact, changeValidFrom },
-    // Optional: list every work item from the same submission, this one
-    // included, on the Duly make page ("Related change requests", from
-    // management-be's `GET /work-items/{id}/duly-make`). No section for a
-    // one-site submission.
-    relatedWorkItems: true,
     // Optional: the "Applicant contacted" success banner by outcome, each
     // `{ title, text }`. An outcome left out keeps the default copy
     // ("…accreditation is granted." / "…accreditation is refused.").
@@ -329,15 +331,13 @@ export const myType = {
     // granted case of a type with `effectiveDate` shows the Application
     // Approval section (`standard-lifecycle/approval-summary.njk`: Status
     // "Granted", Approved by, and the date). Default false.
-    requestPresentation: true,
-    // Optional (RA-782): false for a type that takes no payment date (an ORS
-    // update, which is never charged). Its Duly make
-    // page shows the charge and payment reference as "-", asks for no payment
-    // date and sends management-be none (management-be refuses one), and the
-    // type needs no `readPaymentDetails`. With `relatedWorkItems`,
-    // management-be's `takesPaymentDate` (same `GET …/duly-make`) decides
-    // instead; this is the fallback when that is not to hand.
-    paymentDate: false
+    requestPresentation: true
+    // No payment-date setting (RA-659 / RA-893): management-be's
+    // `takesPaymentDate` on `GET /work-items/{id}/duly-make` decides, true
+    // only when the work item itself has a charge above 0. Otherwise the Duly
+    // make page shows the charge and payment reference as "-", asks for no
+    // payment date and sends management-be none (management-be refuses one).
+    // When that read fails the page shows an error rather than guess.
   }
 }
 
@@ -378,7 +378,7 @@ and keeps its existing URLs, mounting the pages with
 The shared pages' unit tests live beside them in
 `core/standard-lifecycle/` and run against re-accreditation. Add-ORS
 opts in with the type-less endpoints, the site's own charge and
-`relatedWorkItems` and `effectiveDate`, mounts all four pages and hides the
+`effectiveDate`, mounts all four pages and hides the
 generic actions.
 An add-ORS approval mints nothing: the site joins an accreditation that
 already exists, so the approval banner has no accreditation ID. For the
@@ -391,8 +391,9 @@ has not, been added to the accreditation; provisional copy).
 tabs over management-be's `withdraw-overseas-site` type. Its header
 (`routes/withdraw-overseas-site/case-header.js`) is the update-ORS layout
 with "-" for the charge and payment date, as for every uncharged type. As
-for the ORS update it has no `readPaymentDetails`, so Duly make shows "-" for
-the charge and payment reference and takes no payment date (RA-813 AC4); the
+for the ORS update its charge is 0, so management-be's `takesPaymentDate` is
+false and Duly make shows "-" for the charge and payment reference and takes
+no payment date (RA-813 AC4); the
 SLA clock starts when it is duly made. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`), called
 "Valid to date" throughout (`effectiveDateLabel`, RA-812), and goes straight on
@@ -444,8 +445,8 @@ type's folder, the row definitions and interim site details
 (`routes/work-items/ors-case-header.js`), the card site line
 (`core/ors-card-site.js`) and the detail layout
 (`work-items/ors-detail-layout.njk`). Its lifecycle
-takes no payment date (`paymentDate: false`, so no `readPaymentDetails`;
-management-be's `takesPaymentDate` decides when the Duly make page has it)
+takes no payment date (its charge is 0, so management-be's
+`takesPaymentDate` is false; it has no `readPaymentDetails`)
 and no valid from date (`effectiveDate: false`): a change to an ORS changes
 neither its status nor when it was accredited from.
 
@@ -461,10 +462,30 @@ type's `describeRequestType` for the item's payload, or its display name
 
 The page supports filter, search and pagination (RA-93):
 
-- Type filter — checkbox per registered module.
-- In-year change and ORS management filters (RA-681) — checkboxes that narrow
-  the in-year change part of the list. They are sent as `typeIds` (see
-  `list-filters.js`).
+- Applicant type filter (RA-324, relabelled by RA-299) — param `typeId`;
+  checkboxes Reprocessor (`re-accreditation`) and Exporter (`exporter`). Sent
+  to management-be as `wasteProcessingTypes` only when exactly one is ticked;
+  both or neither means either applicant type (see `list-filters.js`).
+- Application type filter (RA-299, flattened by RA-863) — one flat list of
+  checkboxes, in order: Re-accreditation, New ORS, Update ORS, Withdraw ORS,
+  Tonnage band upgrade. The ticked options are OR'd and sent as the union of
+  their `typeIds` (see `list-filters.js`). Types with no work item type yet
+  (Accreditation, Registration application, Payment of annual registration
+  fee) are not offered until each is built; their old values in URLs or the
+  session are ignored. Tonnage band upgrade is offered by decision and returns
+  no results until its type exists.
+- Application reference search (RA-863) — param `applicationReference`; a
+  text box labelled "Application or submission reference" (no hint) in its
+  own section, headed "Application reference", directly below Application
+  type. The trimmed text is sent to management-be, which lists the work items
+  whose application reference (`IYC-ORS-…`, `AP…`) or submission reference
+  (`SUB-…`) contains it, in any case, so a full submission reference lists
+  every per-site item of a split submission. Blank or repeated values mean no
+  filter. Its chip is the entered text, and removing it resets to page 1.
+  Saved in the session, kept in pagination and cleared by Clear all; ANDs
+  with the other filters.
+- Organisation search (RA-324) — param `organisation`; a text box matched by
+  management-be as part of the organisation name or ReEx organisation id.
 - State filter — checkbox per state surfaced by any registered module.
 - Free-text search — matched on work item id and submitter.
 - Pagination — `govuk-pagination`, default page size of 20.
@@ -473,6 +494,10 @@ All filters are submitted via plain GET (`<form method="get">` plus anchor
 links for page navigation), so the page works with no JavaScript in the
 browser. Unknown filter values are silently dropped at the controller so
 bookmarked URLs from before a module was removed still render.
+
+Each filter sits in a collapsible section that opens when it has a value. A
+checkbox or radio section shows "(N selected)" after its heading; a text-box
+section (Application reference, Organisation) shows "(filtered)".
 
 ## Conventions
 

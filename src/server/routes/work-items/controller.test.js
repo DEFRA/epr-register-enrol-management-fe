@@ -1516,29 +1516,28 @@ describe('#workItemListController', () => {
 
     await server.inject({
       method: 'GET',
-      url: '/work-items?typeId=re-accreditation&applicationType=accreditation&applicationType=registration-application&filtersApplied=1'
+      url: '/work-items?typeId=re-accreditation&applicationType=re-accreditation&applicationType=update-ors&filtersApplied=1'
     })
 
     expect(getWorkItems).toHaveBeenCalledWith(
       expect.objectContaining({
-        typeIds: ['accreditation', 'registration-application'],
+        typeIds: ['re-accreditation', 'update-overseas-site'],
         wasteProcessingTypes: ['Reprocessor']
       })
     )
   })
 
-  test('Exporter with "In-year change" asks only for exporter in-year changes', async () => {
+  test('Exporter with "New ORS" asks only for exporter new ORS requests', async () => {
     getWorkItems.mockResolvedValue(emptyPage())
 
     await server.inject({
       method: 'GET',
-      url: '/work-items?typeId=exporter&applicationType=in-year-change&filtersApplied=1'
+      url: '/work-items?typeId=exporter&applicationType=new-ors&filtersApplied=1'
     })
 
     expect(getWorkItems).toHaveBeenCalledWith(
       expect.objectContaining({
-        typeIds: [],
-        categories: ['in-year-change'],
+        typeIds: ['add-new-overseas-site', 'add-overseas-site'],
         wasteProcessingTypes: ['Exporter']
       })
     )
@@ -2343,6 +2342,39 @@ describe('#workItemListController', () => {
       expect(result).toContain('data-testid="work-items-filter-apply"')
     })
 
+    test('A text-box section with a value opens and shows "(filtered)"; checkbox sections keep "(N selected)"', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/work-items?organisation=acme&nation=England&filtersApplied=1'
+      })
+
+      const $ = cheerio.load(result)
+      const count = (key) =>
+        $(`[data-testid="filter-section-${key}"] .app-filter-section__count`)
+      const organisation = $('[data-testid="filter-section-organisation"]')
+      expect(organisation.attr('open')).toBeDefined()
+      expect(count('organisation').text()).toBe('(filtered)')
+      expect(count('nation').text()).toBe('(1 selected)')
+    })
+
+    test('An empty text-box section shows no count', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: '/work-items'
+      })
+
+      const $ = cheerio.load(result)
+      for (const key of ['organisation', 'application-reference']) {
+        const section = $(`[data-testid="filter-section-${key}"]`)
+        expect(section.attr('open')).toBeUndefined()
+        expect(section.find('.app-filter-section__count')).toHaveLength(0)
+      }
+    })
+
     test('Shows removable active-filter tags and a clear-all link', async () => {
       getWorkItems.mockResolvedValue(emptyPage())
 
@@ -2723,32 +2755,10 @@ describe('#workItemListController', () => {
       )
       expect(result).toContain('Applicant type')
       expect(result).toContain('Application type')
-      // The four AC01/15 options.
+      // RA-863 below checks the exact options.
       expect(result).toContain('Re-accreditation')
-      expect(result).toContain('Accreditation')
-      expect(result).toContain('Registration application')
-      expect(result).toContain('Payment of annual registration fee')
       // Submitted via its own param, distinct from typeId.
       expect(result).toContain('name="applicationType"')
-    })
-
-    test('Only "Re-accreditation" maps to the real typeId; the others are zero-result stubs', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      await server.inject({
-        method: 'GET',
-        url: '/work-items?applicationType=accreditation&applicationType=registration-application&applicationType=annual-fee-payment&filtersApplied=1'
-      })
-
-      expect(getWorkItems).toHaveBeenCalledWith(
-        expect.objectContaining({
-          typeIds: [
-            'accreditation',
-            'registration-application',
-            'annual-fee-payment'
-          ]
-        })
-      )
     })
 
     test('An application-type chip removal drops only that value', async () => {
@@ -2756,29 +2766,70 @@ describe('#workItemListController', () => {
 
       const { result } = await server.inject({
         method: 'GET',
-        url: '/work-items?applicationType=re-accreditation&applicationType=accreditation&filtersApplied=1'
+        url: '/work-items?applicationType=re-accreditation&applicationType=new-ors&filtersApplied=1'
       })
 
       expect(result).toContain(
         'data-testid="active-filter-label">Re-accreditation</span>'
       )
       expect(result).toContain(
-        'data-testid="active-filter-label">Accreditation</span>'
+        'data-testid="active-filter-label">New ORS</span>'
       )
       expect(result).toContain(
-        'href="/work-items?applicationType=accreditation&amp;filtersApplied=1"'
+        'href="/work-items?applicationType=new-ors&amp;filtersApplied=1"'
       )
       expect(result).toContain(
         'href="/work-items?applicationType=re-accreditation&amp;filtersApplied=1"'
       )
     })
   })
+  // ---------------------------------------------------------------- //
+  // RA-863 — one flat Application type filter (replaces the RA-739    //
+  // "In-year change" option and the RA-681 In-year change / ORS       //
+  // management sections)                                              //
+  // ---------------------------------------------------------------- //
+  describe('RA-863 flat application type filter', () => {
+    const OPTIONS = [
+      ['re-accreditation', 'Re-accreditation'],
+      ['new-ors', 'New ORS'],
+      ['update-ors', 'Update ORS'],
+      ['withdraw-ors', 'Withdraw ORS'],
+      ['tonnage-band-upgrade', 'Tonnage band upgrade']
+    ]
+    const ALL_TYPE_IDS = [
+      're-accreditation',
+      'add-new-overseas-site',
+      'add-overseas-site',
+      'update-overseas-site',
+      'withdraw-overseas-site',
+      'upgrade-tonnage-band'
+    ]
 
-  // ---------------------------------------------------------------- //
-  // RA-739 — "In-year change" application type, sent as a category   //
-  // ---------------------------------------------------------------- //
-  describe('RA-739 in-year change application type', () => {
-    test('Offers "In-year change" as the last application type', async () => {
+    function sessionCookie(res) {
+      return [].concat(res.headers['set-cookie'] ?? []).join('; ')
+    }
+
+    function chipLabels(html) {
+      const $ = cheerio.load(html)
+      return $('[data-testid="active-filter-label"]')
+        .map((_, el) => $(el).text())
+        .get()
+    }
+
+    function backendQuery() {
+      return getWorkItems.mock.calls[0][0]
+    }
+
+    async function typeIdsFor(query) {
+      getWorkItems.mockResolvedValue(emptyPage())
+      await server.inject({
+        method: 'GET',
+        url: `/work-items?${query}&filtersApplied=1`
+      })
+      return [...backendQuery().typeIds].sort()
+    }
+
+    test('Renders the five built options in order, inline, with no In-year change option or sections', async () => {
       getWorkItems.mockResolvedValue(emptyPage())
 
       const { result } = await server.inject({
@@ -2786,123 +2837,234 @@ describe('#workItemListController', () => {
         url: '/work-items'
       })
 
-      const section = result.slice(
-        result.indexOf('data-testid="filter-section-application-type"'),
-        result.indexOf('data-testid="filter-section-status"')
+      const $ = cheerio.load(result)
+      const section = $('[data-testid="filter-section-application-type"]')
+      expect(
+        section
+          .find('input[name="applicationType"]')
+          .map((_, el) => [
+            [$(el).attr('value'), $(`label[for="${$(el).attr('id')}"]`).text()]
+          ])
+          .get()
+          .map(([value, label]) => [value, label.trim()])
+      ).toEqual(OPTIONS)
+      // One fieldset, no sub-heading for the in-year options.
+      expect(section.find('fieldset')).toHaveLength(1)
+      expect(section.find('h2, h3, h4, .govuk-fieldset__legend')).toHaveLength(
+        1
       )
-      const values = [
-        ...section.matchAll(/name="applicationType"[^>]*value="([^"]+)"/g)
-      ].map((m) => m[1])
-      expect(values).toEqual([
-        're-accreditation',
-        'accreditation',
-        'registration-application',
-        'annual-fee-payment',
-        'in-year-change'
+      expect(result).not.toContain('In-year change')
+      expect(result).not.toContain('ORS management')
+      // RA-863 task 007: not offered until their work item types exist.
+      expect(result).not.toContain('Registration application')
+      expect(result).not.toContain('Payment of annual registration fee')
+      expect(section.find('input[value="accreditation"]')).toHaveLength(0)
+      expect($('[data-testid="filter-section-in-year-change"]')).toHaveLength(0)
+      expect($('[data-testid="filter-section-ors-management"]')).toHaveLength(0)
+      expect($('input[name="inYearChange"]')).toHaveLength(0)
+      expect($('input[name="orsManagement"]')).toHaveLength(0)
+    })
+
+    test('Nothing ticked sends no typeId and no category', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      await server.inject({
+        method: 'GET',
+        url: '/work-items?filtersApplied=1'
+      })
+
+      expect(backendQuery().typeIds).toEqual([])
+      expect(backendQuery()).not.toHaveProperty('categories')
+    })
+
+    test.each([
+      ['new-ors', ['add-new-overseas-site', 'add-overseas-site']],
+      ['update-ors', ['update-overseas-site']],
+      ['withdraw-ors', ['withdraw-overseas-site']],
+      ['tonnage-band-upgrade', ['upgrade-tonnage-band']],
+      ['re-accreditation', ['re-accreditation']]
+    ])('"%s" sends its typeIds %j', async (value, typeIds) => {
+      expect(await typeIdsFor(`applicationType=${value}`)).toEqual(
+        [...typeIds].sort()
+      )
+      expect(backendQuery()).not.toHaveProperty('categories')
+    })
+
+    test('Several ticked send the union of their typeIds', async () => {
+      expect(
+        await typeIdsFor(
+          'applicationType=re-accreditation&applicationType=new-ors'
+        )
+      ).toEqual([
+        'add-new-overseas-site',
+        'add-overseas-site',
+        're-accreditation'
       ])
-      expect(section).toContain('In-year change')
     })
 
-    test('Sends "In-year change" to the backend as a category, not a typeId', async () => {
+    test('Every option ticked sends every typeId and keeps every tick', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+      const query = OPTIONS.map(([value]) => `applicationType=${value}`).join(
+        '&'
+      )
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/work-items?${query}&filtersApplied=1`
+      })
+
+      expect([...backendQuery().typeIds].sort()).toEqual(
+        [...ALL_TYPE_IDS].sort()
+      )
+      expect(backendQuery()).not.toHaveProperty('categories')
+      const $ = cheerio.load(result)
+      expect(
+        $('input[name="applicationType"][checked]')
+          .map((_, el) => $(el).attr('value'))
+          .get()
+      ).toEqual(OPTIONS.map(([value]) => value))
+      expect(result).toContain(
+        'Application type <span class="app-filter-section__count">(5 selected)</span>'
+      )
+    })
+
+    test('ANDs with the other filter groups', async () => {
       getWorkItems.mockResolvedValue(emptyPage())
 
       await server.inject({
         method: 'GET',
-        url: '/work-items?applicationType=in-year-change&filtersApplied=1'
+        url: '/work-items?applicationType=update-ors&typeId=exporter&status=submitted&nation=England&material=plastic&organisation=Acme&assigneeMode=unassigned&includeArchived=true&filtersApplied=1'
       })
 
       expect(getWorkItems).toHaveBeenCalledWith(
         expect.objectContaining({
-          typeIds: [],
-          categories: ['in-year-change']
-        })
-      )
-    })
-
-    test('Combines with "Re-accreditation" as a union of typeId and category', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      await server.inject({
-        method: 'GET',
-        url: '/work-items?applicationType=re-accreditation&applicationType=in-year-change&filtersApplied=1'
-      })
-
-      expect(getWorkItems).toHaveBeenCalledWith(
-        expect.objectContaining({
-          typeIds: ['re-accreditation'],
-          categories: ['in-year-change']
-        })
-      )
-    })
-
-    test('Sends no categories when "In-year change" is not selected', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      await server.inject({
-        method: 'GET',
-        url: '/work-items?applicationType=re-accreditation&filtersApplied=1'
-      })
-
-      expect(getWorkItems).toHaveBeenCalledWith(
-        expect.objectContaining({ categories: [] })
-      )
-    })
-
-    test('Keeps the other filters alongside it', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      await server.inject({
-        method: 'GET',
-        url: '/work-items?applicationType=in-year-change&material=plastic&nation=England&organisation=Acme&sort=organisation&page=2&filtersApplied=1'
-      })
-
-      expect(getWorkItems).toHaveBeenCalledWith(
-        expect.objectContaining({
-          categories: ['in-year-change'],
-          materials: ['plastic'],
+          typeIds: ['update-overseas-site'],
+          wasteProcessingTypes: ['Exporter'],
+          stateIds: ['submitted'],
           nations: ['England'],
+          materials: ['plastic'],
           organisation: 'Acme',
-          sort: 'organisation',
-          page: 2
+          unassigned: true,
+          includeArchived: true
         })
       )
     })
 
-    test('Shows a removable chip, ticks the option and counts the section', async () => {
+    test('Chips show the labels; removing one drops only that value and resets to page 1', async () => {
       getWorkItems.mockResolvedValue(emptyPage())
 
       const { result } = await server.inject({
         method: 'GET',
-        url: '/work-items?applicationType=in-year-change&material=plastic&filtersApplied=1'
+        url: '/work-items?applicationType=new-ors&applicationType=withdraw-ors&material=plastic&page=3&filtersApplied=1'
       })
 
-      expect(result).toContain(
-        'data-testid="active-filter-label">In-year change</span>'
-      )
-      expect(result).toContain(
-        'href="/work-items?material=plastic&amp;filtersApplied=1"'
-      )
-      expect(result).toMatch(
-        /name="applicationType"[^>]*value="in-year-change"[^>]*checked/
-      )
-      const section = result.slice(
-        result.indexOf('data-testid="filter-section-application-type"'),
-        result.indexOf('data-testid="filter-section-status"')
-      )
-      // The count is kept together, so it never breaks across lines.
-      expect(section).toContain(
-        'Application type <span class="app-filter-section__count">(1 selected)</span>'
-      )
+      const $ = cheerio.load(result)
+      const chips = $('[data-testid="active-filter-label"]')
+        .map((_, el) => ({
+          label: $(el).text(),
+          href: $(el).closest('a').attr('href')
+        }))
+        .get()
+      expect(chips).toEqual([
+        {
+          label: 'New ORS',
+          href: '/work-items?applicationType=withdraw-ors&material=plastic&filtersApplied=1'
+        },
+        {
+          label: 'Withdraw ORS',
+          href: '/work-items?applicationType=new-ors&material=plastic&filtersApplied=1'
+        },
+        {
+          label: 'Plastic',
+          href: '/work-items?applicationType=new-ors&applicationType=withdraw-ors&filtersApplied=1'
+        }
+      ])
     })
 
-    test('Is restored from the session on a bare landing', async () => {
+    test('Ignores the old In-year change and ORS management values', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/work-items?applicationType=in-year-change&applicationType=update-ors&inYearChange=ors&inYearChange=tonnage&orsManagement=withdrawals&filtersApplied=1'
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(backendQuery().typeIds).toEqual(['update-overseas-site'])
+      expect(backendQuery()).not.toHaveProperty('categories')
+      expect(chipLabels(result)).toEqual(['Update ORS'])
+    })
+
+    test('Ignores the removed unbuilt types in the URL and sends none of their typeIds', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/work-items?applicationType=accreditation&applicationType=registration-application&applicationType=annual-fee-payment&applicationType=withdraw-ors&filtersApplied=1'
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(backendQuery().typeIds).toEqual(['withdraw-overseas-site'])
+      expect(chipLabels(result)).toEqual(['Withdraw ORS'])
+    })
+
+    test('Ignores the removed unbuilt types restored from the session', async () => {
       getWorkItems.mockResolvedValue(emptyPage())
 
       const applied = await server.inject({
         method: 'GET',
-        url: '/work-items?applicationType=in-year-change&filtersApplied=1'
+        url: '/work-items?applicationType=accreditation&applicationType=annual-fee-payment&filtersApplied=1'
       })
-      const cookie = [].concat(applied.headers['set-cookie'] ?? []).join('; ')
+      const cookie = sessionCookie(applied)
+
+      getWorkItems.mockClear()
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/work-items',
+        headers: { cookie }
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(backendQuery().typeIds).toEqual([])
+      expect(chipLabels(result)).toEqual([])
+    })
+
+    test('Ignores old values restored from the session', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      const applied = await server.inject({
+        method: 'GET',
+        url: '/work-items?applicationType=in-year-change&inYearChange=ors&orsManagement=updates&filtersApplied=1'
+      })
+      const cookie = sessionCookie(applied)
+
+      getWorkItems.mockClear()
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: '/work-items',
+        headers: { cookie }
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(backendQuery().typeIds).toEqual([])
+      expect(backendQuery()).not.toHaveProperty('categories')
+      expect(chipLabels(result)).toEqual([])
+    })
+
+    test('A link carrying only old params is not a filter state and does not overwrite the saved filters', async () => {
+      getWorkItems.mockResolvedValue(emptyPage())
+
+      const applied = await server.inject({
+        method: 'GET',
+        url: '/work-items?applicationType=new-ors&filtersApplied=1'
+      })
+      const firstCookie = sessionCookie(applied)
+      const old = await server.inject({
+        method: 'GET',
+        url: '/work-items?inYearChange=ors',
+        headers: { cookie: firstCookie }
+      })
+      const cookie = sessionCookie(old) || firstCookie
 
       getWorkItems.mockClear()
       await server.inject({
@@ -2911,271 +3073,18 @@ describe('#workItemListController', () => {
         headers: { cookie }
       })
 
-      expect(getWorkItems).toHaveBeenCalledWith(
-        expect.objectContaining({ categories: ['in-year-change'] })
-      )
-    })
-  })
-
-  // ---------------------------------------------------------------- //
-  // RA-681 — "In-year change" filter section (Tonnage / ORS)          //
-  // ---------------------------------------------------------------- //
-  describe('RA-681 in-year change filter section', () => {
-    const ORS_TYPE_IDS = [
-      'add-new-overseas-site',
-      'add-overseas-site',
-      'update-overseas-site',
-      'withdraw-overseas-site'
-    ]
-
-    function sessionCookie(res) {
-      return [].concat(res.headers['set-cookie'] ?? []).join('; ')
-    }
-
-    function inYearChangeSection(html) {
-      return html.slice(
-        html.indexOf('data-testid="filter-section-in-year-change"'),
-        html.indexOf('data-testid="filter-section-nation"')
-      )
-    }
-
-    test('Renders collapsed after Application type and before Nation, with Tonnage then ORS and no SIP', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items'
-      })
-
-      const applicationType = result.indexOf(
-        'data-testid="filter-section-application-type"'
-      )
-      const inYearChange = result.indexOf(
-        'data-testid="filter-section-in-year-change"'
-      )
-      const nation = result.indexOf('data-testid="filter-section-nation"')
-      expect(applicationType).toBeGreaterThan(-1)
-      expect(inYearChange).toBeGreaterThan(applicationType)
-      expect(nation).toBeGreaterThan(inYearChange)
-
-      const $ = cheerio.load(result)
-      const details = $('[data-testid="filter-section-in-year-change"]')
-      expect(details.attr('open')).toBeUndefined()
-      expect(
-        $('[data-testid="filter-section-in-year-change-toggle"]').text().trim()
-      ).toBe('In-year change')
-      const options = details
-        .find('input[name="inYearChange"]')
-        .map((_, el) => ({
-          value: $(el).attr('value'),
-          label: details
-            .find(`label[for="${$(el).attr('id')}"]`)
-            .text()
-            .trim(),
-          checked: $(el).attr('checked') !== undefined
-        }))
-        .get()
-      expect(options).toEqual([
-        { value: 'tonnage', label: 'Tonnage', checked: false },
-        { value: 'ors', label: 'ORS', checked: false }
+      expect([...backendQuery().typeIds].sort()).toEqual([
+        'add-new-overseas-site',
+        'add-overseas-site'
       ])
-      expect(inYearChangeSection(result)).not.toContain('SIP')
     })
 
-    test('Opens with "(N selected)" and ticks the options when something is selected', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items?inYearChange=tonnage&inYearChange=ors&filtersApplied=1'
-      })
-
-      const $ = cheerio.load(result)
-      expect(
-        $('[data-testid="filter-section-in-year-change"]').attr('open')
-      ).toBeDefined()
-      expect(
-        $('[data-testid="filter-section-in-year-change-toggle"]').text().trim()
-      ).toBe('In-year change (2 selected)')
-      expect(
-        $('input[name="inYearChange"][checked]')
-          .map((_, el) => $(el).attr('value'))
-          .get()
-      ).toEqual(['tonnage', 'ors'])
-    })
-
-    describe('narrows the backend query', () => {
-      async function typeQueryFor(qs) {
-        getWorkItems.mockResolvedValue(emptyPage())
-        await server.inject({
-          method: 'GET',
-          url: `/work-items?${qs}&filtersApplied=1`
-        })
-        const { typeIds, categories } = getWorkItems.mock.calls[0][0]
-        return { typeIds: [...typeIds].sort(), categories }
-      }
-
-      test('Ignores it when Application type is ticked without "In-year change"', async () => {
-        expect(
-          await typeQueryFor(
-            'applicationType=re-accreditation&inYearChange=ors'
-          )
-        ).toEqual({ typeIds: ['re-accreditation'], categories: [] })
-      })
-
-      test('Sends the in-year change category as today when nothing is ticked in it', async () => {
-        expect(await typeQueryFor('applicationType=in-year-change')).toEqual({
-          typeIds: [],
-          categories: ['in-year-change']
-        })
-      })
-
-      test('Sends no type filter as today when nothing is ticked in either', async () => {
-        expect(await typeQueryFor('material=plastic')).toEqual({
-          typeIds: [],
-          categories: []
-        })
-      })
-
-      test('"In-year change" with ORS sends the ORS typeIds and no category', async () => {
-        expect(
-          await typeQueryFor('applicationType=in-year-change&inYearChange=ors')
-        ).toEqual({ typeIds: [...ORS_TYPE_IDS].sort(), categories: [] })
-      })
-
-      test('"In-year change" with Tonnage sends the tonnage typeId', async () => {
-        expect(
-          await typeQueryFor(
-            'applicationType=in-year-change&inYearChange=tonnage'
-          )
-        ).toEqual({ typeIds: ['upgrade-tonnage-band'], categories: [] })
-      })
-
-      test('Tonnage and ORS together send both', async () => {
-        expect(
-          await typeQueryFor(
-            'applicationType=in-year-change&inYearChange=tonnage&inYearChange=ors'
-          )
-        ).toEqual({
-          typeIds: [...ORS_TYPE_IDS, 'upgrade-tonnage-band'].sort(),
-          categories: []
-        })
-      })
-
-      test('An empty Application type counts as every option ticked', async () => {
-        expect(await typeQueryFor('inYearChange=ors')).toEqual({
-          typeIds: [
-            'accreditation',
-            'annual-fee-payment',
-            're-accreditation',
-            'registration-application',
-            ...ORS_TYPE_IDS
-          ].sort(),
-          categories: []
-        })
-      })
-
-      test('"Re-accreditation" and "In-year change" with ORS send their union', async () => {
-        expect(
-          await typeQueryFor(
-            'applicationType=re-accreditation&applicationType=in-year-change&inYearChange=ors'
-          )
-        ).toEqual({
-          typeIds: ['re-accreditation', ...ORS_TYPE_IDS].sort(),
-          categories: []
-        })
-      })
-
-      test('Keeps the other filters alongside it', async () => {
-        getWorkItems.mockResolvedValue(emptyPage())
-
-        await server.inject({
-          method: 'GET',
-          url: '/work-items?inYearChange=ors&applicationType=in-year-change&typeId=exporter&material=plastic&nation=England&status=submitted&organisation=Acme&assigneeMode=unassigned&includeArchived=true&filtersApplied=1'
-        })
-
-        expect(getWorkItems).toHaveBeenCalledWith(
-          expect.objectContaining({
-            wasteProcessingTypes: ['Exporter'],
-            materials: ['plastic'],
-            nations: ['England'],
-            stateIds: ['submitted'],
-            organisation: 'Acme',
-            unassigned: true,
-            includeArchived: true
-          })
-        )
-      })
-    })
-
-    test('Shows each option as a removable chip that keeps the other filters', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items?applicationType=in-year-change&inYearChange=tonnage&inYearChange=ors&material=plastic&filtersApplied=1'
-      })
-
-      const $ = cheerio.load(result)
-      const chips = $('[data-testid="active-filter-remove"]')
-        .map((_, el) => ({
-          label: $(el).find('[data-testid="active-filter-label"]').text(),
-          href: $(el).attr('href')
-        }))
-        .get()
-      expect(chips).toEqual(
-        expect.arrayContaining([
-          {
-            label: 'Tonnage',
-            href: '/work-items?applicationType=in-year-change&inYearChange=ors&material=plastic&filtersApplied=1'
-          },
-          {
-            label: 'ORS',
-            href: '/work-items?applicationType=in-year-change&inYearChange=tonnage&material=plastic&filtersApplied=1'
-          }
-        ])
-      )
-      // Removing another filter's chip keeps the in-year change selections.
-      expect(chips).toContainEqual({
-        label: 'Plastic',
-        href: '/work-items?applicationType=in-year-change&inYearChange=tonnage&inYearChange=ors&filtersApplied=1'
-      })
-    })
-
-    test('Shows the filtered empty state when nothing matches', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items?inYearChange=tonnage&filtersApplied=1'
-      })
-
-      expect(result).toContain('No work items match your filters.')
-    })
-
-    test('Keeps an ignored selection ticked and as a chip', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items?applicationType=re-accreditation&inYearChange=ors&filtersApplied=1'
-      })
-
-      const $ = cheerio.load(result)
-      expect($('input[name="inYearChange"][checked]').attr('value')).toBe('ors')
-      expect(
-        $('[data-testid="active-filter-label"]')
-          .map((_, el) => $(el).text())
-          .get()
-      ).toEqual(['Re-accreditation', 'ORS'])
-    })
-
-    test('A link carrying only the new param is saved and restored on a bare landing', async () => {
+    test('Is restored from the session on a bare landing', async () => {
       getWorkItems.mockResolvedValue(emptyPage())
 
       const applied = await server.inject({
         method: 'GET',
-        url: '/work-items?inYearChange=ors'
+        url: '/work-items?applicationType=withdraw-ors&filtersApplied=1'
       })
       const cookie = sessionCookie(applied)
 
@@ -3186,27 +3095,28 @@ describe('#workItemListController', () => {
         headers: { cookie }
       })
 
-      expect(getWorkItems.mock.calls[0][0].typeIds).toEqual(
-        expect.arrayContaining(ORS_TYPE_IDS)
-      )
-      expect(result).toContain('data-testid="active-filter-label">ORS</span>')
+      expect(backendQuery().typeIds).toEqual(['withdraw-overseas-site'])
+      expect(chipLabels(result)).toContain('Withdraw ORS')
     })
 
-    test('"Clear all filters" drops the saved selection', async () => {
+    test.each([
+      ['unticking every option and applying', '/work-items?filtersApplied=1'],
+      ['"Clear all filters"', '/work-items?clear=1']
+    ])('%s returns to the default', async (_, resetUrl) => {
       getWorkItems.mockResolvedValue(emptyPage())
 
       const applied = await server.inject({
         method: 'GET',
-        url: '/work-items?inYearChange=ors&filtersApplied=1'
+        url: '/work-items?applicationType=re-accreditation&applicationType=new-ors&filtersApplied=1'
       })
       const firstCookie = sessionCookie(applied)
-      const cleared = await server.inject({
+      const reset = await server.inject({
         method: 'GET',
-        url: '/work-items?clear=1',
+        url: resetUrl,
         headers: { cookie: firstCookie }
       })
       // yar re-issues the cookie on a write, as in the RA-299 tests.
-      const cookie = sessionCookie(cleared) || firstCookie
+      const cookie = sessionCookie(reset) || firstCookie
 
       getWorkItems.mockClear()
       const { result } = await server.inject({
@@ -3215,13 +3125,11 @@ describe('#workItemListController', () => {
         headers: { cookie }
       })
 
-      expect(getWorkItems).toHaveBeenCalledWith(
-        expect.objectContaining({ typeIds: [], categories: [] })
-      )
+      expect(backendQuery().typeIds).toEqual([])
       const $ = cheerio.load(result)
-      expect($('input[name="inYearChange"][checked]')).toHaveLength(0)
+      expect($('input[name="applicationType"][checked]')).toHaveLength(0)
       expect(
-        $('[data-testid="filter-section-in-year-change"]').attr('open')
+        $('[data-testid="filter-section-application-type"]').attr('open')
       ).toBeUndefined()
     })
 
@@ -3243,368 +3151,233 @@ describe('#workItemListController', () => {
 
       const { result } = await server.inject({
         method: 'GET',
-        url: '/work-items?applicationType=in-year-change&inYearChange=ors&filtersApplied=1'
+        url: '/work-items?applicationType=new-ors&applicationType=update-ors&filtersApplied=1'
       })
 
       const $ = cheerio.load(result)
       expect($('.govuk-pagination__next a').attr('href')).toBe(
-        '/work-items?applicationType=in-year-change&inYearChange=ors&filtersApplied=1&page=2'
+        '/work-items?applicationType=new-ors&applicationType=update-ors&filtersApplied=1&page=2'
       )
-    })
-
-    test('Drops unknown values', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items?applicationType=in-year-change&inYearChange=sip&inYearChange=ors&inYearChange=&filtersApplied=1'
-      })
-
-      expect([...getWorkItems.mock.calls[0][0].typeIds].sort()).toEqual(
-        [...ORS_TYPE_IDS].sort()
-      )
-      const $ = cheerio.load(result)
-      expect(
-        $('[data-testid="active-filter-label"]')
-          .map((_, el) => $(el).text())
-          .get()
-      ).toEqual(['In-year change', 'ORS'])
     })
   })
 
-  // ---------------------------------------------------------------- //
-  // RA-681 — "ORS management" filter section                          //
-  // ---------------------------------------------------------------- //
-  describe('RA-681 ORS management filter section', () => {
-    test('Renders collapsed after In-year change and before Nation, with Applications, Withdrawals, Updates (detail changes)', async () => {
+  // RA-863 task 005. The Application reference search: a text box in its own
+  // section directly below Application type. The backend matches the text
+  // case-insensitively as part of the application or submission reference.
+  // It replaces the Submission reference dropdown.
+  describe('RA-863 application reference filter', () => {
+    beforeEach(() => {
       getWorkItems.mockResolvedValue(emptyPage())
+    })
 
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items'
-      })
+    function sessionCookie(res) {
+      return [].concat(res.headers['set-cookie'] ?? []).join('; ')
+    }
 
-      const inYearChange = result.indexOf(
-        'data-testid="filter-section-in-year-change"'
-      )
-      const orsManagement = result.indexOf(
-        'data-testid="filter-section-ors-management"'
-      )
-      const nation = result.indexOf('data-testid="filter-section-nation"')
-      expect(inYearChange).toBeGreaterThan(-1)
-      expect(orsManagement).toBeGreaterThan(inYearChange)
-      expect(nation).toBeGreaterThan(orsManagement)
+    function backendQuery() {
+      return getWorkItems.mock.calls.at(-1)[0]
+    }
 
-      const $ = cheerio.load(result)
-      const details = $('[data-testid="filter-section-ors-management"]')
-      expect(details.attr('open')).toBeUndefined()
-      expect(
-        $('[data-testid="filter-section-ors-management-toggle"]').text().trim()
-      ).toBe('ORS management')
-      const options = details
-        .find('input[name="orsManagement"]')
-        .map((_, el) => ({
-          value: $(el).attr('value'),
-          label: details
-            .find(`label[for="${$(el).attr('id')}"]`)
-            .text()
-            .trim(),
-          checked: $(el).attr('checked') !== undefined
-        }))
+    function sectionKeys($) {
+      return $('[data-testid^="filter-section-"]')
+        .filter((_, el) => el.tagName === 'details')
+        .map((_, el) => $(el).attr('data-testid'))
         .get()
-      expect(options).toEqual([
-        { value: 'applications', label: 'Applications', checked: false },
-        { value: 'withdrawals', label: 'Withdrawals', checked: false },
-        {
-          value: 'updates',
-          label: 'Updates (detail changes)',
-          checked: false
-        }
+    }
+
+    function referenceBox($) {
+      return $('input[name="applicationReference"]')
+    }
+
+    function chips($) {
+      return $('[data-testid="active-filter-remove"]')
+        .map((_, el) => [
+          [
+            $(el).find('[data-testid="active-filter-label"]').text(),
+            $(el).attr('href')
+          ]
+        ])
+        .get()
+    }
+
+    async function get(url, headers = {}) {
+      const res = await server.inject({ method: 'GET', url, headers })
+      return { res, $: cheerio.load(res.result) }
+    }
+
+    test('Renders its own section directly below Application type, with an "Application or submission reference" label and no hint', async () => {
+      const { $ } = await get('/work-items')
+
+      const keys = sectionKeys($)
+      expect(keys.indexOf('filter-section-application-reference')).toBe(
+        keys.indexOf('filter-section-application-type') + 1
+      )
+      const section = $('[data-testid="filter-section-application-reference"]')
+      expect(section.find('.govuk-details__summary-text').text().trim()).toBe(
+        'Application reference'
+      )
+      // Collapsed while empty, like the other sections.
+      expect(section.attr('open')).toBeUndefined()
+      const box = section.find('input[name="applicationReference"]')
+      expect(box).toHaveLength(1)
+      expect(box.attr('type')).toBe('text')
+      expect(box.val()).toBe('')
+      expect(box.attr('spellcheck')).toBe('false')
+      expect(box.attr('autocomplete')).toBe('off')
+      expect(box.attr('aria-describedby')).toBeUndefined()
+      expect(section.find('.govuk-hint')).toHaveLength(0)
+      const label = $(`label[for="${box.attr('id')}"]`)
+      expect(label.text().trim()).toBe('Application or submission reference')
+      // Shown, like the Organisation box's label, not visually hidden.
+      expect(label.hasClass('govuk-label--s')).toBe(true)
+      expect(label.hasClass('govuk-visually-hidden')).toBe(false)
+    })
+
+    test('Has no Submission reference section', async () => {
+      const { $ } = await get('/work-items')
+
+      expect(
+        $('[data-testid="filter-section-submission-reference"]')
+      ).toHaveLength(0)
+      expect($('[name="submissionReference"]')).toHaveLength(0)
+    })
+
+    test('Forwards the trimmed text to the backend and keeps it in the box', async () => {
+      const { $ } = await get(
+        '/work-items?applicationReference=%20%20iyc-ors-2026%20&filtersApplied=1'
+      )
+
+      expect(backendQuery().applicationReference).toBe('iyc-ors-2026')
+      expect(referenceBox($).attr('value')).toBe('iyc-ors-2026')
+      const section = $('[data-testid="filter-section-application-reference"]')
+      expect(section.attr('open')).toBeDefined()
+      expect(section.find('.govuk-details__summary').text()).toContain(
+        '(filtered)'
+      )
+      expect(section.find('.govuk-details__summary').text()).not.toContain(
+        'selected'
+      )
+    })
+
+    test.each([
+      ['an empty box', 'applicationReference='],
+      ['only spaces', 'applicationReference=%20%20'],
+      [
+        'a repeated value',
+        'applicationReference=SUB-2026-0012&applicationReference=AP26'
+      ]
+    ])('Treats %s as no filter', async (_, query) => {
+      const { res, $ } = await get(`/work-items?${query}&filtersApplied=1`)
+
+      expect(res.statusCode).toBe(statusCodes.ok)
+      expect(backendQuery().applicationReference).toBeFalsy()
+      expect(referenceBox($).val()).toBe('')
+      expect(chips($)).toEqual([])
+    })
+
+    test('ANDs with Application type and the other filters, and never sends submissionReference', async () => {
+      await get(
+        '/work-items?applicationType=new-ors&material=plastic&applicationReference=SUB-2025-0420&submissionReference=SUB-2025-0420&filtersApplied=1'
+      )
+
+      expect(backendQuery()).toEqual(
+        expect.objectContaining({
+          applicationReference: 'SUB-2025-0420',
+          typeIds: expect.arrayContaining([
+            'add-new-overseas-site',
+            'add-overseas-site'
+          ]),
+          materials: ['plastic']
+        })
+      )
+      expect(backendQuery()).not.toHaveProperty('submissionReference')
+    })
+
+    test('Shows a chip with the entered text whose removal href drops only it and returns to page 1', async () => {
+      const { $ } = await get(
+        '/work-items?applicationType=new-ors&applicationReference=sub-2026%20(1)&filtersApplied=1&page=3'
+      )
+
+      expect(chips($)).toEqual([
+        [
+          'New ORS',
+          '/work-items?filtersApplied=1&applicationReference=sub-2026+%281%29'
+        ],
+        ['sub-2026 (1)', '/work-items?applicationType=new-ors&filtersApplied=1']
       ])
     })
 
-    test('Opens with "(N selected)" and ticks the options when something is selected', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items?orsManagement=applications&orsManagement=updates&filtersApplied=1'
-      })
-
-      const $ = cheerio.load(result)
-      expect(
-        $('[data-testid="filter-section-ors-management"]').attr('open')
-      ).toBeDefined()
-      expect(
-        $('[data-testid="filter-section-ors-management-toggle"]').text().trim()
-      ).toBe('ORS management (2 selected)')
-      expect(
-        $('input[name="orsManagement"][checked]')
-          .map((_, el) => $(el).attr('value'))
-          .get()
-      ).toEqual(['applications', 'updates'])
-    })
-
-    describe('narrows the backend query', () => {
-      async function typeQueryFor(qs) {
-        getWorkItems.mockResolvedValue(emptyPage())
-        await server.inject({
-          method: 'GET',
-          url: `/work-items?${qs}&filtersApplied=1`
-        })
-        const { typeIds, categories } = getWorkItems.mock.calls[0][0]
-        return { typeIds: [...typeIds].sort(), categories }
-      }
-
-      test('"In-year change" with ORS and Applications sends the add ORS typeIds only', async () => {
-        expect(
-          await typeQueryFor(
-            'applicationType=in-year-change&inYearChange=ors&orsManagement=applications'
-          )
-        ).toEqual({
-          typeIds: ['add-new-overseas-site', 'add-overseas-site'],
-          categories: []
-        })
-      })
-
-      test('"Updates (detail changes)" sends the ORS update typeId only', async () => {
-        expect(
-          await typeQueryFor(
-            'applicationType=in-year-change&inYearChange=ors&orsManagement=updates'
-          )
-        ).toEqual({ typeIds: ['update-overseas-site'], categories: [] })
-      })
-
-      test('Tonnage and ORS with Updates does not narrow Tonnage', async () => {
-        expect(
-          await typeQueryFor(
-            'applicationType=in-year-change&inYearChange=tonnage&inYearChange=ors&orsManagement=updates'
-          )
-        ).toEqual({
-          typeIds: ['update-overseas-site', 'upgrade-tonnage-band'],
-          categories: []
-        })
-      })
-
-      test('Tonnage with Applications sends Tonnage only, as ORS is not ticked', async () => {
-        expect(
-          await typeQueryFor(
-            'applicationType=in-year-change&inYearChange=tonnage&orsManagement=applications'
-          )
-        ).toEqual({ typeIds: ['upgrade-tonnage-band'], categories: [] })
-      })
-
-      test('An empty In-year change with Applications sends the add ORS typeIds, not Tonnage', async () => {
-        expect(
-          await typeQueryFor(
-            'applicationType=in-year-change&orsManagement=applications'
-          )
-        ).toEqual({
-          typeIds: ['add-new-overseas-site', 'add-overseas-site'],
-          categories: []
-        })
-      })
-
-      test('Ignores it when Application type is ticked without "In-year change"', async () => {
-        expect(
-          await typeQueryFor(
-            'applicationType=re-accreditation&orsManagement=updates'
-          )
-        ).toEqual({ typeIds: ['re-accreditation'], categories: [] })
-      })
-
-      test('An empty Application type with Withdrawals sends every other option and the withdrawal typeId, not Tonnage', async () => {
-        expect(await typeQueryFor('orsManagement=withdrawals')).toEqual({
-          typeIds: [
-            'accreditation',
-            'annual-fee-payment',
-            're-accreditation',
-            'registration-application',
-            'withdraw-overseas-site'
-          ],
-          categories: []
-        })
-      })
-
-      test('"Re-accreditation" and "In-year change" with Updates send their union', async () => {
-        expect(
-          await typeQueryFor(
-            'applicationType=re-accreditation&applicationType=in-year-change&inYearChange=ors&orsManagement=updates'
-          )
-        ).toEqual({
-          typeIds: ['re-accreditation', 'update-overseas-site'],
-          categories: []
-        })
-      })
-
-      test('Keeps the other filters alongside it', async () => {
-        getWorkItems.mockResolvedValue(emptyPage())
-
-        await server.inject({
-          method: 'GET',
-          url: '/work-items?orsManagement=updates&applicationType=in-year-change&typeId=exporter&material=plastic&nation=England&status=submitted&organisation=Acme&assigneeMode=unassigned&includeArchived=true&filtersApplied=1'
-        })
-
-        expect(getWorkItems).toHaveBeenCalledWith(
-          expect.objectContaining({
-            wasteProcessingTypes: ['Exporter'],
-            materials: ['plastic'],
-            nations: ['England'],
-            stateIds: ['submitted'],
-            organisation: 'Acme',
-            unassigned: true,
-            includeArchived: true
-          })
-        )
-      })
-    })
-
-    test('Shows each option as a prefixed removable chip that keeps the other filters', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items?inYearChange=ors&orsManagement=applications&orsManagement=withdrawals&orsManagement=updates&material=plastic&filtersApplied=1'
-      })
-
-      const $ = cheerio.load(result)
-      const chips = $('[data-testid="active-filter-remove"]')
-        .map((_, el) => ({
-          label: $(el).find('[data-testid="active-filter-label"]').text(),
-          href: $(el).attr('href')
-        }))
-        .get()
-      expect(chips).toEqual(
-        expect.arrayContaining([
-          {
-            label: 'ORS applications',
-            href: '/work-items?inYearChange=ors&orsManagement=withdrawals&orsManagement=updates&material=plastic&filtersApplied=1'
-          },
-          {
-            label: 'ORS withdrawals',
-            href: '/work-items?inYearChange=ors&orsManagement=applications&orsManagement=updates&material=plastic&filtersApplied=1'
-          },
-          {
-            label: 'ORS updates (detail changes)',
-            href: '/work-items?inYearChange=ors&orsManagement=applications&orsManagement=withdrawals&material=plastic&filtersApplied=1'
-          }
-        ])
-      )
-      // Removing another filter's chip keeps the ORS management selections.
-      expect(chips).toContainEqual({
-        label: 'Plastic',
-        href: '/work-items?inYearChange=ors&orsManagement=applications&orsManagement=withdrawals&orsManagement=updates&filtersApplied=1'
-      })
-    })
-
-    test('A link carrying only the new param is saved and restored on a bare landing', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      const applied = await server.inject({
-        method: 'GET',
-        url: '/work-items?orsManagement=updates'
-      })
-      const cookie = [].concat(applied.headers['set-cookie'] ?? []).join('; ')
-
-      getWorkItems.mockClear()
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items',
-        headers: { cookie }
-      })
-
-      expect(getWorkItems.mock.calls[0][0].typeIds).toContain(
-        'update-overseas-site'
-      )
-      expect(getWorkItems.mock.calls[0][0].typeIds).not.toContain(
-        'add-overseas-site'
-      )
-      expect(result).toContain(
-        'data-testid="active-filter-label">ORS updates (detail changes)</span>'
-      )
-    })
-
-    test('"Clear all filters" drops the saved selection', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
-
-      const applied = await server.inject({
-        method: 'GET',
-        url: '/work-items?orsManagement=applications&filtersApplied=1'
-      })
-      const firstCookie = []
-        .concat(applied.headers['set-cookie'] ?? [])
-        .join('; ')
-      const cleared = await server.inject({
-        method: 'GET',
-        url: '/work-items?clear=1',
-        headers: { cookie: firstCookie }
-      })
-      // yar re-issues the cookie on a write, as in the RA-299 tests.
-      const cookie =
-        [].concat(cleared.headers['set-cookie'] ?? []).join('; ') || firstCookie
-
-      getWorkItems.mockClear()
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items',
-        headers: { cookie }
-      })
-
-      expect(getWorkItems).toHaveBeenCalledWith(
-        expect.objectContaining({ typeIds: [], categories: [] })
-      )
-      const $ = cheerio.load(result)
-      expect($('input[name="orsManagement"][checked]')).toHaveLength(0)
-      expect(
-        $('[data-testid="filter-section-ors-management"]').attr('open')
-      ).toBeUndefined()
-    })
-
-    test('Pagination links keep the selection', async () => {
+    test('Pagination links keep the reference', async () => {
       clearWorkItemRegistry()
+      // The list (and its pagination) renders only when there are items.
       getWorkItems.mockResolvedValue(
         emptyPage({
           items: [
             {
-              id: '68168168-1681-4681-8681-681681681682',
-              typeId: 'update-overseas-site',
+              id: '86386386-3863-4863-8863-863863863863',
+              typeId: 'add-overseas-site',
               stateId: 'submitted',
-              payload: {}
+              payload: { submissionReference: 'SUB-2026-10000' }
             }
           ],
           totalCount: 45
         })
       )
 
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items?applicationType=in-year-change&orsManagement=updates&filtersApplied=1'
-      })
+      const { $ } = await get(
+        '/work-items?applicationReference=SUB-2026-10000&filtersApplied=1'
+      )
 
-      const $ = cheerio.load(result)
       expect($('.govuk-pagination__next a').attr('href')).toBe(
-        '/work-items?applicationType=in-year-change&orsManagement=updates&filtersApplied=1&page=2'
+        '/work-items?filtersApplied=1&applicationReference=SUB-2026-10000&page=2'
       )
     })
 
-    test('Drops unknown values', async () => {
-      getWorkItems.mockResolvedValue(emptyPage())
+    test('Shows the filtered empty state when no work items match', async () => {
+      const { res } = await get(
+        '/work-items?applicationReference=SUB-2026-0099&filtersApplied=1'
+      )
 
-      const { result } = await server.inject({
-        method: 'GET',
-        url: '/work-items?applicationType=in-year-change&orsManagement=removals&orsManagement=updates&orsManagement=&filtersApplied=1'
+      expect(res.result).toContain('No work items match your filters.')
+    })
+
+    test('Is saved with the session filters and restored on a bare landing', async () => {
+      const { res: applied } = await get(
+        '/work-items?applicationReference=SUB-2026-0012&filtersApplied=1'
+      )
+
+      const { $ } = await get('/work-items', {
+        cookie: sessionCookie(applied)
       })
 
-      expect(getWorkItems.mock.calls[0][0].typeIds).toEqual(
-        expect.arrayContaining(['update-overseas-site'])
+      expect(backendQuery().applicationReference).toBe('SUB-2026-0012')
+      expect(referenceBox($).attr('value')).toBe('SUB-2026-0012')
+    })
+
+    test('"Clear all filters" forgets the saved reference', async () => {
+      const { res: applied } = await get(
+        '/work-items?applicationReference=SUB-2026-0012&filtersApplied=1'
       )
-      expect(getWorkItems.mock.calls[0][0].typeIds).not.toContain('removals')
-      const $ = cheerio.load(result)
-      expect(
-        $('[data-testid="active-filter-label"]')
-          .map((_, el) => $(el).text())
-          .get()
-      ).toEqual(['In-year change', 'ORS updates (detail changes)'])
+      const { res: cleared } = await get('/work-items?clear=1', {
+        cookie: sessionCookie(applied)
+      })
+
+      expect(backendQuery().applicationReference).toBeFalsy()
+      await get('/work-items', {
+        cookie: sessionCookie(cleared) || sessionCookie(applied)
+      })
+      expect(backendQuery().applicationReference).toBeFalsy()
+    })
+
+    test('A reference-only URL counts as applied filters and is saved', async () => {
+      const { res: applied } = await get(
+        '/work-items?applicationReference=AP26EA0001'
+      )
+      expect(backendQuery().applicationReference).toBe('AP26EA0001')
+
+      await get('/work-items', { cookie: sessionCookie(applied) })
+
+      expect(backendQuery().applicationReference).toBe('AP26EA0001')
     })
   })
 

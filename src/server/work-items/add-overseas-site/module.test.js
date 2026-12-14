@@ -128,7 +128,6 @@ describe('add-overseas-site module (RA-739)', () => {
       chargePence: undefined,
       paymentReference: undefined
     })
-    expect(standardLifecycle.relatedWorkItems).toBe(true)
     expect(standardLifecycle.backend).toBeUndefined()
   })
 

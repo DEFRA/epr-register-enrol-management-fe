@@ -171,7 +171,9 @@ const STANDARD_LIFECYCLE_FLAGS = [
  * charged (an ORS update) has no payment details to read, so it need not say
  * where they live. Whether a work item takes a payment date follows its
  * charge, not a type flag, so the retired `paymentDate` flag is refused
- * rather than silently ignored.
+ * rather than silently ignored. RA-893: likewise the retired
+ * `relatedWorkItems` opt-in, as the Duly make page lists no related work
+ * items.
  */
 function assertValidStandardLifecycle(type) {
   const lifecycle = type.standardLifecycle
@@ -179,6 +181,7 @@ function assertValidStandardLifecycle(type) {
     return
   }
   assertNoPaymentDateFlag(type.id, lifecycle)
+  assertNoRelatedWorkItemsFlag(type.id, lifecycle)
   assertStandardLifecycleFlags(type.id, lifecycle)
   assertPaymentDetailsReader(type.id, lifecycle)
   assertStandardLifecycleBackend(type.id, lifecycle.backend)
@@ -198,6 +201,14 @@ function assertNoPaymentDateFlag(typeId, lifecycle) {
   if (Object.hasOwn(lifecycle, 'paymentDate')) {
     throw new TypeError(
       `Work item type "${typeId}" \`standardLifecycle.paymentDate\` is no longer supported: the payment date follows the charge`
+    )
+  }
+}
+
+function assertNoRelatedWorkItemsFlag(typeId, lifecycle) {
+  if (Object.hasOwn(lifecycle, 'relatedWorkItems')) {
+    throw new TypeError(
+      `Work item type "${typeId}" \`standardLifecycle.relatedWorkItems\` is no longer supported: the Duly make page lists no related work items`
     )
   }
 }

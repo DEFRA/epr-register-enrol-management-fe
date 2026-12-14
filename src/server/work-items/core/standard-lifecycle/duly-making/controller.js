@@ -23,8 +23,9 @@
  * charge and payment reference as "-", asks for no
  * date, and the POST validates and sends none. management-be says which
  * (`takesPaymentDate` on `GET /work-items/{id}/duly-make`, from the work
- * item's charge, RA-659); `takesPaymentDate(typeId)` is only the fallback when that is not to
- * hand (see `related-work-items.js`). A payment-date rejection of a work
+ * item's own charge, RA-659; RA-893: only a charge above 0 takes one). When
+ * that can't be read, the GET and the POST show an error page rather than
+ * guess (see `duly-make-details.js`). A payment-date rejection of a work
  * item that takes none is a page-level banner: there is no field to bind it
  * to.
  *
@@ -34,6 +35,7 @@
  * true by construction rather than by test.
  */
 
+import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { getWorkItem } from '#/server/common/helpers/backend-api/backend-api.js'
 import { getUser } from '#/server/common/helpers/auth/get-user.js'
 import { createLogger } from '#/server/common/helpers/logging/logger.js'
@@ -45,8 +47,7 @@ import {
 import {
   DULY_MAKE_PAGE,
   getStandardLifecycle,
-  lifecyclePageHref,
-  takesPaymentDate
+  lifecyclePageHref
 } from '../lifecycle.js'
 import { evaluateDulyMakeEligibility } from './eligibility.js'
 import {
@@ -59,7 +60,7 @@ import {
   validatePaymentDate
 } from './payment-date.js'
 import { createDulyMakingService } from './service.js'
-import { loadDulyMakeDetails } from './related-work-items.js'
+import { loadDulyMakeDetails } from './duly-make-details.js'
 import { formatDateShortGds } from '#/config/nunjucks/filters/format-date.js'
 
 const VIEW_PATH = 'standard-lifecycle/duly-making/index'
@@ -107,13 +108,9 @@ function flashBanner(request, banner) {
  * charge and the payment reference differs between types.
  *
  * RA-782. `withPaymentDate` is false for a work item that takes no payment
- * date (an ORS update, which is never charged).
+ * date (management-be's `takesPaymentDate`: it has no charge of its own).
  */
-export function buildPaymentDetails(
-  workItem,
-  typeId,
-  withPaymentDate = takesPaymentDate(typeId)
-) {
+export function buildPaymentDetails(workItem, typeId, withPaymentDate) {
   if (!withPaymentDate) {
     return { chargeAmount: NO_PAYMENT, paymentReference: NO_PAYMENT }
   }
@@ -172,7 +169,6 @@ function renderForm(
       workItem: { id, applicationRef },
       paymentDetails,
       takesPaymentDate: dulyMakeDetails.takesPaymentDate,
-      relatedWorkItems: dulyMakeDetails.relatedWorkItems,
       dateInputId: PAYMENT_DATE_ID,
       formAction: lifecyclePageHref(typeId, id, DULY_MAKE_PAGE),
       cancelHref: detailHref(id),
@@ -185,6 +181,24 @@ function renderForm(
       documentsError: documentsError ? DOCUMENTS_ERROR_TEXT : null
     })
     .code(statusCode)
+}
+
+/**
+ * RA-893. management-be could not say whether this work item takes a payment
+ * date, so neither the form nor a submission can be trusted: an error page,
+ * not a guess.
+ */
+function detailsUnavailable(h, id, applicationRef) {
+  return h
+    .view(UNAVAILABLE_VIEW, {
+      pageTitle: 'Duly making unavailable',
+      heading: 'Duly making unavailable',
+      workItemId: id,
+      error:
+        'The payment details for this application could not be loaded. Try again later.',
+      breadcrumbs: breadcrumbs(id, applicationRef)
+    })
+    .code(statusCodes.badGateway)
 }
 
 async function loadWorkItem(request, h, id) {
@@ -256,6 +270,9 @@ export function makeShowDulyMakingController({ typeId }) {
         workItemId: id,
         user: getUser(request)
       })
+      if (!dulyMakeDetails) {
+        return detailsUnavailable(h, id, applicationRefOf(workItem))
+      }
       return renderForm(h, {
         typeId,
         id,
@@ -291,6 +308,9 @@ export function makeSubmitDulyMakingController({
         workItemId: id,
         user
       })
+      if (!dulyMakeDetails) {
+        return detailsUnavailable(h, id, null)
+      }
       const withDate = dulyMakeDetails.takesPaymentDate
       const paidByCard = Boolean(dulyMakeDetails.cardPayment)
       const validation = validateSubmission(

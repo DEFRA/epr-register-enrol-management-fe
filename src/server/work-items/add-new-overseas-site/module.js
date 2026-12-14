@@ -77,8 +77,6 @@ export const addNewOverseasSiteType = {
   describeCardSite,
   cardAlwaysShowsSubmittedOn: true,
   standardLifecycle: {
-    // The Duly make page lists every work item from the same submission.
-    relatedWorkItems: true,
     // RA-667: a new approved ORS's charge is its site's own and its payment
     // reference the whole request's, as add-ORS's. A new registered ORS has
     // none: Duly make asks it for no payment date because its charge is 0.

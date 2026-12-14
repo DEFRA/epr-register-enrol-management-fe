@@ -23,12 +23,12 @@
  *
  * RA-782: a work item with no payment date duly makes with none; every
  * other still needs one. The caller says which (`withPaymentDate`, from
- * management-be's `takesPaymentDate` when it has it), else the
- * `takesPaymentDate(typeId)` fallback decides.
+ * management-be's `takesPaymentDate`). RA-893: there is no fallback guessed
+ * from the type; a call that doesn't say is refused.
  */
 
 import { toOutcome } from '../../backend-outcome.js'
-import { lifecycleBackendCall, takesPaymentDate } from '../lifecycle.js'
+import { lifecycleBackendCall } from '../lifecycle.js'
 
 /**
  * @param {object} options
@@ -49,14 +49,14 @@ export function createDulyMakingService({
      *   an ISO timestamp — the backend parses with an exact `yyyy-MM-dd`
      *   format and rejects anything carrying a time component. Absent for
      *   a work item with no payment date (RA-782), and only then.
-     * @param {boolean} [args.withPaymentDate] does this work item take a
-     *   payment date? Defaults to the type's declaration.
+     * @param {boolean} args.withPaymentDate does this work item take a
+     *   payment date? management-be's `takesPaymentDate`; required.
      */
     async dulyMakeWorkItem({
       workItemId,
       paymentDate = null,
       user = null,
-      withPaymentDate = takesPaymentDate(typeId)
+      withPaymentDate
     }) {
       assertDulyMakeArgs({ workItemId, paymentDate, withPaymentDate })
 
@@ -73,11 +73,14 @@ function assertDulyMakeArgs({ workItemId, paymentDate, withPaymentDate }) {
   if (!isNonEmptyString(workItemId)) {
     throw new Error('workItemId must be a non-empty string')
   }
+  if (typeof withPaymentDate !== 'boolean') {
+    throw new Error('withPaymentDate must be a boolean')
+  }
   if (withPaymentDate && !isNonEmptyString(paymentDate)) {
     throw new Error('paymentDate must be a non-empty string')
   }
   if (!withPaymentDate && paymentDate != null) {
-    throw new Error('this work item type takes no paymentDate')
+    throw new Error('this work item takes no paymentDate')
   }
 }
 

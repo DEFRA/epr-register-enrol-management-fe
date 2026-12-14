@@ -20,11 +20,12 @@ vi.mock('#/server/common/helpers/backend-api/backend-api.js', async () => {
     ...actual,
     getWorkItem: vi.fn(),
     getWorkItems: vi.fn(),
+    getDulyMakeDetails: vi.fn(),
     dulyMakeWorkItem: vi.fn()
   }
 })
 
-const { getWorkItem, dulyMakeWorkItem } =
+const { getWorkItem, getDulyMakeDetails, dulyMakeWorkItem } =
   await import('#/server/common/helpers/backend-api/backend-api.js')
 
 const ID = '44444444-4444-4444-4444-444444444444'
@@ -100,9 +101,32 @@ afterAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // management-be says whether a payment date is taken (RA-659 / RA-893).
+  getDulyMakeDetails.mockResolvedValue({
+    ok: true,
+    details: { chargePence: 327600, takesPaymentDate: true }
+  })
 })
 
 describe('GET the duly-making page', () => {
+  // RA-893: no form when it isn't known whether to ask for a payment date.
+  test('shows an error page when management-be cannot say whether a payment date is taken', async () => {
+    getWorkItem.mockResolvedValue(okWorkItem())
+    getDulyMakeDetails.mockResolvedValue({ ok: false, status: 500 })
+
+    const { statusCode, result } = await server.inject({
+      method: 'GET',
+      url: DULY_MAKE_HREF
+    })
+
+    expect(statusCode).toBe(statusCodes.badGateway)
+    expect(result).toContain('Duly making unavailable')
+    expect(result).toContain(
+      'The payment details for this application could not be loaded.'
+    )
+    expect(result).not.toContain('data-testid="duly-making-form"')
+  })
+
   test('renders the heading, payment details and controls (AC02, AC03)', async () => {
     getWorkItem.mockResolvedValue(okWorkItem())
 
@@ -339,6 +363,18 @@ describe('POST the duly-making form', () => {
     // PRG so a refresh cannot re-post.
     expect(statusCode).toBe(statusCodes.redirect)
     expect(headers.location).toBe(DETAIL_HREF)
+  })
+
+  // RA-893: no guessing whether a payment date is taken.
+  test('shows an error page without duly making when management-be cannot say whether a payment date is taken', async () => {
+    getWorkItem.mockResolvedValue(okWorkItem())
+    getDulyMakeDetails.mockResolvedValue({ ok: false, status: 500 })
+
+    const { statusCode, result } = await submit(VALID)
+
+    expect(statusCode).toBe(statusCodes.badGateway)
+    expect(result).toContain('Duly making unavailable')
+    expect(dulyMakeWorkItem).not.toHaveBeenCalled()
   })
 
   test('an empty date is rejected locally without calling the backend', async () => {

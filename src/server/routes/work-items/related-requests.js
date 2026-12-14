@@ -3,9 +3,6 @@
  * request submitted with this one (management-be matches them on the
  * submission reference), ten to a page, with this one first on page 1, each
  * linking to its own case. Read-only.
- *
- * `relatedWorkItemRow` is shared with the Duly make page's related change
- * requests (RA-495), so both lists describe a request the same way.
  */
 
 import {

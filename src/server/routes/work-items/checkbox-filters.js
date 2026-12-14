@@ -12,8 +12,8 @@
  *     the key in kebab case.
  *   - `param`: the repeated query-string param (defaults to `key`).
  *   - `title`: the section heading, also its visually hidden legend.
- *   - `options`: `{ value, text, chip? }` in display order. Only these values
- *     are accepted; `chip` is the chip label and defaults to `text`.
+ *   - `options`: `{ value, text }` in display order. Only these values are
+ *     accepted; `text` is also the chip label.
  *   - `normalise` (optional): applied to each submitted value before it is
  *     checked against the options.
  *   - `defaultValues` (optional): `({ user, filtersApplied }) => values` used
@@ -118,14 +118,15 @@ export function appendCheckboxFilterParams(params, descriptors, selected) {
   }
 }
 
-/** One `{ key, value, label }` chip per selected value. */
+/** One `{ key, value, label }` chip per selected value, labelled by its text. */
 export function checkboxFilterChips(descriptors, selected) {
   return descriptors.flatMap((d) => {
-    const byValue = new Map(d.options.map((o) => [o.value, o]))
-    return selected[d.key].map((value) => {
-      const option = byValue.get(value)
-      return { key: d.key, value, label: option.chip ?? option.text }
-    })
+    const textByValue = new Map(d.options.map((o) => [o.value, o.text]))
+    return selected[d.key].map((value) => ({
+      key: d.key,
+      value,
+      label: textByValue.get(value)
+    }))
   })
 }
 

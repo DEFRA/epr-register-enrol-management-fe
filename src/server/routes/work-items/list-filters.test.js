@@ -1,4 +1,4 @@
-import { CHECKBOX_FILTERS, resolveTypeFilter } from './list-filters.js'
+import { CHECKBOX_FILTERS } from './list-filters.js'
 import { ROLE_NATION_SCOTLAND } from '#/server/common/helpers/auth/auth-scopes.js'
 import {
   checkboxFilterParamNames,
@@ -10,8 +10,6 @@ import {
 const NONE = {
   type: [],
   applicationType: [],
-  inYearChange: [],
-  orsManagement: [],
   status: [],
   nation: [],
   material: []
@@ -23,8 +21,6 @@ describe('#list-filters', () => {
     expect(checkboxFilterParamNames(CHECKBOX_FILTERS)).toEqual([
       'typeId',
       'applicationType',
-      'inYearChange',
-      'orsManagement',
       'status',
       'nation',
       'material'
@@ -37,8 +33,6 @@ describe('#list-filters', () => {
       [
         ['type', 'Applicant type'],
         ['application-type', 'Application type'],
-        ['in-year-change', 'In-year change'],
-        ['ors-management', 'ORS management'],
         ['status', 'Status'],
         ['nation', 'Nation'],
         ['material', 'Material']
@@ -46,10 +40,43 @@ describe('#list-filters', () => {
     )
   })
 
+  // RA-863 task 007: the types with no work item type yet (Accreditation,
+  // Registration application, Payment of annual registration fee) are not
+  // offered; Tonnage band upgrade stays by decision.
+  test('Application type offers only the built types, in order', () => {
+    const applicationType = CHECKBOX_FILTERS.find(
+      (d) => d.key === 'applicationType'
+    )
+    expect(
+      applicationType.options.map(({ value, text }) => [value, text])
+    ).toEqual([
+      ['re-accreditation', 'Re-accreditation'],
+      ['new-ors', 'New ORS'],
+      ['update-ors', 'Update ORS'],
+      ['withdraw-ors', 'Withdraw ORS'],
+      ['tonnage-band-upgrade', 'Tonnage band upgrade']
+    ])
+  })
+
+  test.each([
+    'accreditation',
+    'registration-application',
+    'annual-fee-payment'
+  ])('Application type ignores the removed value %s', (value) => {
+    expect(
+      readCheckboxFilters(
+        CHECKBOX_FILTERS,
+        { applicationType: [value, 'new-ors'] },
+        { filtersApplied: true }
+      ).applicationType
+    ).toEqual(['new-ors'])
+  })
+
   describe('backend request', () => {
     test('sends empty lists when nothing is ticked', () => {
       expect(checkboxFilterRequest(CHECKBOX_FILTERS, NONE)).toEqual({
         wasteProcessingTypes: [],
+        typeIds: [],
         stateIds: [],
         nations: [],
         materials: []
@@ -81,6 +108,28 @@ describe('#list-filters', () => {
         'updated',
         'rejected',
         'rejected-pending-contact'
+      ])
+    })
+
+    test('Application type sends the union of the ticked options typeIds', () => {
+      expect(
+        checkboxFilterRequest(CHECKBOX_FILTERS, {
+          ...NONE,
+          applicationType: [
+            're-accreditation',
+            'new-ors',
+            'update-ors',
+            'withdraw-ors',
+            'tonnage-band-upgrade'
+          ]
+        }).typeIds
+      ).toEqual([
+        're-accreditation',
+        'add-new-overseas-site',
+        'add-overseas-site',
+        'update-overseas-site',
+        'withdraw-overseas-site',
+        'upgrade-tonnage-band'
       ])
     })
 
@@ -125,77 +174,6 @@ describe('#list-filters', () => {
           { user: { roles: [] }, filtersApplied: false }
         ).nation
       ).toEqual([])
-    })
-  })
-
-  describe('resolveTypeFilter', () => {
-    test('sends Application type typeIds and categories as ticked', () => {
-      expect(
-        resolveTypeFilter({
-          ...NONE,
-          applicationType: ['re-accreditation', 'in-year-change']
-        })
-      ).toEqual({
-        typeIds: ['re-accreditation'],
-        categories: ['in-year-change']
-      })
-    })
-
-    test('ignores the in-year sections when In-year change is not ticked', () => {
-      expect(
-        resolveTypeFilter({
-          ...NONE,
-          applicationType: ['accreditation'],
-          inYearChange: ['tonnage']
-        })
-      ).toEqual({ typeIds: ['accreditation'], categories: [] })
-    })
-
-    test('ORS management narrows only the ORS option', () => {
-      expect(
-        resolveTypeFilter({
-          ...NONE,
-          applicationType: ['in-year-change'],
-          inYearChange: ['tonnage', 'ors'],
-          orsManagement: ['updates']
-        })
-      ).toEqual({
-        typeIds: ['upgrade-tonnage-band', 'update-overseas-site'],
-        categories: []
-      })
-    })
-
-    // Nothing ticked under Application type means all of them, so the ticks
-    // narrow the in-year changes and hide no other type.
-    test.each([
-      [{ inYearChange: ['tonnage'] }, ['upgrade-tonnage-band']],
-      [{ orsManagement: ['updates'] }, ['update-overseas-site']],
-      [{ orsManagement: ['withdrawals'] }, ['withdraw-overseas-site']]
-    ])(
-      'with Application type empty, %j selects every other type and %j',
-      (selected, typeIds) => {
-        expect(resolveTypeFilter({ ...NONE, ...selected })).toEqual({
-          typeIds: [
-            're-accreditation',
-            'accreditation',
-            'registration-application',
-            'annual-fee-payment',
-            ...typeIds
-          ],
-          categories: []
-        })
-      }
-    )
-
-    test('an empty Application type selects the same as every option ticked', () => {
-      const ticks = { inYearChange: ['ors'], orsManagement: ['updates'] }
-      const every = CHECKBOX_FILTERS.find(
-        ({ key }) => key === 'applicationType'
-      ).options.map(({ value }) => value)
-
-      expect(resolveTypeFilter({ ...NONE, ...ticks })).toEqual(
-        resolveTypeFilter({ ...NONE, ...ticks, applicationType: every })
-      )
     })
   })
 })

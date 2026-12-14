@@ -16,11 +16,6 @@
  *     // Optional. The management-be calls. Each defaults to the type-less
  *     // Standard-lifecycle endpoint (`/work-items/{id}/duly-make` etc.).
  *     backend: { dulyMake, recordDecision, confirmContact, changeValidFrom },
- *     // Optional. When true the Duly make page lists every work item from
- *     // the same submission, this one included ("Related change
- *     // applications"), read from management-be's
- *     // `GET /work-items/{id}/duly-make`, a submission of one included.
- *     relatedWorkItems: true,
  *     // Optional. The "Applicant contacted" success banner's copy by
  *     // outcome, `{ title, text }` each; an outcome left out keeps the
  *     // default (accreditation granted / refused). RA-667: or a function of
@@ -63,7 +58,9 @@
  * `takesPaymentDate` (on `GET /work-items/{id}/duly-make`) says, for every
  * type. A work item with no charge gets no payment date field, shows the
  * charge and payment reference as "-", and sends management-be no date
- * (management-be refuses one).
+ * (management-be refuses one). RA-893: only a charge above 0 on the work
+ * item itself takes one; when management-be can't say, the page shows an
+ * error rather than guess.
  *
  * The pages live under `/work-items/{typeId}/{id}/…`, so re-accreditation's
  * keep their existing URLs. Their copy, status labels and badges are the
@@ -205,25 +202,6 @@ export function usesRequestPresentation(typeId) {
  */
 export function lowerCaseLabel(label) {
   return label.charAt(0).toLowerCase() + label.slice(1)
-}
-
-/**
- * RA-659: the fallback for whether the Duly make page takes a payment date,
- * used only when management-be's `takesPaymentDate` is not to hand (its
- * read failed). A type that has payment details to read
- * (`standardLifecycle.readPaymentDetails`) can be charged, so it keeps the
- * date and management-be's own check decides; a type with none (an ORS
- * update) is never charged, so it takes none. A type that has not opted in
- * keeps the date (and management-be's own check decides).
- *
- * @param {string | null | undefined} typeId
- * @returns {boolean}
- */
-export function takesPaymentDate(typeId) {
-  const lifecycle = getStandardLifecycle(typeId)
-  return (
-    lifecycle === null || typeof lifecycle.readPaymentDetails === 'function'
-  )
 }
 
 /**

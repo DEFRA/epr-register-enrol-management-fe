@@ -17,7 +17,7 @@ const COLOUR = {
   title: 'Colour',
   options: [
     { value: 'red', text: 'Red' },
-    { value: 'blue', text: 'Blue', chip: 'Blue colour' }
+    { value: 'blue', text: 'Blue' }
   ],
   toRequest: (values) => ({ colours: values.map((v) => v.toUpperCase()) })
 }
@@ -131,7 +131,7 @@ describe('#checkbox-filters', () => {
     expect(checkboxFilterParamNames(DESCRIPTORS)).toEqual(['colour', 'shape'])
   })
 
-  test('checkboxFilterChips labels each value by its chip, else its text', () => {
+  test('checkboxFilterChips labels each value by its text', () => {
     expect(
       checkboxFilterChips(DESCRIPTORS, {
         colour: ['red', 'blue'],
@@ -139,7 +139,7 @@ describe('#checkbox-filters', () => {
       })
     ).toEqual([
       { key: 'colour', value: 'red', label: 'Red' },
-      { key: 'colour', value: 'blue', label: 'Blue colour' },
+      { key: 'colour', value: 'blue', label: 'Blue' },
       { key: 'shapeKind', value: 'circle', label: 'Circle' }
     ])
   })

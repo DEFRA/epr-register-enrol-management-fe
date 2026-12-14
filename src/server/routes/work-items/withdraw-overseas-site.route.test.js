@@ -323,11 +323,8 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect(
         squash($('[data-testid="duly-making-payment-reference"]').text())
       ).toBe('-')
-      expect(
-        $('[data-testid="duly-making-related-type"]')
-          .map((_, el) => squash($(el).text()))
-          .get()
-      ).toEqual(['Withdraw approved ORS', 'Update approved ORS'])
+      // RA-893: a charged or uncharged sibling is not listed here.
+      expect($('[data-testid="duly-making-related"]')).toHaveLength(0)
     })
 
     test('sends no payment date', async () => {
