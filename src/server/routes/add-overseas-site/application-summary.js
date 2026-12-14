@@ -3,7 +3,7 @@ import {
   STATE_APPROVED,
   STATE_APPROVED_PENDING_CONTACT
 } from '#/server/work-items/core/standard-workflow.js'
-import { buildOperatorResponse } from './operator-response.js'
+import { buildOperatorResponse } from '#/server/routes/work-items/operator-response.js'
 import {
   NO_VALUE,
   buildInterimSites,
@@ -86,7 +86,10 @@ function interimSites(site) {
     return tagged(buildOrsInterimSite(details), change?.action)
   })
   const added = changes
-    .filter((change) => change.action === 'add')
+    // An addition the operator removed in a query response is no longer one.
+    .filter(
+      (change) => change.action === 'add' && !change.removedInQueryResponse
+    )
     .map((change) =>
       tagged(
         buildOrsInterimSite({
