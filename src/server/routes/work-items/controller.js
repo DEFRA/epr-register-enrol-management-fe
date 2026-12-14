@@ -190,6 +190,9 @@ function typeCardFields(type, payload, stateId) {
     // describes a site (add-ORS) shows it in place of the registration number.
     cardModifier: type?.category ?? null,
     cardSite: type?.describeCardSite?.(payload) ?? null,
+    // RA-499. A type with neither a site nor a registration number (a tonnage
+    // band upgrade) shows neither line: its org line names the operator.
+    showRegistrationNumber: !type?.cardHidesRegistrationNumber,
     // RA-739. The card's first line starts with the request type: RA-681,
     // the type's label for this work item's payload.
     requestType: requestTypeLabel(type, payload),
@@ -203,12 +206,15 @@ function typeCardFields(type, payload, stateId) {
   }
 }
 
-function payloadCardFields(payload) {
+function payloadCardFields(payload, type) {
   return {
     // RA-739. After the type's display name, the card's first line shows the
     // submission reference and request count, each when present.
     submissionReference: payload.submissionReference ?? null,
-    submissionCount: formatSubmissionCount(payload.submissionSize),
+    submissionCount: formatSubmissionCount(
+      payload.submissionSize,
+      Boolean(type?.cardAlwaysShowsRequestCount)
+    ),
     archivedAt: formatArchivedAt(payload.archivedAt),
     // RA-249. The "Application ref" must show the human RA-* reference or
     // nothing — never the work-item Guid. The card link still navigates via
@@ -261,7 +267,7 @@ function decorate(item) {
   return {
     ...item,
     ...typeCardFields(type, payload, stateId),
-    ...payloadCardFields(payload),
+    ...payloadCardFields(payload, type),
     stateTagClass: resolveStateTagClass(stateId),
     assigneeDisplayName: item.assignedToName ?? item.assignedToId ?? null,
     // RA-412. The card's applicant-type label — see the comment above.
@@ -282,10 +288,17 @@ function decorate(item) {
 /**
  * RA-739. "(N requests)" for a submission split into more than one work item;
  * null for a single request or an absent/invalid size, so the card shows no
- * count.
+ * count. RA-499: a type that always shows its count (a tonnage band upgrade,
+ * one request per submission) shows "(1 request)" for a single request.
  */
-function formatSubmissionCount(size) {
-  return Number.isInteger(size) && size > 1 ? `(${size} requests)` : null
+function formatSubmissionCount(size, alwaysShown) {
+  if (!Number.isInteger(size) || size < 1) {
+    return null
+  }
+  if (size === 1) {
+    return alwaysShown ? '(1 request)' : null
+  }
+  return `(${size} requests)`
 }
 
 /**

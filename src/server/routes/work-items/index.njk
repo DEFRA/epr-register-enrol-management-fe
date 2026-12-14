@@ -276,7 +276,9 @@
                   <p class="govuk-body app-application-card__site" data-testid="application-site">
                     <span data-testid="site-name">{{ item.cardSite.name or "-" }}</span>{% if item.cardSite.reference %} (<span data-testid="ors-id">{{ item.cardSite.reference }}</span>){% endif %}
                   </p>
-                  {% else %}
+                  {% elif item.showRegistrationNumber %}
+                  {# RA-499. A type with no site and no registration number   #}
+                  {# (a tonnage band upgrade) shows neither line.             #}
                   {# RA-295 AC06. Registration number on every card. This is  #}
                   {# `registrationNumber` (EPR-xxxxxx), NOT the similarly     #}
                   {# named `operatorRegistrationId` (reg-xxx) from RA-223.    #}

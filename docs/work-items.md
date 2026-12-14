@@ -230,6 +230,10 @@ never from a check on its category:
 - `describeCardSite(payload)` gives the card a site line in place of the
   registration number (both ORS types use `core/ors-card-site.js`), and `cardAlwaysShowsSubmittedOn` keeps "Submitted on"
   on the card in every state.
+  RA-499: `cardAlwaysShowsRequestCount` shows "(1 request)" for a
+  single-request submission (other types show a count only above 1), and
+  `cardHidesRegistrationNumber` drops the registration number line for a type
+  with no site (the tonnage band upgrade).
 
 A type may also supply `buildApplicationSummary({ workItem })`, the view
 model for its Application summary; the detail controller uses it in place of
@@ -449,6 +453,31 @@ takes no payment date (its charge is 0, so management-be's
 `takesPaymentDate` is false; it has no `readPaymentDetails`)
 and no valid from date (`effectiveDate: false`): a change to an ORS changes
 neither its status nor when it was accredited from.
+
+### Tonnage band upgrade (RA-499 / RA-838)
+
+`upgrade-tonnage-band/module.js` ("Upgrade tonnage") is management-be's
+`upgrade-tonnage-band` type (RA-497): one request per submission, no site.
+Its card has the in-year change modifier, "(1 request)" after the submission
+reference, and no site or registration number line; the Application type
+filter's existing `tonnage-band-upgrade` option finds it. Its header
+(`routes/upgrade-tonnage-band/case-header.js`) is titled with the
+organisation and its number (there is no site), with the ORS header's meta
+items, the charge from the top-level `payload.chargePence`, and a Submitted
+date. Its tabs are the ORS types' (Application summary, Accreditation
+summary, Related change applications, Application history): the design's
+"Request summary" and "Related request" keep the existing names. Its
+Application summary (`application-summary.js`, `detail-v1.njk`) is the
+design's "Requested" table: one Detail | Previous | Requested row, "Tonnage
+band", from `payload.tonnageBand.fromBand` / `toBand` (labelled by the shared
+`tonnageBandLabel`), tagged "Changed". The Related tab lists the request
+itself, its site "-". Its lifecycle reads the charge and payment reference
+from the top of the payload, so Duly make asks for a payment date when
+management-be says it is charged; no valid from date (`effectiveDate:
+false`); no Query (it is not in `ORS_QUERY_TYPE_IDS`); the "Request
+approved/refused" pending-contact banners with the Request ID
+(`requestPresentation`), and "Request granted" / "Request refused" once the
+applicant is contacted.
 
 ## Cross-type list
 
