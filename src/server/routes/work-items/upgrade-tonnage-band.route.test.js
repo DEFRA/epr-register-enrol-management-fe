@@ -3,7 +3,7 @@
  * is an in-year change with no site: the Applications list renders it with
  * the in-year change card ("Upgrade tonnage", "(1 request)"), the Tonnage
  * filter finds it, and its detail page has the organisation header with the
- * charge, payment and submitted dates, the in-year change tabs, a Previous |
+ * charge and payment date, the in-year change tabs, a Previous |
  * Requested tonnage band summary, and the Standard lifecycle with a payment
  * date, no valid from date, no Query and the "Request" banners.
  *
@@ -196,7 +196,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
 
   // RA-838 AC10.
   describe('detail page', () => {
-    test('has the organisation header with the charge, payment and submitted dates', async () => {
+    test('has the organisation header with the charge and payment date, and no submitted date', async () => {
       const item = aTonnageItem()
       item.payload.paymentDate = '2027-02-12'
       const $ = await detailPage(item)
@@ -222,11 +222,10 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
-        'Accreditation number: A26EX5005110001PL',
         'Material: Plastic',
+        'Accreditation number: A26EX5005110001PL',
         'Charge: £1,738.00',
-        'Payment date: 12 Feb 2027',
-        'Submitted date: 11 Feb 2027'
+        'Payment date: 12 Feb 2027'
       ])
     })
 
@@ -500,14 +499,14 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         'approved-pending-contact',
         'approved',
         'Request granted',
-        'The applicant has been contacted and request is granted.',
+        'The applicant has been contacted and the request is granted.',
         'Granted'
       ],
       [
         'rejected-pending-contact',
         'rejected',
         'Request refused',
-        'The applicant has been contacted and request is refused.',
+        'The applicant has been contacted and the request is refused.',
         'Refused'
       ]
     ])(

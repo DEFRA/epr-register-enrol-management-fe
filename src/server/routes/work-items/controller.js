@@ -190,8 +190,9 @@ function typeCardFields(type, payload, stateId) {
     // describes a site (add-ORS) shows it in place of the registration number.
     cardModifier: type?.category ?? null,
     cardSite: type?.describeCardSite?.(payload) ?? null,
-    // RA-499. A type with neither a site nor a registration number (a tonnage
-    // band upgrade) shows neither line: its org line names the operator.
+    // RA-499. A tonnage band upgrade shows the reference numbers an ORS card
+    // does, none, but has no site line to stand in for them, so it shows
+    // neither line: its org line names the operator.
     showRegistrationNumber: !type?.cardHidesRegistrationNumber,
     // RA-739. The card's first line starts with the request type: RA-681,
     // the type's label for this work item's payload.

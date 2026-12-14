@@ -48,7 +48,7 @@ describe('RA-838: tonnage band upgrade case header', () => {
     expect(header.organisationId).toBe(500511)
   })
 
-  test('AC10: has the type, status, assignee, due date, accreditation number, material, charge, payment date and submitted date', () => {
+  test('AC10: has the type, status, assignee, due date, material, accreditation number, charge and payment date, in two rows of four and no submitted date', () => {
     const header = headerFor({
       accreditationReference: 'A26EX5005110001PL',
       material: 'Plastic',
@@ -61,11 +61,10 @@ describe('RA-838: tonnage band upgrade case header', () => {
       ['status', 'Application status', 'submitted'],
       ['assigned-to', 'Assigned to', 'Unassigned'],
       ['due-on', 'Due date', NO_VALUE],
-      ['accreditation-number', 'Accreditation number', 'A26EX5005110001PL'],
       ['material', 'Material', 'Plastic'],
+      ['accreditation-number', 'Accreditation number', 'A26EX5005110001PL'],
       ['charge', 'Charge', '£1,738.00'],
-      ['payment-date', 'Payment date', '12 Feb 2027'],
-      ['submitted-date', 'Submitted date', '11 Feb 2027']
+      ['payment-date', 'Payment date', '12 Feb 2027']
     ])
   })
 
@@ -81,12 +80,11 @@ describe('RA-838: tonnage band upgrade case header', () => {
     )
   })
 
-  test('reads the dash for a missing organisation, accreditation number and submitted date', () => {
-    const header = headerFor({}, { submittedAt: null })
+  test('reads the dash for a missing organisation, accreditation number', () => {
+    const header = headerFor({})
 
     expect(header.organisationName).toBe(NO_VALUE)
     expect(header.organisationId).toBeNull()
     expect(metaValue(header, 'accreditation-number')).toBe(NO_VALUE)
-    expect(metaValue(header, 'submitted-date')).toBe(NO_VALUE)
   })
 })

@@ -2,7 +2,6 @@ import {
   assignedToEntry,
   chargeEntry,
   dueOnEntry,
-  formatHeaderDate,
   materialEntry,
   paymentDateEntry,
   requestTypeEntry,
@@ -16,10 +15,11 @@ import { NO_VALUE } from '#/server/routes/work-items/application-summary.js'
  * the title is the organisation and its number (Figma 1:4973), as
  * re-accreditation's. No reference caption: the breadcrumb shows the
  * reference, as for every in-year change. The meta items are the ORS
- * header's (`ors-case-header.js`) in the same places, the charge read from
+ * header's (`ors-case-header.js`), but with the material before the
+ * accreditation number as the design orders them, the charge read from
  * the top of the payload (`payload.chargePence`, the band fee difference plus
- * the admin fee) rather than a site's, then the Submitted date the design
- * adds.
+ * the admin fee) rather than a site's. No Submitted date, though the design
+ * has one: every case header keeps to two rows (docs/work-items.md).
  *
  * @param {object} args the `buildCaseHeader` arguments
  * @param {object} args.header the header fields every type shares
@@ -42,19 +42,14 @@ export function buildUpgradeTonnageBandHeader({
       statusEntry(workItem),
       assignedToEntry(workItem, assignment),
       dueOnEntry(workItem),
+      materialEntry(payload),
       {
         key: 'accreditation-number',
         label: 'Accreditation number',
         value: payload.accreditationReference || NO_VALUE
       },
-      materialEntry(payload),
       chargeEntry(payload.chargePence),
-      paymentDateEntry(payload),
-      {
-        key: 'submitted-date',
-        label: 'Submitted date',
-        value: formatHeaderDate(workItem?.submittedAt)
-      }
+      paymentDateEntry(payload)
     ]
   }
 }

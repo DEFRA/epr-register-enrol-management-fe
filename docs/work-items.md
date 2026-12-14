@@ -233,7 +233,7 @@ never from a check on its category:
   RA-499: `cardAlwaysShowsRequestCount` shows "(1 request)" for a
   single-request submission (other types show a count only above 1), and
   `cardHidesRegistrationNumber` drops the registration number line for a type
-  with no site (the tonnage band upgrade).
+  with no site that, like the ORS cards, shows none (the tonnage band upgrade).
 
 A type may also supply `buildApplicationSummary({ workItem })`, the view
 model for its Application summary; the detail controller uses it in place of
@@ -459,12 +459,14 @@ neither its status nor when it was accredited from.
 `upgrade-tonnage-band/module.js` ("Upgrade tonnage") is management-be's
 `upgrade-tonnage-band` type (RA-497): one request per submission, no site.
 Its card has the in-year change modifier, "(1 request)" after the submission
-reference, and no site or registration number line; the Application type
-filter's existing `tonnage-band-upgrade` option finds it. Its header
+reference, and, as an ORS card, no registration or accreditation number
+(with no site, it has no site line either); the Application type filter's
+existing `tonnage-band-upgrade` option finds it. Its header
 (`routes/upgrade-tonnage-band/case-header.js`) is titled with the
 organisation and its number (there is no site), with the ORS header's meta
-items, the charge from the top-level `payload.chargePence`, and a Submitted
-date. Its tabs are the ORS types' (Application summary, Accreditation
+items (material before accreditation number) and the charge from the
+top-level `payload.chargePence`; no Submitted date, so it keeps to two rows.
+Its tabs are the ORS types' (Application summary, Accreditation
 summary, Related change applications, Application history): the design's
 "Request summary" and "Related request" keep the existing names. Its
 Application summary (`application-summary.js`, `detail-v1.njk`) is the

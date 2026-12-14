@@ -23,11 +23,12 @@ const DETAIL_TEMPLATE_V1 = 'upgrade-tonnage-band/detail-v1'
  * in-year change on the Standard workflow, one work item per request (never
  * split per site), charged the band fee difference plus an admin fee.
  *
- * Its card has no site line and no registration number (there is no site),
- * and always shows its request count, "(1 request)". Its tabs are the ORS
- * types' (Application summary, Accreditation summary, Related change
- * applications, Application history). Its header is the organisation, with
- * the charge and payment date as add-ORS's and the submitted date. Its
+ * Its card shows the reference numbers an ORS card does, which is none: an
+ * ORS card has its site line in place of the registration number and no
+ * accreditation number, and there is no site. It always shows its request
+ * count, "(1 request)". Its tabs are the ORS types' (Application summary,
+ * Accreditation summary, Related change applications, Application history). Its header is the organisation, with
+ * the charge and payment date as add-ORS's and no submitted date. Its
  * Application summary compares the band before and after.
  *
  * It opts into the shared Standard lifecycle with management-be's type-less
@@ -62,7 +63,8 @@ export const upgradeTonnageBandType = {
   cardAlwaysShowsSubmittedOn: true,
   // The Figma card shows "(1 request)" for its single-request submission.
   cardAlwaysShowsRequestCount: true,
-  // No site and no registration number line: the org line names the operator.
+  // As an ORS card: no registration or accreditation number. There is no
+  // site line to stand in its place, so the org line names the operator.
   cardHidesRegistrationNumber: true,
   standardLifecycle: {
     // Both at the top of the payload: there is no site.
@@ -81,11 +83,11 @@ export const upgradeTonnageBandType = {
     contactConfirmedBanners: {
       approved: {
         title: 'Request granted',
-        text: 'The applicant has been contacted and request is granted.'
+        text: 'The applicant has been contacted and the request is granted.'
       },
       rejected: {
         title: 'Request refused',
-        text: 'The applicant has been contacted and request is refused.'
+        text: 'The applicant has been contacted and the request is refused.'
       }
     }
   }
