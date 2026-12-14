@@ -198,7 +198,7 @@ function anUpdateItem({ stateId = 'submitted', assignedToName = null } = {}) {
     id: ID,
     typeId: 'update-overseas-site',
     stateId,
-    templateVersion: 'v1',
+    templateVersion: 'v2',
     submittedAt: '2027-02-11T10:00:00Z',
     lastModifiedAt: '2027-02-11T10:00:00Z',
     assignedToId: assignedToName ? 'test-standard-id' : null,
@@ -429,9 +429,9 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       ])
     })
 
-    // RA-667 task 014: an ORS update still can't be queried; that is RA-856.
+    // RA-856: an ORS update is queried as an add-ORS is.
     test.each(['submitted', 'duly-made', 'assessment-started'])(
-      'offers no Query in a %s application assigned to the user',
+      'offers Query in a %s application assigned to the user',
       async (stateId) => {
         const item = anUpdateItem()
         Object.assign(item, {
@@ -442,7 +442,31 @@ describe('RA-767 / RA-782: ORS update applications', () => {
 
         const $ = await detailPage(item)
 
-        expect($('[data-testid="action-query"]')).toHaveLength(0)
+        expect($('[data-testid="action-query"]')).toHaveLength(1)
+      }
+    )
+
+    // RA-856: a missing flag reads as approved, as the summary and the operator
+    // backend read it, so only an explicit false drops the BES part.
+    test.each([
+      [true, 'Overseas reprocessing site and BES evidence'],
+      [undefined, 'Overseas reprocessing site and BES evidence'],
+      [false, 'Overseas reprocessing site']
+    ])(
+      'the query form scope for selected=%s is %s',
+      async (selected, scope) => {
+        const item = anUpdateItem()
+        item.payload.site.selected = selected
+        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+
+        const { result, statusCode } = await server.inject({
+          method: 'GET',
+          url: `/work-items/${ID}/query`
+        })
+        const $ = cheerio.load(result)
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(squash($('[data-testid="query-scope"]').text())).toBe(scope)
       }
     )
 

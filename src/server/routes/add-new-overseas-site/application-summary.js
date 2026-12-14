@@ -1,4 +1,4 @@
-import { buildOperatorResponse } from '#/server/routes/add-overseas-site/operator-response.js'
+import { buildOperatorResponse } from '#/server/routes/work-items/operator-response.js'
 import {
   grantedSiteNumber,
   validFromEntry
@@ -68,7 +68,13 @@ function addedInterimSites(site) {
     : []
   return withShortAddressOnlyForRepeatedNames(
     changes
-      .filter((change) => change?.action === 'add' && change.proposed)
+      // An addition the operator removed in a query response is no longer one.
+      .filter(
+        (change) =>
+          change?.action === 'add' &&
+          change.proposed &&
+          !change.removedInQueryResponse
+      )
       .map((change) =>
         buildOrsInterimSite({
           ...change.proposed,

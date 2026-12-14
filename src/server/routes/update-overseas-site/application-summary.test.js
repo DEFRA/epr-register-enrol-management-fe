@@ -638,3 +638,35 @@ describe('buildUpdateOverseasSiteSummary: a registered ORS (RA-683)', () => {
     expect(rows['repatriated-loads']).toBeDefined()
   })
 })
+
+// RA-856: the operator's response to a query is shown beside the update.
+describe('operator response (RA-856)', () => {
+  const response = {
+    responderContactDetails: { fullName: 'Ola Nowak' },
+    siteChanges: { siteName: { from: 'Old Name', to: 'New Name' } }
+  }
+
+  test.each([true, false])(
+    'is built from the latest query response (selected %s)',
+    (selected) => {
+      const summary = buildUpdateOverseasSiteSummary({
+        workItem: {
+          id: 'wi-1',
+          payload: {
+            site: aSite({ selected }),
+            latestQueryResponse: response
+          }
+        }
+      })
+
+      expect(summary.operatorResponse.submittedBy).toBe('Ola Nowak')
+      expect(summary.operatorResponse.changes).toEqual([
+        expect.objectContaining({ key: 'siteName', newValue: 'New Name' })
+      ])
+    }
+  )
+
+  test('is null before the operator has responded', () => {
+    expect(summaryFor(aSite()).operatorResponse).toBeNull()
+  })
+})
