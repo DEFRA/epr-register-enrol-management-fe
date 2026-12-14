@@ -426,6 +426,22 @@ describe('RA-739: #buildAddOverseasSiteSummary', () => {
         })
       })
 
+      test('an added site the operator removed in a query response is not listed', () => {
+        const removed = aSite({
+          interimSiteChanges: [
+            {
+              changeId: 'c9',
+              action: 'add',
+              removedInQueryResponse: 'round-1',
+              proposed: anInterimSite({ siteName: 'Nice Hub' })
+            }
+          ]
+        })
+        expect(
+          summaryFor(removed).interimSites.map((s) => s.siteName)
+        ).not.toContain('Nice Hub')
+      })
+
       test('an added site follows, with Site number "-" until the grant numbers it', () => {
         const interimSites = summaryFor(site).interimSites
         expect(interimSites).toHaveLength(3)

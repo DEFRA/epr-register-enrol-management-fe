@@ -37,6 +37,22 @@
         {% endfor %}
       </dl>
     {% endfor %}
+    {% if response.addedInterimSites.length or response.removedInterimSites.length %}
+      <dl class="govuk-summary-list" data-testid="operator-response-interim-structure">
+        {% for added in response.addedInterimSites %}
+          <div class="govuk-summary-list__row" data-testid="operator-response-added-interim-{{ added.key }}">
+            <dt class="govuk-summary-list__key">New interim site</dt>
+            <dd class="govuk-summary-list__value"><strong>{{ added.line }}</strong></dd>
+          </div>
+        {% endfor %}
+        {% for removed in response.removedInterimSites %}
+          <div class="govuk-summary-list__row" data-testid="operator-response-removed-interim-{{ removed.key }}">
+            <dt class="govuk-summary-list__key">Removed interim site{% if removed.siteNumber %} {{ removed.siteNumber }}{% endif %}</dt>
+            <dd class="govuk-summary-list__value"><strong>{{ removed.line }}</strong></dd>
+          </div>
+        {% endfor %}
+      </dl>
+    {% endif %}
     {% if response.besFiles.length %}
       <h3 class="govuk-heading-s">New BES evidence</h3>
       <ul class="govuk-list" data-testid="operator-response-bes-files">
