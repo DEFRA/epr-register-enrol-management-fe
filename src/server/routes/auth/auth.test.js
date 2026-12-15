@@ -716,3 +716,105 @@ describe('Entra ID button absent without credentials', () => {
     expect(result).not.toContain('data-testid="entra-id-login"')
   })
 })
+// RA-880: ENTRA_RESPONSE_MODE=query, for setups where the browser cannot send
+// the cross-site cookies form_post needs (plain http on a host other than
+// localhost, as in the e2e compose stack). The code comes back in the URL.
+describe('Entra ID sign-in with ENTRA_RESPONSE_MODE=query', () => {
+  let queryServer
+  let identityProvider
+
+  beforeAll(async () => {
+    const overrides = {
+      'auth.azureEntraId.clientId': 'test-client-id',
+      'auth.azureEntraId.discoveryUrl': STUB_PROVIDER.discoveryUrl,
+      'auth.azureEntraId.responseMode': 'query'
+    }
+    vi.spyOn(config, 'get').mockImplementation((key) =>
+      key in overrides ? overrides[key] : realConfigGet(key)
+    )
+    identityProvider = await createEntraIdentityProvider({
+      origins: {
+        external: 'http://localhost:3200',
+        internal: 'http://entra-stub:3200'
+      },
+      clientId: 'test-client-id',
+      roles: [config.get('auth.azureEntraId.regulatorRoleValue')]
+    })
+    vi.stubGlobal('fetch', identityProvider.fetchStub)
+    queryServer = await createServer()
+    await queryServer.initialize()
+  })
+
+  afterAll(async () => {
+    await queryServer?.stop({ timeout: 0 })
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const signIn = async () => {
+    const login = await queryServer.inject({
+      method: 'GET',
+      url: '/auth/regulator/entra-id'
+    })
+    const state = new URL(login.headers.location).searchParams.get('state')
+    return { login, state }
+  }
+
+  test('asks Entra ID to return the code in the URL', async () => {
+    const { login } = await signIn()
+
+    const authorizeUrl = new URL(login.headers.location)
+    expect(authorizeUrl.searchParams.get('response_mode')).toBe('query')
+  })
+
+  test('keeps the sign-in cookie SameSite=Lax, so it works over plain http', async () => {
+    const { login } = await signIn()
+
+    const cookie = login.headers['set-cookie'].find((c) =>
+      c.startsWith('hapi-auth-oidc=')
+    )
+    expect(cookie).toContain('SameSite=Lax')
+    expect(cookie).not.toContain('SameSite=None')
+  })
+
+  test('a full sign-in: the code arrives in a GET and starts a session', async () => {
+    const { login, state } = await signIn()
+
+    const callback = await queryServer.inject({
+      method: 'GET',
+      url: `/auth/regulator/callback?${new URLSearchParams({ code: 'the-code', state })}`,
+      headers: { cookie: cookieNamed(login, 'hapi-auth-oidc') }
+    })
+
+    expect(callback.statusCode).toBe(statusCodes.redirect)
+    expect(callback.headers.location).toBe('/work-items')
+  })
+
+  test('the callback does not accept a POST in this mode', async () => {
+    const callback = await queryServer.inject({
+      method: 'POST',
+      url: '/auth/regulator/callback',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      payload: new URLSearchParams({ code: 'c', state: 's' }).toString()
+    })
+
+    expect(callback.statusCode).toBe(statusCodes.notFound)
+  })
+
+  test('a forged state goes back to login', async () => {
+    const { login } = await signIn()
+
+    const callback = await queryServer.inject({
+      method: 'GET',
+      url: '/auth/regulator/callback?code=the-code&state=forged',
+      headers: { cookie: cookieNamed(login, 'hapi-auth-oidc') }
+    })
+
+    expect(callback.statusCode).toBe(statusCodes.redirect)
+    expect(callback.headers.location).toBe('/auth/regulator/login')
+  })
+})
+
+test('Entra ID returns the code in a form_post body unless configured otherwise', () => {
+  expect(realConfigGet('auth.azureEntraId.responseMode')).toBe('form_post')
+})

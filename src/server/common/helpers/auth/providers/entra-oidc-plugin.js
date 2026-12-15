@@ -5,6 +5,28 @@ import { getEntraDiscoveryUrl } from '#/server/common/helpers/auth/providers/azu
 
 export const ENTRA_CALLBACK_PATH = '/auth/regulator/callback'
 
+const FORM_POST = 'form_post'
+
+const entraResponseMode = (appConfig) =>
+  appConfig.get('auth.azureEntraId.responseMode')
+
+/** The HTTP method Entra ID uses to call the callback in the configured mode. */
+export function entraCallbackMethod(appConfig = config) {
+  return entraResponseMode(appConfig) === FORM_POST ? 'POST' : 'GET'
+}
+
+/**
+ * Cookie security for the sign-in cookies. form_post comes back as a
+ * cross-site POST, which only SameSite=None cookies travel on, and browsers
+ * only accept SameSite=None with Secure. query comes back as a top-level GET,
+ * which Lax cookies travel on, so it needs neither and works over plain http.
+ */
+export function signInCookieSecurity(appConfig = config) {
+  return entraResponseMode(appConfig) === FORM_POST
+    ? { isSecure: true, isSameSite: 'None' }
+    : { isSecure: appConfig.get('session.cookie.secure'), isSameSite: 'Lax' }
+}
+
 // The sign-in cookies only have to live as long as one trip to Entra ID. The
 // return-to cookie (auth-redirect.js) shares this, so it can never outlive the
 // sign-in it belongs to.
@@ -42,12 +64,13 @@ export function createEntraOidcPlugin(appConfig = config) {
         },
         scope: 'openid profile email',
         loginCallbackUri: ENTRA_CALLBACK_PATH,
-        responseMode: 'form_post',
+        responseMode: entraResponseMode(appConfig),
         externalBaseUrl: appConfig.get('auth.callbackBaseUrl')
       },
       cookieOptions: {
         password: appConfig.get('session.cookie.password'),
-        ttl: SIGN_IN_COOKIE_TTL_MS
+        ttl: SIGN_IN_COOKIE_TTL_MS,
+        ...signInCookieSecurity(appConfig)
       }
     }
   }

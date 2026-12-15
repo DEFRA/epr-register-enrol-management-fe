@@ -1,6 +1,9 @@
 import { config } from '#/config/config.js'
 import { registerPostLoginRedirectCookie } from '#/server/common/helpers/auth/auth-redirect.js'
-import { ENTRA_CALLBACK_PATH } from '#/server/common/helpers/auth/providers/entra-oidc-plugin.js'
+import {
+  ENTRA_CALLBACK_PATH,
+  entraCallbackMethod
+} from '#/server/common/helpers/auth/providers/entra-oidc-plugin.js'
 import { isEntraIdConfigured } from '#/server/common/helpers/auth/providers/azure-entra-id.js'
 import {
   regulatorLoginController,
@@ -66,7 +69,7 @@ export const authRoutes = {
               handler: regulatorLoginController
             },
             {
-              method: 'POST',
+              method: entraCallbackMethod(),
               path: ENTRA_CALLBACK_PATH,
               options: { auth: false },
               handler: regulatorCallbackController
@@ -86,7 +89,7 @@ export const authRoutes = {
           handler: regulatorLoginController
         },
         {
-          method: 'POST',
+          method: entraCallbackMethod(),
           path: ENTRA_CALLBACK_PATH,
           options: { auth: false },
           handler: regulatorCallbackController

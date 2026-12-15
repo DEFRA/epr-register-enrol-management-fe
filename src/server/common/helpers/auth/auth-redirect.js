@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
 import { config } from '#/config/config.js'
-import { SIGN_IN_COOKIE_TTL_MS } from '#/server/common/helpers/auth/providers/entra-oidc-plugin.js'
+import {
+  SIGN_IN_COOKIE_TTL_MS,
+  signInCookieSecurity
+} from '#/server/common/helpers/auth/providers/entra-oidc-plugin.js'
 
 import {
   ROLE_STANDARD,
@@ -17,9 +20,9 @@ const REDIRECT_SESSION_KEY = 'postLoginRedirect'
 export const POST_LOGIN_REDIRECT_COOKIE = 'postLoginRedirect'
 
 /**
- * RA-880: declares the return-to cookie. It is SameSite=None (and so Secure)
- * because Entra ID returns with a cross-site POST, which the SameSite=Lax
- * session cookie is not sent with. Encrypted and signed, so it cannot be
+ * RA-880: declares the return-to cookie. With form_post it is SameSite=None
+ * (and so Secure) because Entra ID returns with a cross-site POST, which the
+ * SameSite=Lax session cookie is not sent with. Encrypted and signed, so it cannot be
  * tampered with, and the target is checked again before it is used.
  */
 export function registerPostLoginRedirectCookie(server) {
@@ -28,9 +31,8 @@ export function registerPostLoginRedirectCookie(server) {
     password: config.get('session.cookie.password'),
     ttl: SIGN_IN_COOKIE_TTL_MS,
     path: '/',
-    isSecure: true,
     isHttpOnly: true,
-    isSameSite: 'None',
+    ...signInCookieSecurity(),
     ignoreErrors: true,
     clearInvalid: true
   })
