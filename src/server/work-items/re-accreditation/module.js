@@ -33,7 +33,7 @@ export const reAccreditationType = {
   // Mirrors `ReAccreditationType.TemplateVersion` in the backend, which is
   // the value actually stamped onto work items. Keep the two in lock-step
   // and add the matching entry to the detail-template map below.
-  templateVersion: 'v19',
+  templateVersion: 'v20',
   // RA-739. Re-accreditation follows the shared Standard workflow.
   initialState: standardWorkflow.initialState,
   states: standardWorkflow.states,
@@ -111,6 +111,13 @@ export const reAccreditationModule = {
     //      it, so starting a case keeps it "Duly made"; and `sla-extend`
     //      from it to `assessment-in-progress` (not caller-invocable), so a
     //      deadline change on a started case still ends at "Updated".
+    // v19: RA-000 the four `query-during-*` transitions made
+    //      non-caller-invocable (only the query service applies them).
+    // v20: RA-884 backend added `duly-make-during-query` (queried ->
+    //      queried) and `close-query-for-determination` (queried ->
+    //      awaiting-decision), both not caller-invocable, with a
+    //      ReAccreditationQueryDeterminationSnapshotMigration. Mirrored in
+    //      `core/standard-workflow.js`.
     //
     // ⚠ RA-316. v10 MUST STAY REGISTERED PERMANENTLY, not just through the
     // release. The backend's snapshot migration restamps live items to v11
@@ -157,7 +164,8 @@ export const reAccreditationModule = {
       v16: DETAIL_TEMPLATE_V1,
       v17: DETAIL_TEMPLATE_V1,
       v18: DETAIL_TEMPLATE_V1,
-      v19: DETAIL_TEMPLATE_V1
+      v19: DETAIL_TEMPLATE_V1,
+      v20: DETAIL_TEMPLATE_V1
     })
 
     // RA-372. Continue-review flow: the onward path out of `updated` once

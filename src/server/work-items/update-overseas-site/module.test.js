@@ -21,7 +21,7 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
       id: 'update-overseas-site',
       displayName: 'Update ORS',
       category: 'in-year-change',
-      templateVersion: 'v2',
+      templateVersion: 'v3',
       cardAlwaysShowsSubmittedOn: true
     })
     expect(updateOverseasSiteType.initialState).toBe(
@@ -89,6 +89,10 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
       'update-overseas-site/detail-v1'
     )
     expect(resolveDetailTemplate('update-overseas-site', 'v2')).toBe(
+      'update-overseas-site/detail-v2'
+    )
+    // RA-884: v3's transitions are never offered, so it reuses v2's.
+    expect(resolveDetailTemplate('update-overseas-site', 'v3')).toBe(
       'update-overseas-site/detail-v2'
     )
     expect(() =>

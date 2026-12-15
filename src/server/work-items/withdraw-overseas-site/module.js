@@ -39,9 +39,10 @@ export const withdrawOverseasSiteType = {
   id: 'withdraw-overseas-site',
   displayName: 'Withdraw approved ORS',
   category: IN_YEAR_CHANGE_CATEGORY,
-  // management-be's `WithdrawOverseasSiteType` keeps the default template
-  // version. Keep the two in lock-step.
-  templateVersion: 'v1',
+  // Mirrors management-be's `WithdrawOverseasSiteType.TemplateVersion` (v2
+  // since RA-884). Keep the two in lock-step: an unregistered version falls
+  // back to the generic detail page.
+  templateVersion: 'v2',
   initialState: standardWorkflow.initialState,
   states: standardWorkflow.states,
   transitions: standardWorkflow.transitions,
@@ -94,7 +95,14 @@ export const withdrawOverseasSiteModule = {
   type: withdrawOverseasSiteType,
   async register(server) {
     registerModuleDetailTemplates(withdrawOverseasSiteType.id, {
-      v1: DETAIL_TEMPLATE_V1
+      v1: DETAIL_TEMPLATE_V1,
+      // RA-884 (management-be v2) added the non-caller-invocable
+      // `duly-make-during-query` and `close-query-for-determination`
+      // transitions (`core/standard-workflow.js`). Neither is ever offered
+      // as an action, and the queried Duly make / Make determination CTAs are
+      // gated by `originStateId` whatever the version, so the page asserts
+      // nothing new: it reuses the previous template, as add-ORS v2 did.
+      v2: DETAIL_TEMPLATE_V1
     })
     server.route(buildStandardLifecycleRoutes(withdrawOverseasSiteType.id))
   }

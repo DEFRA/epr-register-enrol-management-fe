@@ -30,7 +30,7 @@ describe('withdraw-overseas-site module (RA-813)', () => {
       id: 'withdraw-overseas-site',
       displayName: 'Withdraw approved ORS',
       category: 'in-year-change',
-      templateVersion: 'v1',
+      templateVersion: 'v2',
       cardAlwaysShowsSubmittedOn: true
     })
     expect(withdrawOverseasSiteType.initialState).toBe(
@@ -75,9 +75,11 @@ describe('withdraw-overseas-site module (RA-813)', () => {
 
     await withdrawOverseasSiteModule.register(server)
 
-    expect(resolveDetailTemplate('withdraw-overseas-site', 'v1')).toBe(
-      'withdraw-overseas-site/detail-v1'
-    )
+    for (const version of ['v1', 'v2']) {
+      expect(resolveDetailTemplate('withdraw-overseas-site', version)).toBe(
+        'withdraw-overseas-site/detail-v1'
+      )
+    }
     expect(() =>
       assertCurrentTemplateVersionIsRegistered(
         withdrawOverseasSiteType.id,

@@ -21,7 +21,7 @@ describe('reAccreditationModule', () => {
   test('declares the expected stable identity and template version', () => {
     expect(reAccreditationType.id).toBe('re-accreditation')
     expect(reAccreditationType.displayName).toBe('Re-accreditation')
-    expect(reAccreditationType.templateVersion).toBe('v19')
+    expect(reAccreditationType.templateVersion).toBe('v20')
     expect(reAccreditationType.initialState.id).toBe('submitted')
   })
 
@@ -215,6 +215,9 @@ describe('reAccreditationModule', () => {
       .sort()
 
     expect(serverResolved).toEqual([
+      // RA-884 (v20). Applied only inside the decision endpoint's write, after
+      // it pushes the close to the operator journey.
+      'close-query-for-determination',
       // RA-527. Step 2 of an approval: the confirm-contact endpoint applies
       // it, because it pushes to the operator journey before the write.
       'confirm-contact-approved',
@@ -228,6 +231,8 @@ describe('reAccreditationModule', () => {
       // duly making carries a payment date that the generic
       // `/actions/{actionId}` route has nowhere to put.
       'duly-make',
+      // RA-884 (v20). Duly making whilst queried, for the same reason.
+      'duly-make-during-query',
       // RA-527. Step 1 of an approval: the decision endpoint applies it,
       // because it mints the accreditation number in the same write.
       'make-determination-approved',
@@ -393,6 +398,7 @@ describe('reAccreditationModule', () => {
     expect(
       reAccreditationType.transitions.map((t) => t.actionId).sort()
     ).toEqual([
+      'close-query-for-determination',
       'confirm-contact-approved',
       'confirm-contact-rejected',
       'continue-review-during-assessment',
@@ -400,6 +406,7 @@ describe('reAccreditationModule', () => {
       'continue-review-during-duly-made',
       'continue-review-during-duly-making',
       'duly-make',
+      'duly-make-during-query',
       'make-determination-approved',
       'make-determination-rejected',
       'query-during-assessment',

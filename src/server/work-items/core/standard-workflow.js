@@ -115,6 +115,21 @@ const TRANSITIONS = [
     toStateId: 'duly-made',
     callerInvocable: false
   },
+  // RA-884 (management-be: re-accreditation v20, add-ORS v4, update-ORS v3,
+  // add-new-ORS v2, withdraw-ORS v2). Duly making whilst a query raised
+  // before duly making is open: a self-loop, so the query stays open and its
+  // origin becomes duly made. Applied only by the type's duly-make endpoint
+  // (it records the payment date and starts the SLA clock), hence
+  // `callerInvocable: false`. Mirrored to keep this list complete; the Duly
+  // make CTA on a queried item is gated by `originStateId` against
+  // `duly-make`'s from-state (`duly-making/eligibility.js`), not by this.
+  {
+    actionId: 'duly-make-during-query',
+    displayName: 'Duly make',
+    fromStateId: STATE_QUERIED,
+    toStateId: STATE_QUERIED,
+    callerInvocable: false
+  },
   // RA-410 / RA-595. `startsOnSelfAssign: true` is what makes "Assign to
   // yourself and start" actually start anything. The generic self-assign handler reads
   // this marker via `core/engine.js#resolveSelfAssignTransition` and applies
@@ -229,6 +244,20 @@ const TRANSITIONS = [
     actionId: 'submit-for-decision',
     displayName: 'Submit for decision',
     fromStateId: STATE_ASSESSMENT_IN_PROGRESS,
+    toStateId: STATE_AWAITING_DECISION,
+    callerInvocable: false
+  },
+  // RA-884 (same management-be versions as `duly-make-during-query`). A
+  // determination's close of an open query raised once the item was duly
+  // made: queried -> awaiting-decision, recorded by the decision endpoint in
+  // the determination's own write, after it pushes the close to the operator
+  // journey. `callerInvocable: false` so the generic action route cannot
+  // close a query with no determination. The Make determination CTA on a
+  // queried item is gated by `originStateId` (`decision/eligibility.js`).
+  {
+    actionId: 'close-query-for-determination',
+    displayName: 'Query closed by determination',
+    fromStateId: STATE_QUERIED,
     toStateId: STATE_AWAITING_DECISION,
     callerInvocable: false
   },
