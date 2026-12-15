@@ -1233,6 +1233,12 @@ describe('add-ORS query (RA-698)', () => {
       expect.stringContaining('Overseas reprocessing site and BES evidence')
     )
     expect(result).toEqual(expect.stringContaining('name="reason"'))
+    expect(result).toEqual(
+      expect.stringContaining(
+        'The reason you provide is for internal use only.'
+      )
+    )
+    expect(result).not.toEqual(expect.stringContaining('sent to the operator'))
     expect(result).not.toEqual(expect.stringContaining('name="sections"'))
     expect(result).not.toEqual(expect.stringContaining('type="checkbox"'))
   })
