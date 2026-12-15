@@ -222,15 +222,11 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         'Application status: Not started',
         'Assigned to: Unassigned',
         `Due date: ${NO_VALUE}`,
-        'Material: Plastic',
         'Accreditation number: A26EX5005110001PL',
+        'Material: Plastic',
         'Charge: £1,738.00',
         'Payment date: 12 Feb 2027'
       ])
-      // RA-497: a wider second column keeps the accreditation number on one line.
-      expect($('[data-testid="case-header-meta"]').attr('class')).toBe(
-        'app-case-header__meta app-case-header__meta--upgrade-tonnage-band'
-      )
     })
 
     test('has the in-year change tabs, with Application summary active and one related application', async () => {

@@ -77,19 +77,6 @@
       minmax(0, 1.75fr) minmax(0, 1fr) minmax(0, 1.25fr)
       minmax(0, 1fr);
   }
-
-  // RA-497. The tonnage band upgrade puts its accreditation number in the
-  // second column (under the status) and only "Upgrade tonnage" and the
-  // material in the first, so it moves width from the first column to the
-  // second to keep "Accreditation number:" and its value on one line:
-  //
-  //   Application type | Application status   | Assigned to | Due date
-  //   Material         | Accreditation number | Charge      | Payment date
-  .app-case-header__meta--upgrade-tonnage-band {
-    grid-template-columns:
-      minmax(0, 1.25fr) minmax(0, 1.5fr) minmax(0, 1.25fr)
-      minmax(0, 1fr);
-  }
 }
 
 .app-case-header__meta-label {

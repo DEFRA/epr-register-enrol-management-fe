@@ -464,7 +464,8 @@ reference, and, as an ORS card, no registration or accreditation number
 existing `tonnage-band-upgrade` option finds it. Its header
 (`routes/upgrade-tonnage-band/case-header.js`) is titled with the
 organisation and its number (there is no site), with the ORS header's meta
-items (material before accreditation number) and the charge from the
+items in the ORS header's places (accreditation number, then material, as
+every type's header orders them) and the charge from the
 top-level `payload.chargePence`; no Submitted date, so it keeps to two rows.
 Its tabs are the ORS types' (Application summary, Accreditation
 summary, Related change applications, Application history): the design's

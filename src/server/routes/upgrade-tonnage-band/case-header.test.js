@@ -48,7 +48,7 @@ describe('RA-838: tonnage band upgrade case header', () => {
     expect(header.organisationId).toBe(500511)
   })
 
-  test('AC10: has the type, status, assignee, due date, material, accreditation number, charge and payment date, in two rows of four and no submitted date', () => {
+  test('AC10: has the type, status, assignee, due date, accreditation number, material, charge and payment date, in two rows of four and no submitted date', () => {
     const header = headerFor({
       accreditationReference: 'A26EX5005110001PL',
       material: 'Plastic',
@@ -61,14 +61,11 @@ describe('RA-838: tonnage band upgrade case header', () => {
       ['status', 'Application status', 'submitted'],
       ['assigned-to', 'Assigned to', 'Unassigned'],
       ['due-on', 'Due date', NO_VALUE],
-      ['material', 'Material', 'Plastic'],
       ['accreditation-number', 'Accreditation number', 'A26EX5005110001PL'],
+      ['material', 'Material', 'Plastic'],
       ['charge', 'Charge', '£1,738.00'],
       ['payment-date', 'Payment date', '12 Feb 2027']
     ])
-    expect(header.metaClasses).toBe(
-      'app-case-header__meta--upgrade-tonnage-band'
-    )
   })
 
   test('reads the charge from the top of the payload, not a site', () => {

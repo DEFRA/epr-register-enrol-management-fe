@@ -10,8 +10,6 @@
 {#                                                                     #}
 {# RA-739. A case type can supply a `caption` (shown above the title)  #}
 {# and its own `title`, which replaces the organisation name and ID.   #}
-{# RA-497. It can also supply `metaClasses` for the meta grid, to size  #}
-{# its columns for its own items.                                      #}
 {#                                                                     #}
 {# All values arrive pre-formatted from `buildCaseHeader()`; this       #}
 {# template does no data access and no formatting, so it stays safe to  #}
@@ -47,7 +45,7 @@
       {%- endif -%}
     </h1>
 
-    <dl class="app-case-header__meta{% if params.metaClasses %} {{ params.metaClasses }}{% endif %}" data-testid="case-header-meta">
+    <dl class="app-case-header__meta" data-testid="case-header-meta">
       {% for entry in params.meta %}
         <div class="app-case-header__meta-item">
           <dt class="app-case-header__meta-label">{{ entry.label }}:</dt>
