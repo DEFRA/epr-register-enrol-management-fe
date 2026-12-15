@@ -472,7 +472,7 @@ summary, Related change applications, Application history): the design's
 Application summary (`application-summary.js`, `detail-v1.njk`) is the
 design's "Requested" table: one Detail | Previous | Requested row, "Tonnage
 band", from `payload.tonnageBand.fromBand` / `toBand` (labelled by the shared
-`tonnageBandLabel`), tagged "Changed". The Related tab lists the request
+`tonnageBandLabel`), with no "Changed" tag (RA-497). The Related tab lists the request
 itself, its site "-". Its lifecycle reads the charge and payment reference
 from the top of the payload, so Duly make asks for a payment date when
 management-be says it is charged; no valid from date (`effectiveDate:
@@ -499,12 +499,12 @@ The page supports filter, search and pagination (RA-93):
   both or neither means either applicant type (see `list-filters.js`).
 - Application type filter (RA-299, flattened by RA-863) — one flat list of
   checkboxes, in order: Re-accreditation, New ORS, Update ORS, Withdraw ORS,
-  Tonnage band upgrade. The ticked options are OR'd and sent as the union of
+  Upgrade tonnage. The ticked options are OR'd and sent as the union of
   their `typeIds` (see `list-filters.js`). Types with no work item type yet
   (Accreditation, Registration application, Payment of annual registration
   fee) are not offered until each is built; their old values in URLs or the
-  session are ignored. Tonnage band upgrade is offered by decision and returns
-  no results until its type exists.
+  session are ignored. Upgrade tonnage (value `tonnage-band-upgrade`) lists
+  the `upgrade-tonnage-band` work items.
 - Application reference search (RA-863) — param `applicationReference`; a
   text box labelled "Application or submission reference" (no hint) in its
   own section, headed "Application reference", directly below Application

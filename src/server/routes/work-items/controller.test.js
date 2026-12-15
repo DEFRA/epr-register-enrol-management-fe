@@ -2794,7 +2794,7 @@ describe('#workItemListController', () => {
       ['new-ors', 'New ORS'],
       ['update-ors', 'Update ORS'],
       ['withdraw-ors', 'Withdraw ORS'],
-      ['tonnage-band-upgrade', 'Tonnage band upgrade']
+      ['tonnage-band-upgrade', 'Upgrade tonnage']
     ]
     const ALL_TYPE_IDS = [
       're-accreditation',

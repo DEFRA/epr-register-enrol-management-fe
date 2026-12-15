@@ -5,15 +5,13 @@
 {# lifecycle detail page with no generic actions, so no Query), with   #}
 {# the application data replaced by the design's "Requested" section:  #}
 {# one Detail | Previous | Requested row for the tonnage band, the     #}
-{# requested band in bold and tagged "Changed" (as text under the      #}
-{# label, so it does not rely on colour), as the ORS update's compare  #}
-{# table does.                                                          #}
+{# requested band in bold. Unlike the ORS update's compare table, the  #}
+{# row carries no "Changed" tag (RA-497 manual test); `data-changed`   #}
+{# still says whether the band differs.                                #}
 {#                                                                      #}
 {# `data-state-id` carries the raw state id for the journey tests.      #}
 {# ------------------------------------------------------------------- #}
 {% extends 'work-items/ors-detail-layout.njk' %}
-
-{% from "govuk/components/tag/macro.njk" import govukTag %}
 
 {% block content %}
   <div data-testid="upgrade-tonnage-band-detail"
@@ -40,9 +38,6 @@
             data-changed="{{ 'true' if row.changed else 'false' }}">
           <th scope="row" class="govuk-table__header">
             {{ row.label }}
-            {% if row.changed %}
-              <br>{{ govukTag({ text: "Changed", classes: "govuk-tag--blue", attributes: { "data-testid": "upgrade-tonnage-band-changed-" + row.key } }) }}
-            {% endif %}
           </th>
           <td class="govuk-table__cell" data-testid="upgrade-tonnage-band-previous-{{ row.key }}">{{ row.previous }}</td>
           <td class="govuk-table__cell" data-testid="upgrade-tonnage-band-requested-{{ row.key }}"><strong>{{ row.requested }}</strong></td>

@@ -183,7 +183,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
       expect(card.hasClass('app-application-card--in-year-change')).toBe(true)
     })
 
-    test('the Tonnage band upgrade filter asks management-be for this type', async () => {
+    test('the Upgrade tonnage filter asks management-be for this type', async () => {
       await listPage(
         '/work-items?applicationType=tonnage-band-upgrade&filtersApplied=1'
       )
@@ -274,7 +274,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
       }
     )
 
-    test('the Request summary compares the tonnage band, Previous against Requested, tagged Changed', async () => {
+    test('the Request summary compares the tonnage band, Previous against Requested, with no Changed tag', async () => {
       const $ = await detailPage()
 
       expect(
@@ -292,9 +292,8 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         ['col', 'Requested']
       ])
       const row = $('[data-testid="upgrade-tonnage-band-row-tonnage-band"]')
-      expect(squash(row.find('th[scope="row"]').text())).toBe(
-        'Tonnage band Changed'
-      )
+      expect(squash(row.find('th[scope="row"]').text())).toBe('Tonnage band')
+      expect(row.attr('data-changed')).toBe('true')
       expect(
         squash(
           $('[data-testid="upgrade-tonnage-band-previous-tonnage-band"]').text()
@@ -305,11 +304,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
       )
       expect(squash(requested.text())).toBe('Up to 5,000 tonnes')
       expect(requested.find('strong')).toHaveLength(1)
-      expect(
-        $('[data-testid="upgrade-tonnage-band-changed-tonnage-band"]').hasClass(
-          'govuk-tag--blue'
-        )
-      ).toBe(true)
+      expect(row.find('.govuk-tag')).toHaveLength(0)
     })
 
     test('the Accreditation summary tab reads the accreditation', async () => {
