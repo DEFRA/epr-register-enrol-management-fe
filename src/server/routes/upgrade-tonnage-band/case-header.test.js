@@ -66,6 +66,9 @@ describe('RA-838: tonnage band upgrade case header', () => {
       ['charge', 'Charge', '£1,738.00'],
       ['payment-date', 'Payment date', '12 Feb 2027']
     ])
+    expect(header.metaClasses).toBe(
+      'app-case-header__meta--upgrade-tonnage-band'
+    )
   })
 
   test('reads the charge from the top of the payload, not a site', () => {

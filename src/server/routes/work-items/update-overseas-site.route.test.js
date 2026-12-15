@@ -427,6 +427,10 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         'Charge: -',
         'Payment date: -'
       ])
+      // RA-497: only the tonnage band upgrade resizes the meta grid.
+      expect($('[data-testid="case-header-meta"]').attr('class')).toBe(
+        'app-case-header__meta'
+      )
     })
 
     // RA-856: an ORS update is queried as an add-ORS is.
