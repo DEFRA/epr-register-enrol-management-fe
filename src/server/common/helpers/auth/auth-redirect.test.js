@@ -237,6 +237,20 @@ describe('#popPostLoginRedirect', () => {
   // RA-880: Entra ID returns with a cross-site POST, which the Lax session
   // cookie is not sent with, so the target arrives in its own cookie.
   describe('from the return-to cookie', () => {
+    // RA-880: only the Entra callback reads it. Every other login (the stub
+    // login) must not replay a target left by an abandoned Entra sign-in.
+    const COOKIE_OK = { allowCookie: true }
+
+    test('is ignored unless the caller opts in', () => {
+      const request = {
+        yar: fakeYar(),
+        state: { postLoginRedirect: { target: '/work-items/42', role: null } }
+      }
+      expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(
+        '/work-items'
+      )
+    })
+
     const withCookie = (value, yar = fakeYar()) => ({
       yar,
       state: { postLoginRedirect: value }
@@ -244,9 +258,9 @@ describe('#popPostLoginRedirect', () => {
 
     test('returns the target when the session has none', () => {
       const request = withCookie({ target: '/work-items/42', role: null })
-      expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(
-        '/work-items/42'
-      )
+      expect(
+        popPostLoginRedirect(request, ROLE_STANDARD, '/work-items', COOKIE_OK)
+      ).toBe('/work-items/42')
     })
 
     test('returns the target when the login role matches the required role', () => {
@@ -254,9 +268,9 @@ describe('#popPostLoginRedirect', () => {
         target: '/work-items/42/assign',
         role: ROLE_STANDARD
       })
-      expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(
-        '/work-items/42/assign'
-      )
+      expect(
+        popPostLoginRedirect(request, ROLE_STANDARD, '/work-items', COOKIE_OK)
+      ).toBe('/work-items/42/assign')
     })
 
     test('falls back when the login role does not match the required role', () => {
@@ -264,16 +278,16 @@ describe('#popPostLoginRedirect', () => {
         target: '/backend-status',
         role: ROLE_SUPPORT_READONLY
       })
-      expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(
-        '/work-items'
-      )
+      expect(
+        popPostLoginRedirect(request, ROLE_STANDARD, '/work-items', COOKIE_OK)
+      ).toBe('/work-items')
     })
 
     test('falls back for a protocol-relative target (open-redirect guard)', () => {
       const request = withCookie({ target: '//evil.example', role: null })
-      expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(
-        '/work-items'
-      )
+      expect(
+        popPostLoginRedirect(request, ROLE_STANDARD, '/work-items', COOKIE_OK)
+      ).toBe('/work-items')
     })
 
     test('prefers the session stash when both are present', () => {
@@ -287,9 +301,9 @@ describe('#popPostLoginRedirect', () => {
         { target: '/work-items/from-cookie', role: null },
         yar
       )
-      expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(
-        '/work-items/from-session'
-      )
+      expect(
+        popPostLoginRedirect(request, ROLE_STANDARD, '/work-items', COOKIE_OK)
+      ).toBe('/work-items/from-session')
     })
   })
 

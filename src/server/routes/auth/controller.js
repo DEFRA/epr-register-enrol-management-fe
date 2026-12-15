@@ -27,6 +27,10 @@ const LOGIN_PATH = '/auth/regulator/login'
 const LOGOUT_PATH = '/auth/logout'
 const LOGGED_OUT_PATH = '/auth/logged-out'
 
+// RA-880: the return-to cookie belongs to one Entra sign-in. Whatever way that
+// sign-in ends, it is cleared so a later login cannot pick it up.
+const clearReturnTo = (response) => response.unstate(POST_LOGIN_REDIRECT_COOKIE)
+
 function logWarn(request, msg, data) {
   // hapi-pino exposes request.logger; guard for tests that build a bare
   // request object without one.
@@ -106,13 +110,13 @@ export function createAuthControllers({
       logWarn(request, 'oauth callback: sign-in could not be completed', {
         err
       })
-      return h.redirect(LOGIN_PATH)
+      return clearReturnTo(h.redirect(LOGIN_PATH))
     }
 
     const { claims, idToken } = credentials ?? {}
     if (!claims || !idToken) {
       logWarn(request, 'oauth callback: sign-in returned no id_token claims')
-      return h.redirect(LOGIN_PATH)
+      return clearReturnTo(h.redirect(LOGIN_PATH))
     }
 
     // RA-323 / RA-335: a caseworker holds the regulator Entra ID app role;
@@ -154,14 +158,16 @@ export function createAuthControllers({
       // access-denied page rather than being silently bounced back to
       // login, which looked indistinguishable from a transient sign-in
       // failure.
-      return h
-        .view('error/index', {
-          pageTitle: 'You do not have access to this service',
-          heading: 'You do not have access to this service',
-          message:
-            'Your Microsoft Entra ID account is not set up with the regulator or support user role needed to use this service. Contact your administrator if you believe this is a mistake.'
-        })
-        .code(statusCodes.forbidden)
+      return clearReturnTo(
+        h
+          .view('error/index', {
+            pageTitle: 'You do not have access to this service',
+            heading: 'You do not have access to this service',
+            message:
+              'Your Microsoft Entra ID account is not set up with the regulator or support user role needed to use this service. Contact your administrator if you believe this is a mistake.'
+          })
+          .code(statusCodes.forbidden)
+      )
     }
 
     const user = {
@@ -185,7 +191,8 @@ export function createAuthControllers({
     const redirectTo = popPostLoginRedirect(
       request,
       internalRole,
-      '/work-items'
+      '/work-items',
+      { allowCookie: true }
     )
 
     // Reset the session before storing the authenticated user to defeat
@@ -201,7 +208,7 @@ export function createAuthControllers({
     // RA-462: stamp this session and, if the identity already had one, arm
     // the "you were already signed in elsewhere" note on this new session.
     await markLoginAndNotifyPrevious(request, user.id)
-    return h.redirect(redirectTo).unstate(POST_LOGIN_REDIRECT_COOKIE)
+    return clearReturnTo(h.redirect(redirectTo))
   }
 
   async function logout(request, h) {

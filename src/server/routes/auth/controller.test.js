@@ -55,7 +55,11 @@ function makeResponse(extra = {}) {
 const h = {
   redirect: vi.fn((target) => makeResponse({ redirected: target })),
   view: vi.fn((path, ctx) => {
-    const sealed = { viewPath: path, viewCtx: ctx, statusCode: undefined }
+    const sealed = makeResponse({
+      viewPath: path,
+      viewCtx: ctx,
+      statusCode: undefined
+    })
     sealed.code = (status) => {
       sealed.statusCode = status
       return sealed
@@ -233,6 +237,47 @@ describe('regulatorCallbackController', () => {
     await regulatorCallbackController(request, h)
 
     expect(yar.set).toHaveBeenCalledWith('idToken', 'the-id-token')
+  })
+
+  // RA-880 (review): a stale return-to cookie must not outlive the sign-in it
+  // was made for, or a later stub login could replay it.
+  describe('clears the return-to cookie when the sign-in does not complete', () => {
+    test('the OIDC plugin cannot complete the callback', async () => {
+      const { request } = makeRequest()
+      const oidcCallback = vi.fn(async () => {
+        throw Boom.unauthorized('Missing state in session')
+      })
+      const { regulatorCallbackController } = buildOk({ oidcCallback })
+
+      const result = await regulatorCallbackController(request, h)
+
+      expect(result.unstated).toContain('postLoginRedirect')
+    })
+
+    test('the OIDC plugin returns no claims', async () => {
+      const { request } = makeRequest()
+      const { regulatorCallbackController } = buildOk({
+        oidcCallback: signedIn({ claims: undefined })
+      })
+
+      const result = await regulatorCallbackController(request, h)
+
+      expect(result.unstated).toContain('postLoginRedirect')
+    })
+
+    test('the caller holds neither role, so gets the access-denied page', async () => {
+      const { request } = makeRequest()
+      const { regulatorCallbackController } = buildOk({
+        oidcCallback: signedIn({
+          claims: { oid: 'oid-1', roles: ['SomeOtherRole'] }
+        })
+      })
+
+      const result = await regulatorCallbackController(request, h)
+
+      expect(result.statusCode).toBe(403)
+      expect(result.unstated).toContain('postLoginRedirect')
+    })
   })
 
   // RA-880: the session cookie is not sent on the cross-site callback POST,

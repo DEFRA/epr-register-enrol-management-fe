@@ -144,10 +144,18 @@ export function readPostLoginRedirect(request) {
  * already dropped it as stale, or when the stash was captured on a route
  * that requires a different role than the one this login just established.
  */
-export function popPostLoginRedirect(request, role, fallback) {
+export function popPostLoginRedirect(
+  request,
+  role,
+  fallback,
+  { allowCookie = false } = {}
+) {
+  // RA-880: the return-to cookie is only ever meant for the Entra callback,
+  // which cannot see the session. Any other login (the stub login) must not
+  // pick up a target left behind by an abandoned Entra sign-in.
   const stashed =
     request.yar.get(REDIRECT_SESSION_KEY) ??
-    request.state?.[POST_LOGIN_REDIRECT_COOKIE]
+    (allowCookie ? request.state?.[POST_LOGIN_REDIRECT_COOKIE] : undefined)
   request.yar.clear(REDIRECT_SESSION_KEY)
   if (!stashed || !isSafeRedirectTarget(stashed.target)) {
     return fallback

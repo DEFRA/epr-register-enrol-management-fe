@@ -88,6 +88,31 @@ describe('auth', () => {
     expect(result).toEqual(expect.stringContaining('Stub Login'))
   })
 
+  // RA-880 (review): an abandoned Entra sign-in leaves its return-to cookie
+  // behind for up to 10 minutes. A later stub login must not replay it.
+  test('stub login ignores, and clears, a stale Entra return-to cookie', async () => {
+    const stale = await Iron.seal(
+      { target: '/work-items/42', role: 'standard' },
+      config.get('session.cookie.password'),
+      Iron.defaults
+    )
+
+    const { statusCode, headers } = await injectWithCrumb(server, {
+      method: 'POST',
+      url: '/auth/stub/login',
+      payload: {},
+      headers: { cookie: `postLoginRedirect=${stale}` }
+    })
+
+    expect(statusCode).toBe(302)
+    expect(headers.location).toBe('/work-items')
+    expect(
+      []
+        .concat(headers['set-cookie'])
+        .find((c) => c.startsWith('postLoginRedirect='))
+    ).toMatch(/Max-Age=0|Expires=Thu, 01 Jan 1970/)
+  })
+
   test('stub login POST redirects to /work-items', async () => {
     const { statusCode, headers } = await injectWithCrumb(server, {
       method: 'POST',

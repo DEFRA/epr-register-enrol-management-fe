@@ -202,15 +202,15 @@ server.route({
 
 ## Routes
 
-| Method | Path                       | Notes                                                                |
-| ------ | -------------------------- | -------------------------------------------------------------------- |
-| GET    | `/auth/regulator/login`    | Initiates OAuth (or redirects to stub chooser)                       |
-| GET    | `/auth/regulator/entra-id` | Hybrid mode only: initiates OAuth from the stub chooser's button     |
-| POST   | `/auth/regulator/callback` | OAuth callback (form_post) — exchanges code for session              |
-| GET    | `/auth/logout`             | Clears the session                                                   |
-| GET    | `/auth/stub/login`         | Stub chooser (stub mode only) — caseworker or support user (RA-335)  |
-| POST   | `/auth/stub/login`         | Submits stub user selection                                          |
-| GET    | `/backend-status`          | RA-335: support-user-only diagnostic page (`requireSupportReadonly`) |
+| Method | Path                       | Notes                                                                                                                |
+| ------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/auth/regulator/login`    | Initiates OAuth (or redirects to stub chooser)                                                                       |
+| GET    | `/auth/regulator/entra-id` | Hybrid mode only: initiates OAuth from the stub chooser's button                                                     |
+| POST   | `/auth/regulator/callback` | OAuth callback — exchanges code for session. POST with the default `form_post`; GET when `ENTRA_RESPONSE_MODE=query` |
+| GET    | `/auth/logout`             | Clears the session                                                                                                   |
+| GET    | `/auth/stub/login`         | Stub chooser (stub mode only) — caseworker or support user (RA-335)                                                  |
+| POST   | `/auth/stub/login`         | Submits stub user selection                                                                                          |
+| GET    | `/backend-status`          | RA-335: support-user-only diagnostic page (`requireSupportReadonly`)                                                 |
 
 ## Tests
 
