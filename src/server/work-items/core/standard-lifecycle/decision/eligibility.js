@@ -115,7 +115,9 @@ export function isValidDecisionOutcome(outcome) {
  * declaration so the literals live in one place.
  *
  * @param {object} type Work item type declaration.
- * @returns {Set<string>}
+ * @returns {{ backend: Set<string>, all: Set<string> }} `backend` holds the
+ *   states management-be decides from itself; `all` adds the frontend-only
+ *   `duly-made`.
  */
 function decisionEntryStates(type) {
   // `awaiting-decision` — the state both outcome transitions fire from.
@@ -127,7 +129,8 @@ function decisionEntryStates(type) {
   // (action ids are unique there), so `core/engine.js#
   // resolveActionEntryStates` adds it off the start's `toStateId`, the same
   // helper behind the Query link (`isQueryState`).
-  const states = resolveActionEntryStates(type, isDecisionEntryActionId)
+  const backend = resolveActionEntryStates(type, isDecisionEntryActionId)
+  const all = new Set(backend)
 
   // RA-595. `duly-made` — a frontend-only rule. The submit route starts
   // assessment before posting the decision, so the backend never sees a
@@ -136,10 +139,10 @@ function decisionEntryStates(type) {
     (t) => t.startsOnSelfAssign === true
   )
   if (start?.fromStateId != null) {
-    states.add(start.fromStateId)
+    all.add(start.fromStateId)
   }
 
-  return states
+  return { backend, all }
 }
 
 const DECISION_ENTRY_ACTION_IDS = new Set([
@@ -182,7 +185,8 @@ export function evaluateLogDecisionEligibility(workItem, { typeId }) {
   }
   const type = scoped.type
 
-  const entryStates = decisionEntryStates(type)
+  const { backend: backendEntryStates, all: entryStates } =
+    decisionEntryStates(type)
   if (entryStates.size === 0) {
     // The declaration lost both decision transitions — a wiring fault of the
     // same class as an unregistered type, not a user error.
@@ -233,9 +237,7 @@ export function evaluateLogDecisionEligibility(workItem, { typeId }) {
   // state: see `canOfferLogDecision`.
   if (
     stateId === STATE_UPDATED &&
-    resolveActionEntryStates(type, isDecisionEntryActionId).has(
-      workItem.originStateId
-    )
+    backendEntryStates.has(workItem.originStateId)
   ) {
     return { allowed: true }
   }

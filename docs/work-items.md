@@ -359,7 +359,14 @@ leads the assignment panel's links while an approval awaits applicant contact
 and has a valid from date (inert for a read-only user). The link and the page
 share one gate (`change-valid-from/eligibility.js`). Saving needs a reason (200
 words at most), changes neither the status nor the due date, and sends nothing
-to the operator: Confirm applicant contact sends the stored date. Their copy,
+to the operator: Confirm applicant contact sends the stored date. Make
+determination is gated on the item's state, and whilst a query is open (RA-884)
+on its `originStateId`: a `queried` item is decidable once its origin is a
+decision entry state (so not before duly making), and the page then shows an
+open-query banner. An `updated` item is accepted by the decision route (its
+origin must be one management-be decides from), so a submit racing the
+operator's reply is not bounced, but the detail page offers Continue review
+alone there (`canOfferLogDecision` in `decision/eligibility.js`). Their copy,
 status labels and badges
 are the same for every type. The detail controller layers the CTA flags on
 through `routes/work-items/standard-lifecycle-view-model.js`, and the

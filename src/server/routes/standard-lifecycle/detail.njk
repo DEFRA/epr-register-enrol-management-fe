@@ -149,7 +149,7 @@
     {# same reason as Duly make above. A LINK, not a posting button.       #}
     {# Gated by `workItem.canLogDecision`, which goes through the same     #}
     {# helper that guards the route itself. RA-884: shown whilst queried   #}
-    {# once duly made; never in Updated (`canOfferLogDecision`).            #}
+    {# once duly made; never in Updated (`canOfferLogDecision`).           #}
     {% if workItem.canLogDecision %}
       <div data-testid="standard-lifecycle-log-decision-cta">
         {{ appActionLink({
