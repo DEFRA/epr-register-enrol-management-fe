@@ -329,7 +329,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
 
   // RA-838 AC11: as a single-application ORS submission.
   describe('Related change applications tab', () => {
-    test('lists the request itself, not linked, with "-" for the site', async () => {
+    test('lists the request itself, not linked, with no site line', async () => {
       getWorkItem.mockResolvedValue({ ok: true, workItem: aTonnageItem() })
       getAccreditationSummary.mockResolvedValue({ ok: false, status: 503 })
       getRelatedWorkItems.mockResolvedValue({
@@ -371,15 +371,16 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         rows.find('[data-testid="related-requests-reference"]').is('strong')
       ).toBe(true)
       expect(rows.find('a')).toHaveLength(0)
+      // RA-497: no site, so no site line (neither the dash nor its line break).
+      expect(rows.find('[data-testid="related-requests-site"]')).toHaveLength(0)
+      expect(rows.find('br')).toHaveLength(0)
       expect({
         reference: text('reference'),
-        site: text('site'),
         type: text('type'),
         charge: text('charge'),
         status: text('status')
       }).toEqual({
         reference: 'IYC-TON-2026-0021',
-        site: NO_VALUE,
         type: 'Upgrade tonnage',
         charge: '£1,738.00',
         status: 'Not started'

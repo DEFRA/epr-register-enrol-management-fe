@@ -53,7 +53,7 @@ describe('RA-770: relatedWorkItemRow', () => {
     })
   })
 
-  test('falls back to dashes and the type id when the request lacks them', () => {
+  test('falls back to dashes and the type id, and no site, when the request lacks them', () => {
     const row = relatedWorkItemRow({
       id: 'wi-2',
       typeId: 'not-a-registered-type',
@@ -65,7 +65,7 @@ describe('RA-770: relatedWorkItemRow', () => {
     })
     expect(row).toMatchObject({
       reference: NO_VALUE,
-      site: NO_VALUE,
+      site: null,
       type: 'not-a-registered-type',
       charge: NO_VALUE
     })

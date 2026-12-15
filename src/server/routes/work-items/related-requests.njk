@@ -58,11 +58,13 @@
               <tr class="govuk-table__row" data-testid="related-requests-row">
                 <td class="govuk-table__cell">
                   {% if row.current %}
-                    <strong data-testid="related-requests-reference">{{ row.reference }}</strong><br>
+                    <strong data-testid="related-requests-reference">{{ row.reference }}</strong>
                   {% else %}
-                    <a class="govuk-link govuk-!-font-weight-bold" href="/work-items/{{ row.id | urlencode }}" data-testid="related-requests-reference">{{ row.reference }}</a><br>
+                    <a class="govuk-link govuk-!-font-weight-bold" href="/work-items/{{ row.id | urlencode }}" data-testid="related-requests-reference">{{ row.reference }}</a>
                   {% endif %}
-                  <span class="govuk-body-s" data-testid="related-requests-site">{{ row.site }}</span>
+                  {% if row.site %}
+                    <br><span class="govuk-body-s" data-testid="related-requests-site">{{ row.site }}</span>
+                  {% endif %}
                 </td>
                 <td class="govuk-table__cell" data-testid="related-requests-type">{{ row.type }}</td>
                 <td class="govuk-table__cell" data-testid="related-requests-charge">{{ row.charge }}</td>

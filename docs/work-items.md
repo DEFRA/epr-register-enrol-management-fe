@@ -473,7 +473,7 @@ Application summary (`application-summary.js`, `detail-v1.njk`) is the
 design's "Requested" table: one Detail | Previous | Requested row, "Tonnage
 band", from `payload.tonnageBand.fromBand` / `toBand` (labelled by the shared
 `tonnageBandLabel`), with no "Changed" tag (RA-497). The Related tab lists the request
-itself, its site "-". Its lifecycle reads the charge and payment reference
+itself, with no site line (RA-497). Its lifecycle reads the charge and payment reference
 from the top of the payload, so Duly make asks for a payment date when
 management-be says it is charged; no valid from date (`effectiveDate:
 false`); no Query (it is not in `ORS_QUERY_TYPE_IDS`); the "Request
