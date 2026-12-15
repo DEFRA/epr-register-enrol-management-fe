@@ -1,5 +1,5 @@
 import { config } from '#/config/config.js'
-import { POST_LOGIN_REDIRECT_COOKIE } from '#/server/common/helpers/auth/auth-redirect.js'
+import { registerPostLoginRedirectCookie } from '#/server/common/helpers/auth/auth-redirect.js'
 import { ENTRA_CALLBACK_PATH } from '#/server/common/helpers/auth/providers/entra-oidc-plugin.js'
 import { isEntraIdConfigured } from '#/server/common/helpers/auth/providers/azure-entra-id.js'
 import {
@@ -11,28 +11,11 @@ import {
 import { dismissSessionNoticeController } from './session-notice/controller.js'
 import { stubAuthRoutes } from './stub/index.js'
 
-// RA-880: carries the confirmed return-to target (RA-403) from the login
-// request to the callback. Entra ID returns with a cross-site POST, which the
-// SameSite=Lax session cookie is not sent with, so this cookie is
-// SameSite=None (and so Secure). It is encrypted and signed, short-lived, and
-// the target is checked again before it is used.
-const RETURN_TO_COOKIE_TTL_MS = 10 * 60 * 1000
-
 export const authRoutes = {
   plugin: {
     name: 'auth-routes',
     async register(server) {
-      server.state(POST_LOGIN_REDIRECT_COOKIE, {
-        encoding: 'iron',
-        password: config.get('session.cookie.password'),
-        ttl: RETURN_TO_COOKIE_TTL_MS,
-        path: '/',
-        isSecure: true,
-        isHttpOnly: true,
-        isSameSite: 'None',
-        ignoreErrors: true,
-        clearInvalid: true
-      })
+      registerPostLoginRedirectCookie(server)
 
       const stubEnabled = config.get('auth.stubEnabled') || config.get('isTest')
 

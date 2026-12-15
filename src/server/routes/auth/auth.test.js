@@ -1,3 +1,4 @@
+import Iron from '@hapi/iron'
 import { SignJWT, exportJWK, generateKeyPair } from 'jose'
 
 import { createServer } from '#/server/server.js'
@@ -528,6 +529,55 @@ describe.each([
       expect(callback.statusCode).toBe(statusCodes.redirect)
       expect(callback.headers.location).toBe('/work-items')
       expect(callback.headers['set-cookie'].join(';')).toContain('session')
+    })
+
+    // RA-880: the session cookie is SameSite=Lax, so it is not sent on the
+    // cross-site POST back from Entra ID. The return-to target (RA-403) rides
+    // in its own cookie.
+    test('sends the user back to the page they asked for, read from the return-to cookie', async () => {
+      const login = await entraServer.inject({
+        method: 'GET',
+        url: '/auth/regulator/entra-id'
+      })
+      const state = new URL(login.headers.location).searchParams.get('state')
+      const returnTo = await Iron.seal(
+        { target: '/work-items/42', role: 'standard' },
+        config.get('session.cookie.password'),
+        Iron.defaults
+      )
+
+      const callback = await entraServer.inject({
+        method: 'POST',
+        url: '/auth/regulator/callback',
+        headers: {
+          cookie: `${cookieNamed(login, 'hapi-auth-oidc')}; postLoginRedirect=${returnTo}`,
+          'content-type': 'application/x-www-form-urlencoded'
+        },
+        payload: new URLSearchParams({ code: 'the-code', state }).toString()
+      })
+
+      expect(callback.statusCode).toBe(statusCodes.redirect)
+      expect(callback.headers.location).toBe('/work-items/42')
+    })
+
+    test('ignores a return-to cookie that was not sealed by this service', async () => {
+      const login = await entraServer.inject({
+        method: 'GET',
+        url: '/auth/regulator/entra-id'
+      })
+      const state = new URL(login.headers.location).searchParams.get('state')
+
+      const callback = await entraServer.inject({
+        method: 'POST',
+        url: '/auth/regulator/callback',
+        headers: {
+          cookie: `${cookieNamed(login, 'hapi-auth-oidc')}; postLoginRedirect=%2Fevil`,
+          'content-type': 'application/x-www-form-urlencoded'
+        },
+        payload: new URLSearchParams({ code: 'the-code', state }).toString()
+      })
+
+      expect(callback.headers.location).toBe('/work-items')
     })
 
     test('the code is exchanged at the discovered token endpoint with the client secret in the body', async () => {

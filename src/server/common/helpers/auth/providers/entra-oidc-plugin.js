@@ -5,8 +5,10 @@ import { getEntraDiscoveryUrl } from '#/server/common/helpers/auth/providers/azu
 
 export const ENTRA_CALLBACK_PATH = '/auth/regulator/callback'
 
-// The plugin's own cookie only has to live as long as one trip to Entra ID.
-const SIGN_IN_COOKIE_TTL_MS = 10 * 60 * 1000
+// The sign-in cookies only have to live as long as one trip to Entra ID. The
+// return-to cookie (auth-redirect.js) shares this, so it can never outlive the
+// sign-in it belongs to.
+export const SIGN_IN_COOKIE_TTL_MS = 10 * 60 * 1000
 
 /**
  * RA-880: Entra ID sign-in through @defra/hapi-auth-oidc, which asks Entra ID

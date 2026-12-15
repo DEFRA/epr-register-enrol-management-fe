@@ -234,6 +234,65 @@ describe('#popPostLoginRedirect', () => {
     expect(yar.get('postLoginRedirect')).toBeUndefined()
   })
 
+  // RA-880: Entra ID returns with a cross-site POST, which the Lax session
+  // cookie is not sent with, so the target arrives in its own cookie.
+  describe('from the return-to cookie', () => {
+    const withCookie = (value, yar = fakeYar()) => ({
+      yar,
+      state: { postLoginRedirect: value }
+    })
+
+    test('returns the target when the session has none', () => {
+      const request = withCookie({ target: '/work-items/42', role: null })
+      expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(
+        '/work-items/42'
+      )
+    })
+
+    test('returns the target when the login role matches the required role', () => {
+      const request = withCookie({
+        target: '/work-items/42/assign',
+        role: ROLE_STANDARD
+      })
+      expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(
+        '/work-items/42/assign'
+      )
+    })
+
+    test('falls back when the login role does not match the required role', () => {
+      const request = withCookie({
+        target: '/backend-status',
+        role: ROLE_SUPPORT_READONLY
+      })
+      expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(
+        '/work-items'
+      )
+    })
+
+    test('falls back for a protocol-relative target (open-redirect guard)', () => {
+      const request = withCookie({ target: '//evil.example', role: null })
+      expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(
+        '/work-items'
+      )
+    })
+
+    test('prefers the session stash when both are present', () => {
+      const yar = fakeYar()
+      yar.set('postLoginRedirect', {
+        target: '/work-items/from-session',
+        nonce: 'n1',
+        role: null
+      })
+      const request = withCookie(
+        { target: '/work-items/from-cookie', role: null },
+        yar
+      )
+      expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(
+        '/work-items/from-session'
+      )
+    })
+  })
+
   test('returns the fallback when nothing was stashed', () => {
     const request = { yar: fakeYar() }
     expect(popPostLoginRedirect(request, ROLE_STANDARD, '/work-items')).toBe(

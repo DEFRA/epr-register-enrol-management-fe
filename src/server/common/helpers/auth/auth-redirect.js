@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
+import { config } from '#/config/config.js'
+import { SIGN_IN_COOKIE_TTL_MS } from '#/server/common/helpers/auth/providers/entra-oidc-plugin.js'
+
 import {
   ROLE_STANDARD,
   ROLE_SUPPORT_READONLY
@@ -9,10 +12,29 @@ const REDIRECT_SESSION_KEY = 'postLoginRedirect'
 
 // RA-880: the Entra ID callback is a cross-site POST, which the SameSite=Lax
 // session cookie is not sent with, so the confirmed target is also carried to
-// the callback in this short-lived cookie (see registerPostLoginRedirectCookie
-// in routes/auth/index.js). It is encrypted and signed, so it cannot be
+// the callback in this short-lived cookie (see registerPostLoginRedirectCookie). It is encrypted and signed, so it cannot be
 // tampered with, and the target is still checked before use.
 export const POST_LOGIN_REDIRECT_COOKIE = 'postLoginRedirect'
+
+/**
+ * RA-880: declares the return-to cookie. It is SameSite=None (and so Secure)
+ * because Entra ID returns with a cross-site POST, which the SameSite=Lax
+ * session cookie is not sent with. Encrypted and signed, so it cannot be
+ * tampered with, and the target is checked again before it is used.
+ */
+export function registerPostLoginRedirectCookie(server) {
+  server.state(POST_LOGIN_REDIRECT_COOKIE, {
+    encoding: 'iron',
+    password: config.get('session.cookie.password'),
+    ttl: SIGN_IN_COOKIE_TTL_MS,
+    path: '/',
+    isSecure: true,
+    isHttpOnly: true,
+    isSameSite: 'None',
+    ignoreErrors: true,
+    clearInvalid: true
+  })
+}
 
 // Only ever hand back a same-site path — an absolute or protocol-relative
 // value in the session would turn login into an open redirect.

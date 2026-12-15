@@ -1,6 +1,7 @@
 import crumb from '@hapi/crumb'
 
 import { config } from '#/config/config.js'
+import { ENTRA_CALLBACK_PATH } from '#/server/common/helpers/auth/providers/entra-oidc-plugin.js'
 
 /**
  * Cross-site request forgery (CSRF) protection.
@@ -27,8 +28,9 @@ import { config } from '#/config/config.js'
  *   on top-level navigations (so the form GET that issued the crumb
  *   matches the subsequent POST) but blocks cross-site requests from
  *   carrying it.
- * - `skip` excludes the OAuth callback (a redirect arriving from the
- *   IdP — it cannot carry our same-origin crumb) and the public
+ * - `skip` excludes the OAuth callback (RA-880: a cross-site form_post from
+ *   the IdP — it cannot carry our same-origin crumb, so its state and PKCE
+ *   protect it instead) and the public
  *   `/health` probe (it never POSTs and we do not want platform
  *   liveness checks to receive a `Set-Cookie`). Every other POST in
  *   the app is a same-origin browser submission and must validate.
@@ -49,7 +51,7 @@ export const csrfProtection = {
     skip(request) {
       const path = request.path
       return (
-        path === '/auth/regulator/callback' ||
+        path === ENTRA_CALLBACK_PATH ||
         path === '/health' ||
         path === '/health/ready'
       )
