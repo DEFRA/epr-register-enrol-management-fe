@@ -185,7 +185,7 @@ describe('RA-770: the Related change requests tab', () => {
       $('[data-testid="related-requests-table"] th')
         .map((_, th) => squash($(th).text()))
         .get()
-    ).toEqual(['Site name', 'Type', 'Charge', 'Status'])
+    ).toEqual(['Application reference', 'Type', 'Charge', 'Status'])
     expect(rows($)).toEqual([
       {
         reference: 'IYC-2026-00001',

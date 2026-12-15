@@ -8,7 +8,9 @@
 {# Change case: the accreditation (number, status, start date,      #}
 {# year), then the requests submitted with this one, ten to a       #}
 {# page, this one first and not a link, each other one linking to  #}
-{# its own case. Information only, so no assignment panel and no    #}
+{# its own case. The first column is "Application reference" for   #}
+{# every type (the site line, when there is one, sits under it).   #}
+{# Information only, so no assignment panel and no                  #}
 {# case actions. The                                                #}
 {# data-testid hooks are a contract with mgmt-tests.                #}
 {# ---------------------------------------------------------------- #}
@@ -47,7 +49,7 @@
           <caption class="govuk-table__caption govuk-visually-hidden">Related change applications</caption>
           <thead class="govuk-table__head">
             <tr class="govuk-table__row">
-              <th scope="col" class="govuk-table__header">Site name</th>
+              <th scope="col" class="govuk-table__header">Application reference</th>
               <th scope="col" class="govuk-table__header">Type</th>
               <th scope="col" class="govuk-table__header">Charge</th>
               <th scope="col" class="govuk-table__header">Status</th>

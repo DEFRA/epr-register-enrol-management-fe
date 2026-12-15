@@ -214,7 +214,8 @@ never from a check on its category:
   "Related change applications (n)": every request in the same submission from
   management-be's `GET /work-items/{id}/related-work-items?page=`, ten to a page
   (`govukPagination` only past ten), this request first, its reference in bold
-  and not a link, each other row's reference linking to its own case above the
+  and not a link, each other row's reference (column "Application reference",
+  every type) linking to its own case above the
   site name. Its
   Additional information and Recycling operations pages are not found, and a
   type without the Accreditation summary or Related change requests tab gets
