@@ -78,16 +78,17 @@ export const upgradeTonnageBandType = {
     pendingContactBanners: REQUEST_PENDING_CONTACT_BANNERS,
     // "Request ID: …" on the banners, as the ORS withdrawal's.
     requestPresentation: true,
-    // Figma 1:3698 for the grant. The refusal's is provisional: not in the
-    // design, pending content design review.
+    // Titles from Figma 1:3698 (the refusal's is not in the design). The text
+    // says what happened to the band, as update-overseas-site's does:
+    // provisional, pending content design review.
     contactConfirmedBanners: {
       approved: {
         title: 'Request granted',
-        text: 'The applicant has been contacted and the request is granted.'
+        text: 'The applicant has been contacted and the tonnage band has been updated on their accreditation.'
       },
       rejected: {
         title: 'Request refused',
-        text: 'The applicant has been contacted and the request is refused.'
+        text: 'The applicant has been contacted and the tonnage band stays as it was.'
       }
     }
   }

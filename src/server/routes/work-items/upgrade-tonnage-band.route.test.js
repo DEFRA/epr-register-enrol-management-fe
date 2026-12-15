@@ -495,14 +495,14 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         'approved-pending-contact',
         'approved',
         'Request granted',
-        'The applicant has been contacted and the request is granted.',
+        'The applicant has been contacted and the tonnage band has been updated on their accreditation.',
         'Granted'
       ],
       [
         'rejected-pending-contact',
         'rejected',
         'Request refused',
-        'The applicant has been contacted and the request is refused.',
+        'The applicant has been contacted and the tonnage band stays as it was.',
         'Refused'
       ]
     ])(

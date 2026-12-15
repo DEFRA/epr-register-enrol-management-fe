@@ -134,11 +134,11 @@ describe('upgrade-tonnage-band module (RA-499 / RA-838)', () => {
     ).toEqual({
       approved: {
         title: 'Request granted',
-        text: 'The applicant has been contacted and the request is granted.'
+        text: 'The applicant has been contacted and the tonnage band has been updated on their accreditation.'
       },
       rejected: {
         title: 'Request refused',
-        text: 'The applicant has been contacted and the request is refused.'
+        text: 'The applicant has been contacted and the tonnage band stays as it was.'
       }
     })
   })
