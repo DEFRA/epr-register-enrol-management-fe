@@ -1,9 +1,22 @@
+import { SignJWT, exportJWK, generateKeyPair } from 'jose'
+
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { injectWithCrumb } from '#/test-helpers/csrf.js'
 import { config } from '#/config/config.js'
 
 const realConfigGet = config.get.bind(config)
+
+// RA-446: the real assignable-users directory is Redis-backed, and these
+// sign-in tests do not exercise it.
+vi.mock(
+  '#/server/common/helpers/auth/assignable-users-store.js',
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    upsertAssignableUser: vi.fn(async () => {}),
+    removeAssignableUser: vi.fn(async () => {})
+  })
+)
 
 describe('auth', () => {
   let server
@@ -322,6 +335,83 @@ vi.mock(
   })
 )
 
+// RA-880: Entra ID sign-in goes through @defra/hapi-auth-oidc, which talks to
+// the identity provider with the global fetch. This stands in for Entra ID
+// (or its stub): the discovery document, the token endpoint and the JWKS.
+const entraDiscoveryDoc = ({ external, internal }) => ({
+  issuer: external,
+  authorization_endpoint: `${external}/authorize`,
+  token_endpoint: `${internal}/token`,
+  jwks_uri: `${internal}/jwks`,
+  end_session_endpoint: `${external}/logout`,
+  response_types_supported: ['code'],
+  response_modes_supported: ['query', 'form_post'],
+  grant_types_supported: ['authorization_code'],
+  subject_types_supported: ['public'],
+  id_token_signing_alg_values_supported: ['RS256'],
+  token_endpoint_auth_methods_supported: ['client_secret_post'],
+  code_challenge_methods_supported: ['S256']
+})
+
+async function createEntraIdentityProvider({ clientId, roles, origins }) {
+  const doc = entraDiscoveryDoc(origins)
+  const { privateKey, publicKey } = await generateKeyPair('RS256')
+  const jwk = {
+    ...(await exportJWK(publicKey)),
+    kid: 'k1',
+    alg: 'RS256',
+    use: 'sig'
+  }
+  const requests = []
+
+  const json = (body) =>
+    new Response(JSON.stringify(body), {
+      status: 200,
+      headers: { 'content-type': 'application/json' }
+    })
+
+  const idToken = () =>
+    new SignJWT({
+      oid: 'oid-1',
+      name: 'Reg Ulator',
+      preferred_username: 'reg@example.gov.uk',
+      roles
+    })
+      .setProtectedHeader({ alg: 'RS256', kid: 'k1' })
+      .setIssuer(doc.issuer)
+      .setAudience(clientId)
+      .setSubject('sub-1')
+      .setIssuedAt()
+      .setExpirationTime('5m')
+      .sign(privateKey)
+
+  const fetchStub = vi.fn(async (input, init) => {
+    const url = typeof input === 'string' ? input : (input.url ?? String(input))
+    requests.push({ url, init })
+    if (url.endsWith('/.well-known/openid-configuration')) {
+      return json(doc)
+    }
+    if (url === doc.jwks_uri) {
+      return json({ keys: [jwk] })
+    }
+    if (url === doc.token_endpoint) {
+      return json({
+        token_type: 'Bearer',
+        access_token: 'access-token',
+        expires_in: 3600,
+        id_token: await idToken()
+      })
+    }
+    throw new Error(`Unexpected request to ${url}`)
+  })
+
+  return { fetchStub, requests, doc }
+}
+
+const cookieNamed = (response, name) =>
+  response.headers['set-cookie']
+    ?.find((cookie) => cookie.startsWith(`${name}=`))
+    ?.split(';')[0]
 describe.each([
   [
     'ENTRA_TENANT_ID',
@@ -335,6 +425,7 @@ describe.each([
   'Entra ID sign-in alongside stub login (client id + %s)',
   (_label, entraConfig) => {
     let entraServer
+    let identityProvider
 
     beforeAll(async () => {
       const overrides = {
@@ -344,12 +435,31 @@ describe.each([
       vi.spyOn(config, 'get').mockImplementation((key) =>
         key in overrides ? overrides[key] : realConfigGet(key)
       )
+      // Real Entra ID is https throughout; the Entra ID stub is plain http,
+      // external to the browser and internal to the service.
+      const origins =
+        'auth.azureEntraId.tenantId' in entraConfig
+          ? {
+              external: 'https://login.example.test',
+              internal: 'https://login.example.test'
+            }
+          : {
+              external: 'http://localhost:3200',
+              internal: 'http://entra-stub:3200'
+            }
+      identityProvider = await createEntraIdentityProvider({
+        origins,
+        clientId: 'test-client-id',
+        roles: [config.get('auth.azureEntraId.regulatorRoleValue')]
+      })
+      vi.stubGlobal('fetch', identityProvider.fetchStub)
       entraServer = await createServer()
       await entraServer.initialize()
     })
 
     afterAll(async () => {
       await entraServer?.stop({ timeout: 0 })
+      vi.unstubAllGlobals()
       vi.restoreAllMocks()
     })
 
@@ -364,18 +474,131 @@ describe.each([
       expect(result).toContain('href="/auth/regulator/entra-id"')
     })
 
-    test('the Entra ID login route redirects to the discovered authorize endpoint', async () => {
+    test('the Entra ID login route asks Entra ID for the code in a form_post body, not the URL', async () => {
       const { statusCode, headers } = await entraServer.inject({
         method: 'GET',
         url: '/auth/regulator/entra-id'
       })
 
+      const authorizeUrl = new URL(headers.location)
       expect(statusCode).toBe(statusCodes.redirect)
-      expect(headers.location.startsWith(`${STUB_PROVIDER.authUrl}?`)).toBe(
-        true
+      expect(authorizeUrl.origin + authorizeUrl.pathname).toBe(
+        identityProvider.doc.authorization_endpoint
+      )
+      expect(authorizeUrl.searchParams.get('response_mode')).toBe('form_post')
+      expect(authorizeUrl.searchParams.get('code_challenge_method')).toBe(
+        'S256'
+      )
+      expect(authorizeUrl.searchParams.get('redirect_uri')).toBe(
+        STUB_PROVIDER.callbackUrl
       )
     })
 
+    test('sign-in state travels in a cookie the browser will send on the cross-site POST back', async () => {
+      const response = await entraServer.inject({
+        method: 'GET',
+        url: '/auth/regulator/entra-id'
+      })
+
+      const cookie = response.headers['set-cookie'].find((c) =>
+        c.startsWith('hapi-auth-oidc=')
+      )
+      expect(cookie).toContain('SameSite=None')
+      expect(cookie).toContain('Secure')
+      expect(cookie).toContain('HttpOnly')
+    })
+
+    test('a full sign-in: the code arrives in a POST body and starts a session', async () => {
+      const login = await entraServer.inject({
+        method: 'GET',
+        url: '/auth/regulator/entra-id'
+      })
+      const state = new URL(login.headers.location).searchParams.get('state')
+
+      const callback = await entraServer.inject({
+        method: 'POST',
+        url: '/auth/regulator/callback',
+        headers: {
+          cookie: cookieNamed(login, 'hapi-auth-oidc'),
+          'content-type': 'application/x-www-form-urlencoded'
+        },
+        payload: new URLSearchParams({ code: 'the-code', state }).toString()
+      })
+
+      expect(callback.statusCode).toBe(statusCodes.redirect)
+      expect(callback.headers.location).toBe('/work-items')
+      expect(callback.headers['set-cookie'].join(';')).toContain('session')
+    })
+
+    test('the code is exchanged at the discovered token endpoint with the client secret in the body', async () => {
+      const login = await entraServer.inject({
+        method: 'GET',
+        url: '/auth/regulator/entra-id'
+      })
+      const state = new URL(login.headers.location).searchParams.get('state')
+
+      await entraServer.inject({
+        method: 'POST',
+        url: '/auth/regulator/callback',
+        headers: {
+          cookie: cookieNamed(login, 'hapi-auth-oidc'),
+          'content-type': 'application/x-www-form-urlencoded'
+        },
+        payload: new URLSearchParams({ code: 'the-code', state }).toString()
+      })
+
+      const tokenRequest = identityProvider.requests.find(
+        ({ url }) => url === identityProvider.doc.token_endpoint
+      )
+      const body = new URLSearchParams(String(tokenRequest.init.body))
+      expect(body.get('code')).toBe('the-code')
+      expect(body.get('code_verifier')).toEqual(expect.any(String))
+      expect(body.get('client_id')).toBe('test-client-id')
+    })
+
+    test('a callback whose state does not match the sign-in goes back to login', async () => {
+      const login = await entraServer.inject({
+        method: 'GET',
+        url: '/auth/regulator/entra-id'
+      })
+
+      const callback = await entraServer.inject({
+        method: 'POST',
+        url: '/auth/regulator/callback',
+        headers: {
+          cookie: cookieNamed(login, 'hapi-auth-oidc'),
+          'content-type': 'application/x-www-form-urlencoded'
+        },
+        payload: new URLSearchParams({
+          code: 'the-code',
+          state: 'forged'
+        }).toString()
+      })
+
+      expect(callback.statusCode).toBe(statusCodes.redirect)
+      expect(callback.headers.location).toBe('/auth/regulator/login')
+    })
+
+    test('a callback with no sign-in cookie goes back to login, not to a 403', async () => {
+      const callback = await entraServer.inject({
+        method: 'POST',
+        url: '/auth/regulator/callback',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        payload: new URLSearchParams({ code: 'c', state: 's' }).toString()
+      })
+
+      expect(callback.statusCode).toBe(statusCodes.redirect)
+      expect(callback.headers.location).toBe('/auth/regulator/login')
+    })
+
+    test('the callback no longer accepts a GET, so no code travels in the URL', async () => {
+      const callback = await entraServer.inject({
+        method: 'GET',
+        url: '/auth/regulator/callback?code=c&state=s'
+      })
+
+      expect(callback.statusCode).toBe(statusCodes.notFound)
+    })
     test('the stub login stays the default login route', async () => {
       const { statusCode, headers } = await entraServer.inject({
         method: 'GET',
