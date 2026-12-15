@@ -65,6 +65,7 @@
 
 import { getWorkItemType } from '../../registry.js'
 import { resolveActionEntryStates } from '../../engine.js'
+import { STATE_QUERIED, STATE_UPDATED } from '../../standard-workflow.js'
 import { createLogger } from '#/server/common/helpers/logging/logger.js'
 
 import { resolveScopedType } from '../lifecycle.js'
@@ -206,11 +207,70 @@ export function evaluateLogDecisionEligibility(workItem, { typeId }) {
     return { allowed: false, reason: 'terminal-state' }
   }
 
-  if (!entryStates.has(stateId)) {
-    return { allowed: false, reason: 'invalid-transition' }
+  if (entryStates.has(stateId)) {
+    return { allowed: true }
   }
 
-  return { allowed: true }
+  // RA-884. Whilst a query is open the item is decidable from where the
+  // query stands: management-be reports that as `originStateId` (the stage
+  // the query was raised from, or `duly-made` once duly made whilst
+  // queried) and accepts the decision once it is past duly making, closing
+  // the query in the same call. Those origins are exactly the entry states
+  // above, so one set answers both. An origin of `submitted` still needs
+  // duly making, and an unresolvable origin echoes `queried`; both fail
+  // the membership test. No start-assessment hop applies here
+  // (`ensureAssessmentStarted` only starts from `duly-made`).
+  if (stateId === STATE_QUERIED && entryStates.has(workItem.originStateId)) {
+    return { allowed: true }
+  }
+
+  // RA-884 (AC19, the reply race). The operator answered while the decision
+  // page was open, leaving the item in the `updated` waypoint. management-be
+  // takes the Continue review hop first when it lands in a state it decides
+  // from itself, so only the backend's own entry states count here, not the
+  // frontend-only `duly-made` (the start-assessment hop cannot run from
+  // `updated`). The detail page still offers Continue review alone in this
+  // state: see `canOfferLogDecision`.
+  if (
+    stateId === STATE_UPDATED &&
+    resolveActionEntryStates(type, isDecisionEntryActionId).has(
+      workItem.originStateId
+    )
+  ) {
+    return { allowed: true }
+  }
+
+  return { allowed: false, reason: 'invalid-transition' }
+}
+
+/**
+ * Is a query open on this work item? (RA-884 AC14.) Drives the decision
+ * page's "Important" banner: a determination made now closes the query.
+ *
+ * @param {object} workItem the RAW backend DTO
+ * @returns {boolean}
+ */
+export function hasOpenQuery(workItem) {
+  return workItem?.stateId === STATE_QUERIED
+}
+
+/**
+ * Should the detail page offer Make Determination? (RA-884.)
+ *
+ * The route gate above, less the `updated` waypoint: the route accepts a
+ * decision from there only so a submit that races the operator's reply is
+ * not bounced, while the detail page goes on offering Continue review alone
+ * in that state (AC15). The one deliberate gap between the CTA and the URL.
+ *
+ * @param {object} workItem the RAW backend DTO
+ * @param {{ typeId: string }} scope the type whose CTA is asking
+ * @returns {boolean}
+ */
+export function canOfferLogDecision(workItem, scope) {
+  return (
+    workItem?.stateId !== STATE_UPDATED &&
+    evaluateLogDecisionEligibility(workItem, scope).allowed
+  )
 }
 
 /**

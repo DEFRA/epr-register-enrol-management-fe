@@ -176,6 +176,35 @@ describe('RA-495: Duly make for a non-re-accreditation Standard type', () => {
     )
   })
 
+  // RA-884 AC10/AC12. Queried before it was duly made: the normal Duly make
+  // page, and the query stays open (management-be keeps it queried).
+  test('GET renders the form for a queried work item that is not yet duly made', async () => {
+    getWorkItem.mockResolvedValue(
+      okWorkItem({ stateId: 'queried', originStateId: 'submitted' })
+    )
+
+    const { statusCode, result } = await server.inject({
+      method: 'GET',
+      url: DULY_MAKE_URL
+    })
+
+    expect(statusCode).toBe(statusCodes.ok)
+    expect(
+      cheerio.load(result)('[data-testid="duly-making-form"]').attr('action')
+    ).toBe(DULY_MAKE_URL)
+  })
+
+  test('GET redirects a queried work item that is already duly made', async () => {
+    getWorkItem.mockResolvedValue(
+      okWorkItem({ stateId: 'queried', originStateId: 'duly-made' })
+    )
+
+    const response = await server.inject({ method: 'GET', url: DULY_MAKE_URL })
+
+    expect(response.statusCode).toBe(statusCodes.redirect)
+    expect(response.headers.location).toBe(DETAIL_URL)
+  })
+
   test('POST duly makes through the type-less endpoint and returns to the detail page', async () => {
     dulyMakeWorkItem.mockResolvedValue(okWorkItem({ stateId: 'duly-made' }))
 
@@ -354,6 +383,128 @@ describe('RA-495: Make determination for a non-re-accreditation Standard type', 
     expect($('[data-testid="decision-refused"]').length).toBe(1)
   })
 
+  // RA-884 AC14. The "Important" banner, directly under the page title,
+  // with the existing "final" warning kept under it.
+  const OPEN_QUERY_BANNER = '[data-testid="log-decision-open-query-banner"]'
+  const OPEN_QUERY_TEXT =
+    'There is an open query on this application. If you make a determination, the query will be closed and the operator will no longer be able to respond.'
+
+  function expectOpenQueryBannerUnderTitle($) {
+    const banner = $(OPEN_QUERY_BANNER)
+    expect(banner.length).toBe(1)
+    expect(
+      squash(banner.find('.govuk-notification-banner__title').text())
+    ).toBe('Important')
+    expect(
+      squash(banner.find('.govuk-notification-banner__content').text())
+    ).toBe(OPEN_QUERY_TEXT)
+    // Directly under the h1: the first thing on the page after the heading.
+    const firstUnderHeading = $('[data-testid="app-heading"]')
+      .next()
+      .find('.govuk-grid-column-two-thirds')
+      .children()
+      .first()
+    expect(firstUnderHeading.attr('data-testid')).toBe(
+      'log-decision-open-query-banner'
+    )
+    // The final-determination warning stays, under the banner.
+    expect(banner.nextAll('[data-testid="log-decision-warning"]').length).toBe(
+      1
+    )
+  }
+
+  test('GET shows the open-query banner for a queried, duly made work item', async () => {
+    getWorkItem.mockResolvedValue(
+      okWorkItem({ stateId: 'queried', originStateId: 'duly-made' })
+    )
+
+    const { statusCode, result } = await server.inject({
+      method: 'GET',
+      url: DECISION_URL
+    })
+
+    expect(statusCode).toBe(statusCodes.ok)
+    expectOpenQueryBannerUnderTitle(cheerio.load(result))
+  })
+
+  test('GET shows no open-query banner without an open query', async () => {
+    getWorkItem.mockResolvedValue(
+      okWorkItem({ stateId: 'assessment-in-progress' })
+    )
+
+    const { result } = await server.inject({ method: 'GET', url: DECISION_URL })
+
+    const $ = cheerio.load(result)
+    expect($(OPEN_QUERY_BANNER).length).toBe(0)
+    expect($('[data-testid="log-decision-warning"]').length).toBe(1)
+  })
+
+  test('POST keeps the open-query banner when it re-renders with errors', async () => {
+    getWorkItem.mockResolvedValue(
+      okWorkItem({ stateId: 'queried', originStateId: 'awaiting-decision' })
+    )
+
+    const response = await postForm(DECISION_URL, 'decisionNote=x')
+
+    expect(response.statusCode).toBe(statusCodes.badRequest)
+    const $ = cheerio.load(response.result)
+    expect($('[data-testid="log-decision-error-summary"]').length).toBe(1)
+    expectOpenQueryBannerUnderTitle($)
+    expect(recordWorkItemDecision).not.toHaveBeenCalled()
+  })
+
+  // RA-884 AC01. management-be closes the query in the same call; the
+  // frontend starts nothing first.
+  test('POST records the decision for a queried, duly made work item', async () => {
+    getWorkItem.mockResolvedValue(
+      okWorkItem({ stateId: 'queried', originStateId: 'duly-made' })
+    )
+    recordWorkItemDecision.mockResolvedValue(
+      okWorkItem({ stateId: 'approved-pending-contact' })
+    )
+
+    const response = await postForm(DECISION_URL, 'decision=approved')
+
+    expect(response.statusCode).toBe(statusCodes.redirect)
+    expect(response.headers.location).toBe(DETAIL_URL)
+    expect(applyWorkItemAction).not.toHaveBeenCalled()
+    expect(recordWorkItemDecision).toHaveBeenCalledWith(
+      expect.objectContaining({ workItemId: ID, outcome: 'approved' })
+    )
+  })
+
+  // RA-884 AC19. The operator replied while the page was open.
+  test('POST records the decision for a work item the operator has since answered (updated)', async () => {
+    getWorkItem.mockResolvedValue(
+      okWorkItem({
+        stateId: 'updated',
+        originStateId: 'assessment-in-progress'
+      })
+    )
+    recordWorkItemDecision.mockResolvedValue(
+      okWorkItem({ stateId: 'rejected-pending-contact' })
+    )
+
+    const response = await postForm(DECISION_URL, 'decision=rejected')
+
+    expect(response.statusCode).toBe(statusCodes.redirect)
+    expect(response.headers.location).toBe(DETAIL_URL)
+    expect(recordWorkItemDecision).toHaveBeenCalledWith(
+      expect.objectContaining({ workItemId: ID, outcome: 'rejected' })
+    )
+  })
+
+  test('GET redirects a queried work item that is not yet duly made', async () => {
+    getWorkItem.mockResolvedValue(
+      okWorkItem({ stateId: 'queried', originStateId: 'submitted' })
+    )
+
+    const response = await server.inject({ method: 'GET', url: DECISION_URL })
+
+    expect(response.statusCode).toBe(statusCodes.redirect)
+    expect(response.headers.location).toBe(DETAIL_URL)
+  })
+
   test('GET redirects a work item that is not yet duly made', async () => {
     const response = await server.inject({ method: 'GET', url: DECISION_URL })
 
@@ -439,6 +590,43 @@ describe('RA-495: the detail page of a non-re-accreditation Standard type', () =
     expect(cta.attr('href')).toBe(DECISION_URL)
     expect($('[data-testid="duly-make-cta"]').length).toBe(0)
   })
+
+  // RA-884 AC11. Queried before it was duly made: Duly make, not Make
+  // Determination.
+  test('a queried item that is not yet duly made offers Duly make only', async () => {
+    const $ = await renderDetail({
+      stateId: 'queried',
+      originStateId: 'submitted'
+    })
+
+    expect($('[data-testid="duly-make-cta"]').attr('href')).toBe(DULY_MAKE_URL)
+    expect($('[data-testid="log-decision-cta"]').length).toBe(0)
+  })
+
+  // RA-884 AC13. Queried once duly made: Make Determination.
+  test.each(['duly-made', 'assessment-in-progress', 'awaiting-decision'])(
+    'a queried item with origin %s offers Make Determination only',
+    async (originStateId) => {
+      const $ = await renderDetail({ stateId: 'queried', originStateId })
+
+      expect($('[data-testid="log-decision-cta"]').attr('href')).toBe(
+        DECISION_URL
+      )
+      expect($('[data-testid="duly-make-cta"]').length).toBe(0)
+    }
+  )
+
+  // RA-884 AC15. The decision ROUTE accepts an `updated` item (the reply
+  // race), but the detail page keeps offering Continue review alone.
+  test.each(['assessment-in-progress', 'awaiting-decision'])(
+    'an updated item with origin %s does not offer Make Determination',
+    async (originStateId) => {
+      const $ = await renderDetail({ stateId: 'updated', originStateId })
+
+      expect($('[data-testid="log-decision-cta"]').length).toBe(0)
+      expect($('[data-testid="duly-make-cta"]').length).toBe(0)
+    }
+  )
 
   test('a determination pending contact shows the banner and only Confirm applicant contact', async () => {
     const $ = await renderDetail({

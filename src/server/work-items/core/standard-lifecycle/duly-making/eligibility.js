@@ -143,6 +143,12 @@ export function evaluateDulyMakeEligibility(workItem, { typeId }) {
   // `fromStateId !== stateId`, so `originStateId === fromStateId` already
   // implies `originStateId !== stateId` — i.e. it IS a waypoint. The
   // equality is strictly the stronger check.
+  //
+  // RA-884. The same rule now covers a THIRD entry point: `queried`.
+  // management-be reports `originStateId` for a queried item as well (the
+  // stage the open query was raised from, `duly-made` once duly made whilst
+  // queried), and duly makes it while that origin is `submitted`, keeping
+  // the query open. No separate branch: the equality already answers it.
   if (workItem?.originStateId === transition.fromStateId) {
     return { allowed: true }
   }

@@ -35,6 +35,7 @@ import {
 
 import {
   evaluateLogDecisionEligibility,
+  hasOpenQuery,
   isValidDecisionOutcome
 } from './eligibility.js'
 import {
@@ -240,6 +241,7 @@ export function makeShowDecisionController({ typeId }) {
         effectiveDateId: EFFECTIVE_DATE_ID,
         clearDateOnRefusal: clearsDateOnRefusal(typeId),
         decisionNoteMaxLength: DECISION_NOTE_MAX_LENGTH,
+        hasOpenQuery: hasOpenQuery(workItem),
         errorSummary: null,
         fieldErrors: {}
       })
@@ -523,6 +525,7 @@ function renderWithErrors(
       formAction: decisionHref(typeId, id),
       cancelHref: detailHref(id),
       decisionNoteMaxLength: DECISION_NOTE_MAX_LENGTH,
+      hasOpenQuery: hasOpenQuery(workItem),
       showEffectiveDate: takesEffectiveDate(typeId, workItem),
       effectiveDateLabel: effectiveDateLabel(typeId),
       effectiveDateId: EFFECTIVE_DATE_ID,
