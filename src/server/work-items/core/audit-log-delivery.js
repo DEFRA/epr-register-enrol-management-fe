@@ -38,54 +38,37 @@ const RECIPIENT_ROLE_LABELS = { operator: 'Operator', regulator: 'Regulator' }
  * Only fields actually present on the entry are rendered, mirroring the
  * other audit actions; we never invent rows for absent fields.
  */
+/**
+ * The detail rows of a notification entry, in display order: the label, the
+ * `details` field it comes from, and how the row is shown.
+ */
+const NOTIFICATION_ROWS = [
+  ['Notification type', 'templateKey'],
+  ['Recipient', 'recipient'],
+  ['Recipient type', 'recipientRole', { label: RECIPIENT_ROLE_LABELS }],
+  ['Event', 'lifecycleEvent'],
+  ['Reference', 'reference'],
+  ['Nation', 'nation'],
+  ['Template ID', 'templateId'],
+  ['Status', 'status'],
+  ['Provider message ID', 'providerMessageId'],
+  ['Email subject', 'emailSubject'],
+  ['Email content', 'emailBody', { multiline: true }],
+  ['Reason', 'reason'],
+  ['Error', 'errorMessage', { multiline: true }]
+]
+
 export function notificationDetailRows(entry, details) {
   const rows = []
-  if (details.templateKey) {
-    rows.push({ key: 'Notification type', value: details.templateKey })
-  }
-  if (details.recipient) {
-    rows.push({ key: 'Recipient', value: details.recipient })
-  }
-  if (details.recipientRole) {
-    rows.push({
-      key: 'Recipient type',
-      value:
-        RECIPIENT_ROLE_LABELS[details.recipientRole] ?? details.recipientRole
-    })
-  }
-  if (details.lifecycleEvent) {
-    rows.push({ key: 'Event', value: details.lifecycleEvent })
-  }
-  if (details.reference) {
-    rows.push({ key: 'Reference', value: details.reference })
-  }
-  if (details.nation) {
-    rows.push({ key: 'Nation', value: details.nation })
-  }
-  if (details.templateId) {
-    rows.push({ key: 'Template ID', value: details.templateId })
-  }
-  if (details.status) {
-    rows.push({ key: 'Status', value: details.status })
-  }
-  if (details.providerMessageId) {
-    rows.push({ key: 'Provider message ID', value: details.providerMessageId })
-  }
-  if (details.emailSubject) {
-    rows.push({ key: 'Email subject', value: details.emailSubject })
-  }
-  if (details.emailBody) {
-    rows.push({
-      key: 'Email content',
-      value: details.emailBody,
-      multiline: true
-    })
-  }
-  if (details.reason) {
-    rows.push({ key: 'Reason', value: details.reason })
-  }
-  if (details.errorMessage) {
-    rows.push({ key: 'Error', value: details.errorMessage, multiline: true })
+  for (const [key, field, { label, multiline } = {}] of NOTIFICATION_ROWS) {
+    const raw = details[field]
+    if (raw) {
+      const row = { key, value: label?.[raw] ?? raw }
+      if (multiline) {
+        row.multiline = true
+      }
+      rows.push(row)
+    }
   }
   const actor = entry.createdByName ?? entry.createdBy
   if (actor) {
