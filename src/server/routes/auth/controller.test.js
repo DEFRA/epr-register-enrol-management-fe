@@ -1,15 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { SignJWT, exportJWK, generateKeyPair } from 'jose'
+import Boom from '@hapi/boom'
 
 import { createAuthControllers, loggedOutController } from './controller.js'
 import { config } from '#/config/config.js'
 import { _clearEntraEndpointCache } from '#/server/common/helpers/auth/providers/azure-entra-id.js'
-import { _clearJwksCache } from '#/server/common/helpers/auth/providers/azure-id-token.js'
 
 const REQUIRED_ROLE = config.get('auth.azureEntraId.regulatorRoleValue')
 const SUPPORT_ROLE = config.get('auth.azureEntraId.supportUserRoleValue')
 
-function makeRequest({ query = {}, session = {} } = {}) {
+function makeRequest({ query = {}, session = {}, state = {} } = {}) {
   const order = []
   const yar = {
     _store: { ...session },
@@ -31,13 +30,36 @@ function makeRequest({ query = {}, session = {} } = {}) {
     })
   }
   const logger = { warn: vi.fn() }
-  return { request: { query, yar, logger }, yar, logger, order }
+  return { request: { query, yar, logger, state }, yar, logger, order }
+}
+
+// A redirect response as hapi builds it: state()/unstate() set and clear
+// cookies on it and return the same response so calls chain.
+function makeResponse(extra = {}) {
+  const response = {
+    states: {},
+    unstated: [],
+    ...extra
+  }
+  response.state = vi.fn((name, value) => {
+    response.states[name] = value
+    return response
+  })
+  response.unstate = vi.fn((name) => {
+    response.unstated.push(name)
+    return response
+  })
+  return response
 }
 
 const h = {
-  redirect: vi.fn((target) => ({ redirected: target })),
+  redirect: vi.fn((target) => makeResponse({ redirected: target })),
   view: vi.fn((path, ctx) => {
-    const sealed = { viewPath: path, viewCtx: ctx, statusCode: undefined }
+    const sealed = makeResponse({
+      viewPath: path,
+      viewCtx: ctx,
+      statusCode: undefined
+    })
     sealed.code = (status) => {
       sealed.statusCode = status
       return sealed
@@ -58,12 +80,7 @@ const provider = {
   callbackUrl: 'https://app.example/auth/regulator/callback'
 }
 
-let counter
-const randomToken = vi.fn(() => `token-${++counter}`)
-
 beforeEach(() => {
-  counter = 0
-  randomToken.mockClear()
   h.redirect.mockClear()
   h.view.mockClear()
 })
@@ -73,15 +90,14 @@ afterEach(() => {
 })
 
 function buildOk({
-  verifyIdToken,
-  fetchImpl,
+  oidcLogin = vi.fn(async () => makeResponse()),
+  oidcCallback,
   syncAssignableUser = vi.fn(async () => {}),
   desyncAssignableUser = vi.fn(async () => {})
 } = {}) {
   return createAuthControllers({
-    fetchImpl,
-    verifyIdToken,
-    randomToken,
+    oidcLogin,
+    oidcCallback,
     getProviderConfig: () => provider,
     syncAssignableUser,
     desyncAssignableUser
@@ -89,217 +105,253 @@ function buildOk({
 }
 
 describe('regulatorLoginController', () => {
-  test('stores state, nonce, pkce verifier and builds authorize URL with PKCE S256', async () => {
-    const { request, yar } = makeRequest()
-    const { regulatorLoginController } = buildOk()
+  test('hands the sign-in to the OIDC plugin and returns its redirect', async () => {
+    const { request } = makeRequest()
+    const response = makeResponse()
+    const oidcLogin = vi.fn(async () => response)
+    const { regulatorLoginController } = buildOk({ oidcLogin })
 
     const result = await regulatorLoginController(request, h)
 
-    expect(yar.set).toHaveBeenCalledWith('oauthState', 'token-1')
-    expect(yar.set).toHaveBeenCalledWith('oauthNonce', 'token-2')
-    expect(yar.set).toHaveBeenCalledWith('pkceVerifier', 'token-3')
+    expect(oidcLogin).toHaveBeenCalledWith(request, h)
+    expect(result).toBe(response)
+  })
 
-    const url = result.redirected
-    expect(url).toMatch(/^https:\/\/login\.example\/authorize\?/)
-    const params = new URLSearchParams(url.split('?')[1])
-    expect(params.get('client_id')).toBe('client-id')
-    expect(params.get('response_type')).toBe('code')
-    expect(params.get('state')).toBe('token-1')
-    expect(params.get('nonce')).toBe('token-2')
-    expect(params.get('code_challenge_method')).toBe('S256')
-    expect(params.get('code_challenge')).toMatch(/^[A-Za-z0-9_-]+$/)
-    // PKCE challenge is base64url(sha256(verifier)), length 43.
-    expect(params.get('code_challenge').length).toBe(43)
-    expect(params.get('scope').split(' ').sort()).toEqual([
-      'email',
-      'openid',
-      'profile'
-    ])
+  test('responds 502 (generic error page) rather than redirecting back to itself when sign-in cannot start', async () => {
+    const { request } = makeRequest()
+    const oidcLogin = vi.fn(async () => {
+      throw Boom.unauthorized('Entra ID OIDC discovery failed: 503')
+    })
+    const { regulatorLoginController } = buildOk({ oidcLogin })
+
+    await expect(regulatorLoginController(request, h)).rejects.toMatchObject({
+      isBoom: true,
+      output: { statusCode: 502 }
+    })
+    expect(h.redirect).not.toHaveBeenCalled()
+  })
+
+  // RA-880: the callback is a cross-site POST, so the Lax session cookie is
+  // not sent with it. The confirmed return-to target travels in its own
+  // cookie instead.
+  describe('return-to target (RA-403)', () => {
+    const stash = { target: '/work-items/42', nonce: 'n1', role: 'standard' }
+
+    test('carries the confirmed target to the callback in a cookie', async () => {
+      const { request } = makeRequest({
+        query: { rt: 'n1' },
+        session: { postLoginRedirect: stash }
+      })
+      const response = makeResponse()
+      const { regulatorLoginController } = buildOk({
+        oidcLogin: vi.fn(async () => response)
+      })
+
+      await regulatorLoginController(request, h)
+
+      expect(response.state).toHaveBeenCalledWith('postLoginRedirect', {
+        target: '/work-items/42',
+        role: 'standard'
+      })
+    })
+
+    test('sets no cookie, and clears any old one, when there is nothing to return to', async () => {
+      const { request } = makeRequest()
+      const response = makeResponse()
+      const { regulatorLoginController } = buildOk({
+        oidcLogin: vi.fn(async () => response)
+      })
+
+      await regulatorLoginController(request, h)
+
+      expect(response.state).not.toHaveBeenCalled()
+      expect(response.unstate).toHaveBeenCalledWith('postLoginRedirect')
+    })
+
+    test('drops a stale target whose nonce does not match this sign-in', async () => {
+      const { request } = makeRequest({
+        query: { rt: 'someone-elses-nonce' },
+        session: { postLoginRedirect: stash }
+      })
+      const response = makeResponse()
+      const { regulatorLoginController } = buildOk({
+        oidcLogin: vi.fn(async () => response)
+      })
+
+      await regulatorLoginController(request, h)
+
+      expect(response.state).not.toHaveBeenCalled()
+      expect(response.unstate).toHaveBeenCalledWith('postLoginRedirect')
+    })
   })
 })
-
 describe('regulatorCallbackController', () => {
-  test('rejects when state does not match stored state', async () => {
-    const { request, logger } = makeRequest({
-      query: { code: 'c', state: 'forged' },
-      session: { oauthState: 'real', oauthNonce: 'n', pkceVerifier: 'v' }
+  const signedIn = (overrides = {}) =>
+    vi.fn(async () => ({
+      idToken: 't',
+      claims: {
+        oid: 'oid-1',
+        preferred_username: 'r@d',
+        name: 'Reg',
+        roles: [REQUIRED_ROLE]
+      },
+      ...overrides
+    }))
+
+  test('redirects to login when the OIDC plugin cannot complete the callback', async () => {
+    const { request, yar, logger } = makeRequest()
+    const oidcCallback = vi.fn(async () => {
+      throw Boom.unauthorized('Missing state in session; try logging in again')
     })
-    const fetchImpl = vi.fn()
+    const { regulatorCallbackController } = buildOk({ oidcCallback })
+
+    const result = await regulatorCallbackController(request, h)
+
+    expect(oidcCallback).toHaveBeenCalledWith(request, h)
+    expect(result.redirected).toBe('/auth/regulator/login')
+    expect(yar.set).not.toHaveBeenCalledWith('user', expect.anything())
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.anything() }),
+      expect.stringContaining('sign-in could not be completed')
+    )
+  })
+
+  test('redirects to login when the OIDC plugin returns no claims', async () => {
+    const { request, yar } = makeRequest()
     const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken: vi.fn()
+      oidcCallback: signedIn({ claims: undefined })
     })
 
     const result = await regulatorCallbackController(request, h)
 
-    expect(fetchImpl).not.toHaveBeenCalled()
     expect(result.redirected).toBe('/auth/regulator/login')
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ stateMatches: false }),
-      expect.stringContaining('state mismatch')
-    )
+    expect(yar.set).not.toHaveBeenCalledWith('user', expect.anything())
   })
 
-  test('sends PKCE code_verifier in the token request body', async () => {
-    const { request } = makeRequest({
-      query: { code: 'auth-code', state: 's' },
-      session: {
-        oauthState: 's',
-        oauthNonce: 'n',
-        pkceVerifier: 'verifier-xyz'
-      }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 'id.tok.en' }
-      },
-      async text() {
-        return ''
-      }
-    }))
-    const verifyIdToken = vi.fn(async () => ({
-      oid: 'u1',
-      preferred_username: 'a@b',
-      name: 'Alice',
-      nonce: 'n',
-      roles: [REQUIRED_ROLE]
-    }))
+  test('keeps the id_token so logout can end the Entra ID session', async () => {
+    const { request, yar } = makeRequest()
     const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken
+      oidcCallback: signedIn({ idToken: 'the-id-token' })
     })
 
     await regulatorCallbackController(request, h)
 
-    expect(fetchImpl).toHaveBeenCalledTimes(1)
-    const [, opts] = fetchImpl.mock.calls[0]
-    const body = new URLSearchParams(opts.body.toString())
-    expect(body.get('code_verifier')).toBe('verifier-xyz')
-    expect(body.get('grant_type')).toBe('authorization_code')
-    expect(body.get('code')).toBe('auth-code')
+    expect(yar.set).toHaveBeenCalledWith('idToken', 'the-id-token')
   })
 
-  test('rejects when id_token verification fails (signature/aud/iss/exp/nonce)', async () => {
-    const { request, logger } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 'bad' }
-      },
-      async text() {
-        return ''
-      }
-    }))
-    const verifyIdToken = vi.fn(async () => {
-      throw new Error('signature verification failed')
-    })
-    const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken
-    })
-
-    const result = await regulatorCallbackController(request, h)
-
-    expect(verifyIdToken).toHaveBeenCalledWith(
-      'bad',
-      expect.objectContaining({
-        jwksUri: provider.jwksUri,
-        issuer: provider.issuer,
-        audience: provider.clientId,
-        expectedNonce: 'n'
+  // RA-880 (review): a stale return-to cookie must not outlive the sign-in it
+  // was made for, or a later stub login could replay it.
+  describe('clears the return-to cookie when the sign-in does not complete', () => {
+    test('the OIDC plugin cannot complete the callback', async () => {
+      const { request } = makeRequest()
+      const oidcCallback = vi.fn(async () => {
+        throw Boom.unauthorized('Missing state in session')
       })
-    )
-    expect(result.redirected).toBe('/auth/regulator/login')
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.objectContaining({
-        err: expect.objectContaining({
-          message: 'signature verification failed'
+      const { regulatorCallbackController } = buildOk({ oidcCallback })
+
+      const result = await regulatorCallbackController(request, h)
+
+      expect(result.unstated).toContain('postLoginRedirect')
+    })
+
+    test('the OIDC plugin returns no claims', async () => {
+      const { request } = makeRequest()
+      const { regulatorCallbackController } = buildOk({
+        oidcCallback: signedIn({ claims: undefined })
+      })
+
+      const result = await regulatorCallbackController(request, h)
+
+      expect(result.unstated).toContain('postLoginRedirect')
+    })
+
+    test('the caller holds neither role, so gets the access-denied page', async () => {
+      const { request } = makeRequest()
+      const { regulatorCallbackController } = buildOk({
+        oidcCallback: signedIn({
+          claims: { oid: 'oid-1', roles: ['SomeOtherRole'] }
         })
-      }),
-      expect.stringContaining('id_token verification failed')
-    )
+      })
+
+      const result = await regulatorCallbackController(request, h)
+
+      expect(result.statusCode).toBe(403)
+      expect(result.unstated).toContain('postLoginRedirect')
+    })
   })
 
-  test('rejects when nonce in id_token does not match stored nonce (via verifier contract)', async () => {
-    // The verifier (azure-id-token.js) is responsible for the nonce check.
-    // The controller passes expectedNonce through; assert the verifier sees
-    // the stored nonce, and that a verifier-thrown nonce error is handled
-    // the same as any other verification failure.
-    const { request, logger } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: {
-        oauthState: 's',
-        oauthNonce: 'expected-nonce',
-        pkceVerifier: 'v'
+  // RA-880: the session cookie is not sent on the cross-site callback POST,
+  // so the return-to target is read from its own cookie.
+  describe('return-to target (RA-403)', () => {
+    const cookie = (overrides = {}) => ({
+      postLoginRedirect: {
+        target: '/work-items/42',
+        role: 'standard',
+        ...overrides
       }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 'tok' }
-      },
-      async text() {
-        return ''
-      }
-    }))
-    const verifyIdToken = vi.fn(async (_t, opts) => {
-      // Simulate the real verifier's nonce check.
-      if (opts.expectedNonce !== 'wrong') {
-        throw new Error('id_token nonce mismatch')
-      }
-      return {}
-    })
-    const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken
     })
 
-    const result = await regulatorCallbackController(request, h)
+    test('returns the user to the page they asked for', async () => {
+      const { request } = makeRequest({ state: cookie() })
+      const { regulatorCallbackController } = buildOk({
+        oidcCallback: signedIn()
+      })
 
-    expect(verifyIdToken).toHaveBeenCalledWith(
-      'tok',
-      expect.objectContaining({ expectedNonce: 'expected-nonce' })
-    )
-    expect(result.redirected).toBe('/auth/regulator/login')
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.objectContaining({
-        err: expect.objectContaining({ message: 'id_token nonce mismatch' })
-      }),
-      expect.stringContaining('id_token verification failed')
-    )
+      const result = await regulatorCallbackController(request, h)
+
+      expect(result.redirected).toBe('/work-items/42')
+    })
+
+    test('clears the cookie once it has been used', async () => {
+      const { request } = makeRequest({ state: cookie() })
+      const { regulatorCallbackController } = buildOk({
+        oidcCallback: signedIn()
+      })
+
+      const result = await regulatorCallbackController(request, h)
+
+      expect(result.unstated).toContain('postLoginRedirect')
+    })
+
+    test('lands on the work items list when the target needs a role this login does not hold', async () => {
+      const { request } = makeRequest({
+        state: cookie({ role: 'support-readonly' })
+      })
+      const { regulatorCallbackController } = buildOk({
+        oidcCallback: signedIn()
+      })
+
+      const result = await regulatorCallbackController(request, h)
+
+      expect(result.redirected).toBe('/work-items')
+    })
+
+    test('never redirects off-site, whatever the cookie says', async () => {
+      const { request } = makeRequest({
+        state: cookie({ target: '//evil.example/phish' })
+      })
+      const { regulatorCallbackController } = buildOk({
+        oidcCallback: signedIn()
+      })
+
+      const result = await regulatorCallbackController(request, h)
+
+      expect(result.redirected).toBe('/work-items')
+    })
   })
-
   test('resets session before storing the authenticated user', async () => {
-    const { request, yar, order } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 't' }
-      },
-      async text() {
-        return ''
+    const { request, yar, order } = makeRequest()
+    const oidcCallback = vi.fn(async () => ({
+      idToken: 't',
+      claims: {
+        oid: 'oid-1',
+        preferred_username: 'r@d',
+        name: 'Reg',
+        roles: [REQUIRED_ROLE]
       }
     }))
-    const verifyIdToken = vi.fn(async () => ({
-      oid: 'oid-1',
-      preferred_username: 'r@d',
-      name: 'Reg',
-      roles: [REQUIRED_ROLE]
-    }))
     const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken
+      oidcCallback
     })
 
     const result = await regulatorCallbackController(request, h)
@@ -325,29 +377,18 @@ describe('regulatorCallbackController', () => {
   })
 
   test('rejects when the id_token roles claim is missing the required regulator role', async () => {
-    const { request, yar, logger } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 't' }
-      },
-      async text() {
-        return ''
+    const { request, yar, logger } = makeRequest()
+    const oidcCallback = vi.fn(async () => ({
+      idToken: 't',
+      claims: {
+        oid: 'oid-1',
+        preferred_username: 'r@d',
+        name: 'Reg',
+        roles: ['SomeOtherRole']
       }
     }))
-    const verifyIdToken = vi.fn(async () => ({
-      oid: 'oid-1',
-      preferred_username: 'r@d',
-      name: 'Reg',
-      roles: ['SomeOtherRole']
-    }))
     const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken
+      oidcCallback
     })
 
     const result = await regulatorCallbackController(request, h)
@@ -370,31 +411,20 @@ describe('regulatorCallbackController', () => {
   // loses access this way stays in the assignable-users directory for the
   // full inactivity window despite failing login on every attempt.
   test('removes the caller from the assignable-users directory when neither role is present', async () => {
-    const { request } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 't' }
-      },
-      async text() {
-        return ''
+    const { request } = makeRequest()
+    const oidcCallback = vi.fn(async () => ({
+      idToken: 't',
+      claims: {
+        oid: 'oid-1',
+        preferred_username: 'r@d',
+        name: 'Reg',
+        roles: ['SomeOtherRole']
       }
-    }))
-    const verifyIdToken = vi.fn(async () => ({
-      oid: 'oid-1',
-      preferred_username: 'r@d',
-      name: 'Reg',
-      roles: ['SomeOtherRole']
     }))
     const syncAssignableUser = vi.fn(async () => {})
     const desyncAssignableUser = vi.fn(async () => {})
     const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken,
+      oidcCallback,
       syncAssignableUser,
       desyncAssignableUser
     })
@@ -407,32 +437,21 @@ describe('regulatorCallbackController', () => {
   })
 
   test('still returns the access-denied page when the directory desync fails on a neither-role login', async () => {
-    const { request, logger } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 't' }
-      },
-      async text() {
-        return ''
+    const { request, logger } = makeRequest()
+    const oidcCallback = vi.fn(async () => ({
+      idToken: 't',
+      claims: {
+        oid: 'oid-1',
+        preferred_username: 'r@d',
+        name: 'Reg',
+        roles: ['SomeOtherRole']
       }
-    }))
-    const verifyIdToken = vi.fn(async () => ({
-      oid: 'oid-1',
-      preferred_username: 'r@d',
-      name: 'Reg',
-      roles: ['SomeOtherRole']
     }))
     const desyncAssignableUser = vi.fn(async () => {
       throw new Error('redis unavailable')
     })
     const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken,
+      oidcCallback,
       desyncAssignableUser
     })
 
@@ -449,29 +468,18 @@ describe('regulatorCallbackController', () => {
   })
 
   test('grants a support-readonly session when the id_token roles claim has the support user role', async () => {
-    const { request, yar } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 't' }
-      },
-      async text() {
-        return ''
+    const { request, yar } = makeRequest()
+    const oidcCallback = vi.fn(async () => ({
+      idToken: 't',
+      claims: {
+        oid: 'oid-support',
+        preferred_username: 's@d',
+        name: 'Support',
+        roles: [SUPPORT_ROLE]
       }
     }))
-    const verifyIdToken = vi.fn(async () => ({
-      oid: 'oid-support',
-      preferred_username: 's@d',
-      name: 'Support',
-      roles: [SUPPORT_ROLE]
-    }))
     const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken
+      oidcCallback
     })
 
     const result = await regulatorCallbackController(request, h)
@@ -489,31 +497,20 @@ describe('regulatorCallbackController', () => {
   // RA-446: keep the real-Entra-ID assignable-users directory in sync with
   // the same role check login already performs.
   test('upserts the caller into the assignable-users directory on a regulator-role login', async () => {
-    const { request } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 't' }
-      },
-      async text() {
-        return ''
+    const { request } = makeRequest()
+    const oidcCallback = vi.fn(async () => ({
+      idToken: 't',
+      claims: {
+        oid: 'oid-1',
+        preferred_username: 'r@d',
+        name: 'Reg',
+        roles: [REQUIRED_ROLE]
       }
-    }))
-    const verifyIdToken = vi.fn(async () => ({
-      oid: 'oid-1',
-      preferred_username: 'r@d',
-      name: 'Reg',
-      roles: [REQUIRED_ROLE]
     }))
     const syncAssignableUser = vi.fn(async () => {})
     const desyncAssignableUser = vi.fn(async () => {})
     const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken,
+      oidcCallback,
       syncAssignableUser,
       desyncAssignableUser
     })
@@ -527,31 +524,20 @@ describe('regulatorCallbackController', () => {
   })
 
   test('removes the caller from the assignable-users directory on a support-readonly login', async () => {
-    const { request } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 't' }
-      },
-      async text() {
-        return ''
+    const { request } = makeRequest()
+    const oidcCallback = vi.fn(async () => ({
+      idToken: 't',
+      claims: {
+        oid: 'oid-support',
+        preferred_username: 's@d',
+        name: 'Support',
+        roles: [SUPPORT_ROLE]
       }
-    }))
-    const verifyIdToken = vi.fn(async () => ({
-      oid: 'oid-support',
-      preferred_username: 's@d',
-      name: 'Support',
-      roles: [SUPPORT_ROLE]
     }))
     const syncAssignableUser = vi.fn(async () => {})
     const desyncAssignableUser = vi.fn(async () => {})
     const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken,
+      oidcCallback,
       syncAssignableUser,
       desyncAssignableUser
     })
@@ -563,32 +549,21 @@ describe('regulatorCallbackController', () => {
   })
 
   test('login still succeeds when the assignable-users directory write fails', async () => {
-    const { request, yar, logger } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 't' }
-      },
-      async text() {
-        return ''
+    const { request, yar, logger } = makeRequest()
+    const oidcCallback = vi.fn(async () => ({
+      idToken: 't',
+      claims: {
+        oid: 'oid-1',
+        preferred_username: 'r@d',
+        name: 'Reg',
+        roles: [REQUIRED_ROLE]
       }
-    }))
-    const verifyIdToken = vi.fn(async () => ({
-      oid: 'oid-1',
-      preferred_username: 'r@d',
-      name: 'Reg',
-      roles: [REQUIRED_ROLE]
     }))
     const syncAssignableUser = vi.fn(async () => {
       throw new Error('redis unavailable')
     })
     const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken,
+      oidcCallback,
       syncAssignableUser
     })
 
@@ -605,28 +580,17 @@ describe('regulatorCallbackController', () => {
   })
 
   test('rejects when the id_token has no roles claim at all', async () => {
-    const { request, yar } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 't' }
-      },
-      async text() {
-        return ''
+    const { request, yar } = makeRequest()
+    const oidcCallback = vi.fn(async () => ({
+      idToken: 't',
+      claims: {
+        oid: 'oid-1',
+        preferred_username: 'r@d',
+        name: 'Reg'
       }
     }))
-    const verifyIdToken = vi.fn(async () => ({
-      oid: 'oid-1',
-      preferred_username: 'r@d',
-      name: 'Reg'
-    }))
     const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken
+      oidcCallback
     })
 
     const result = await regulatorCallbackController(request, h)
@@ -634,65 +598,6 @@ describe('regulatorCallbackController', () => {
     expect(result.viewPath).toBe('error/index')
     expect(result.statusCode).toBe(403)
     expect(yar.set).not.toHaveBeenCalledWith('user', expect.anything())
-  })
-
-  test('logs warn with status code when token endpoint returns non-2xx', async () => {
-    const { request, logger } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: false,
-      status: 401,
-      async text() {
-        return JSON.stringify({ error: 'invalid_client' })
-      }
-    }))
-    const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken: vi.fn()
-    })
-
-    const result = await regulatorCallbackController(request, h)
-
-    expect(result.redirected).toBe('/auth/regulator/login')
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 401, azureError: 'invalid_client' }),
-      expect.stringContaining('token endpoint returned non-2xx')
-    )
-  })
-
-  test('does not call Microsoft Graph /me — identity comes from id_token only', async () => {
-    const { request } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      async json() {
-        return { id_token: 't', access_token: 'a' }
-      },
-      async text() {
-        return ''
-      }
-    }))
-    const verifyIdToken = vi.fn(async () => ({
-      oid: 'oid',
-      preferred_username: 'x@y',
-      name: 'X',
-      roles: [REQUIRED_ROLE]
-    }))
-    const { regulatorCallbackController } = buildOk({
-      fetchImpl,
-      verifyIdToken
-    })
-
-    await regulatorCallbackController(request, h)
-
-    // Exactly one outbound fetch (the token endpoint); never Graph.
-    expect(fetchImpl).toHaveBeenCalledTimes(1)
-    expect(fetchImpl.mock.calls[0][0]).toBe(provider.tokenUrl)
   })
 })
 
@@ -822,72 +727,9 @@ describe('loggedOutController', () => {
   })
 })
 
-// RA-537: endpoints come from the Entra ID discovery document.
-describe('Entra ID discovery failures', () => {
-  const discoveryDown = () =>
-    createAuthControllers({
-      randomToken,
-      getProviderConfig: vi.fn(async () => {
-        throw new Error('Entra ID OIDC discovery failed: 503')
-      })
-    })
-
-  test('login responds 502 (generic error page) rather than redirecting back to itself', async () => {
-    const { request } = makeRequest()
-    const { regulatorLoginController } = discoveryDown()
-
-    await expect(regulatorLoginController(request, h)).rejects.toMatchObject({
-      isBoom: true,
-      output: { statusCode: 502 }
-    })
-    expect(h.redirect).not.toHaveBeenCalled()
-  })
-
-  test('callback redirects to login without calling the token endpoint', async () => {
-    const { request, logger } = makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-    const fetchImpl = vi.fn()
-    const { regulatorCallbackController } = createAuthControllers({
-      fetchImpl,
-      getProviderConfig: vi.fn(async () => {
-        throw new Error('Entra ID OIDC discovery failed: 503')
-      })
-    })
-
-    const result = await regulatorCallbackController(request, h)
-
-    expect(result.redirected).toBe('/auth/regulator/login')
-    expect(fetchImpl).not.toHaveBeenCalled()
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.stringContaining('Entra ID discovery failed')
-    )
-  })
-
-  test('logout still ends the local session and lands on the logged-out page', async () => {
-    const { request, yar, logger } = makeRequest({
-      session: { user: { id: 'oid' }, idToken: 'the-entra-id-token' }
-    })
-    const { logoutController } = discoveryDown()
-
-    await logoutController(request, h)
-
-    expect(yar.reset).toHaveBeenCalledTimes(1)
-    expect(h.redirect).toHaveBeenCalledWith('/auth/logged-out')
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.stringContaining('Entra ID discovery failed')
-    )
-  })
-})
-
-// RA-537: the default wiring against an Entra ID stub-shaped discovery
-// document, with the real id_token verifier. The stub is fetched over an
-// internal URL but issues tokens under its external URL, so the issuer
-// must come from the document, never from the URL it was fetched from.
-describe('Entra ID sign-in via a discovery document (default wiring)', () => {
+// RA-537: the end-session endpoint comes from the Entra ID discovery
+// document. Sign-in itself is the OIDC plugin's (RA-880).
+describe('Entra ID discovery for logout', () => {
   const INTERNAL = 'http://entra-stub:3200'
   const EXTERNAL = 'http://localhost:3200'
   const DISCOVERY_URL = `${INTERNAL}/.well-known/openid-configuration`
@@ -904,136 +746,55 @@ describe('Entra ID sign-in via a discovery document (default wiring)', () => {
     discoveryUrl: config.get('auth.azureEntraId.discoveryUrl')
   }
 
-  let privateKey
-
-  beforeEach(async () => {
+  beforeEach(() => {
     config.set('auth.azureEntraId.clientId', 'epr-register-enrol-management-fe')
     config.set('auth.azureEntraId.clientSecret', 'stub-client-secret')
     config.set('auth.azureEntraId.discoveryUrl', DISCOVERY_URL)
-
-    const pair = await generateKeyPair('RS256')
-    privateKey = pair.privateKey
-    const jwk = await exportJWK(pair.publicKey)
-    Object.assign(jwk, { kid: 'k1', alg: 'RS256', use: 'sig' })
-    // jose fetches the JWKS with the global fetch.
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-type': 'application/json' }),
-        json: async () => ({ keys: [jwk] })
-      }))
-    )
   })
 
   afterEach(() => {
     config.set('auth.azureEntraId.clientId', keys.clientId)
     config.set('auth.azureEntraId.clientSecret', keys.clientSecret)
     config.set('auth.azureEntraId.discoveryUrl', keys.discoveryUrl)
-    vi.unstubAllGlobals()
     _clearEntraEndpointCache()
-    _clearJwksCache()
   })
 
-  function idTokenWithIssuer(iss) {
-    return new SignJWT({
-      nonce: 'n',
-      oid: 'oid-1',
-      name: 'Reg',
-      preferred_username: 'r@d',
-      roles: [REQUIRED_ROLE]
-    })
-      .setProtectedHeader({ alg: 'RS256', kid: 'k1' })
-      .setIssuer(iss)
-      .setAudience('epr-register-enrol-management-fe')
-      .setIssuedAt()
-      .setExpirationTime('5m')
-      .sign(privateKey)
-  }
-
-  function stubFetch(idToken) {
-    return vi.fn(async (url) => ({
-      ok: true,
-      status: 200,
-      json: async () =>
-        url === DISCOVERY_URL ? discoveryDoc : { id_token: idToken },
-      text: async () => ''
-    }))
-  }
-
-  function callbackRequest() {
-    return makeRequest({
-      query: { code: 'c', state: 's' },
-      session: { oauthState: 's', oauthNonce: 'n', pkceVerifier: 'v' }
-    })
-  }
-
-  test('login redirects to the discovered authorization_endpoint', async () => {
-    const fetchImpl = stubFetch()
-    const { regulatorLoginController } = createAuthControllers({
-      fetchImpl,
-      randomToken
-    })
-
-    const result = await regulatorLoginController(makeRequest().request, h)
-
-    expect(fetchImpl).toHaveBeenCalledWith(DISCOVERY_URL, expect.anything())
-    expect(result.redirected.startsWith(`${EXTERNAL}/authorize?`)).toBe(true)
-  })
-
-  test('callback exchanges the code at the discovered token_endpoint and accepts the document issuer', async () => {
-    const fetchImpl = stubFetch(await idTokenWithIssuer(EXTERNAL))
-    const { regulatorCallbackController } = createAuthControllers({
-      fetchImpl,
-      syncAssignableUser: vi.fn(async () => {}),
-      desyncAssignableUser: vi.fn(async () => {})
-    })
-    const { request, yar } = callbackRequest()
-
-    const result = await regulatorCallbackController(request, h)
-
-    const [tokenUrl, tokenInit] = fetchImpl.mock.calls[1]
-    expect(tokenUrl).toBe(`${INTERNAL}/token`)
-    expect(tokenInit.body.get('client_secret')).toBe('stub-client-secret')
-    expect(result.redirected).toBe('/work-items')
-    expect(yar.set).toHaveBeenCalledWith(
-      'user',
-      expect.objectContaining({ id: 'oid-1', roles: ['standard'] })
-    )
-  })
-
-  test('callback rejects an id_token issued under the URL the document was fetched from', async () => {
-    const fetchImpl = stubFetch(await idTokenWithIssuer(INTERNAL))
-    const { regulatorCallbackController } = createAuthControllers({
-      fetchImpl,
-      syncAssignableUser: vi.fn(async () => {}),
-      desyncAssignableUser: vi.fn(async () => {})
-    })
-    const { request, yar, logger } = callbackRequest()
-
-    const result = await regulatorCallbackController(request, h)
-
-    expect(result.redirected).toBe('/auth/regulator/login')
-    expect(yar.set).not.toHaveBeenCalledWith('user', expect.anything())
-    expect(logger.warn).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.stringContaining('id_token verification failed')
-    )
-  })
-
-  test('logout redirects to the discovered end_session_endpoint', async () => {
-    const { logoutController } = createAuthControllers({
-      fetchImpl: stubFetch()
-    })
-    const { request } = makeRequest({
+  const signedInRequest = () =>
+    makeRequest({
       session: { user: { id: 'oid-1' }, idToken: 'the-id-token' }
     })
 
-    const result = await logoutController(request, h)
+  test('logout redirects to the discovered end_session_endpoint', async () => {
+    const fetchImpl = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => discoveryDoc
+    }))
+    const { logoutController } = createAuthControllers({ fetchImpl })
 
+    const result = await logoutController(signedInRequest().request, h)
+
+    expect(fetchImpl).toHaveBeenCalledWith(DISCOVERY_URL, expect.anything())
     const url = new URL(result.redirected)
     expect(url.origin + url.pathname).toBe(`${EXTERNAL}/logout`)
     expect(url.searchParams.get('id_token_hint')).toBe('the-id-token')
+  })
+
+  test('logout still ends the local session and lands on the logged-out page when discovery is down', async () => {
+    const { request, yar, logger } = signedInRequest()
+    const { logoutController } = createAuthControllers({
+      getProviderConfig: vi.fn(async () => {
+        throw new Error('Entra ID OIDC discovery failed: 503')
+      })
+    })
+
+    await logoutController(request, h)
+
+    expect(yar.reset).toHaveBeenCalledTimes(1)
+    expect(h.redirect).toHaveBeenCalledWith('/auth/logged-out')
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.stringContaining('Entra ID discovery failed')
+    )
   })
 })

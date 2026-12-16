@@ -24,6 +24,8 @@ import { metrics } from '@defra/cdp-metrics'
 import { selectAuthPlugin } from './plugins/select-auth-plugin.js'
 import { basicAuthPlugin } from './common/helpers/auth/basic-auth-plugin.js'
 import { authRoutes } from './routes/auth/index.js'
+import { createEntraOidcPlugin } from './common/helpers/auth/providers/entra-oidc-plugin.js'
+import { isEntraIdConfigured } from './common/helpers/auth/providers/azure-entra-id.js'
 
 export async function createServer() {
   // Wire HTTP_PROXY/HTTPS_PROXY env vars onto global-agent up front so
@@ -95,6 +97,9 @@ export async function createServer() {
     Scooter,
     contentSecurityPolicy,
     csrfProtection,
+    // RA-880: Entra ID sign-in (form_post). Only when Entra ID is configured:
+    // stub-only environments have no discovery document to read.
+    ...(isEntraIdConfigured(config) ? [createEntraOidcPlugin()] : []),
     authRoutes,
     router // Register all the controllers/routes defined in src/server/router.js
   ])

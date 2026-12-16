@@ -1,11 +1,42 @@
 import { randomUUID } from 'node:crypto'
 
+import { config } from '#/config/config.js'
+import {
+  SIGN_IN_COOKIE_TTL_MS,
+  signInCookieSecurity
+} from '#/server/common/helpers/auth/providers/entra-oidc-plugin.js'
+
 import {
   ROLE_STANDARD,
   ROLE_SUPPORT_READONLY
 } from '#/server/common/helpers/auth/auth-scopes.js'
 
 const REDIRECT_SESSION_KEY = 'postLoginRedirect'
+
+// RA-880: the Entra ID callback is a cross-site POST, which the SameSite=Lax
+// session cookie is not sent with, so the confirmed target is also carried to
+// the callback in this short-lived cookie (see registerPostLoginRedirectCookie). It is encrypted and signed, so it cannot be
+// tampered with, and the target is still checked before use.
+export const POST_LOGIN_REDIRECT_COOKIE = 'postLoginRedirect'
+
+/**
+ * RA-880: declares the return-to cookie. With form_post it is SameSite=None
+ * (and so Secure) because Entra ID returns with a cross-site POST, which the
+ * SameSite=Lax session cookie is not sent with. Encrypted and signed, so it cannot be
+ * tampered with, and the target is checked again before it is used.
+ */
+export function registerPostLoginRedirectCookie(server) {
+  server.state(POST_LOGIN_REDIRECT_COOKIE, {
+    encoding: 'iron',
+    password: config.get('session.cookie.password'),
+    ttl: SIGN_IN_COOKIE_TTL_MS,
+    path: '/',
+    isHttpOnly: true,
+    ...signInCookieSecurity(),
+    ignoreErrors: true,
+    clearInvalid: true
+  })
+}
 
 // Only ever hand back a same-site path — an absolute or protocol-relative
 // value in the session would turn login into an open redirect.
@@ -94,14 +125,37 @@ export function confirmPostLoginRedirect(request) {
 }
 
 /**
+ * The target a login should return to, as confirmed by
+ * confirmPostLoginRedirect, in the shape carried by the return-to cookie.
+ * Null when there is nothing safe to return to.
+ */
+export function readPostLoginRedirect(request) {
+  const stashed = request.yar.get(REDIRECT_SESSION_KEY)
+  if (!stashed || !isSafeRedirectTarget(stashed.target)) {
+    return null
+  }
+  return { target: stashed.target, role: stashed.role ?? null }
+}
+
+/**
  * Reads and clears the URL stashed by redirectToLogin, for use by login
  * completion handlers once a session has been established. Falls back to
  * `fallback` when nothing was stashed, when confirmPostLoginRedirect
  * already dropped it as stale, or when the stash was captured on a route
  * that requires a different role than the one this login just established.
  */
-export function popPostLoginRedirect(request, role, fallback) {
-  const stashed = request.yar.get(REDIRECT_SESSION_KEY)
+export function popPostLoginRedirect(
+  request,
+  role,
+  fallback,
+  { allowCookie = false } = {}
+) {
+  // RA-880: the return-to cookie is only ever meant for the Entra callback,
+  // which cannot see the session. Any other login (the stub login) must not
+  // pick up a target left behind by an abandoned Entra sign-in.
+  const stashed =
+    request.yar.get(REDIRECT_SESSION_KEY) ??
+    (allowCookie ? request.state?.[POST_LOGIN_REDIRECT_COOKIE] : undefined)
   request.yar.clear(REDIRECT_SESSION_KEY)
   if (!stashed || !isSafeRedirectTarget(stashed.target)) {
     return fallback

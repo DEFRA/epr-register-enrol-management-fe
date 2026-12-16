@@ -28,6 +28,48 @@ through the CDP outbound proxy and cached per process. When
 The id_token `iss` claim is checked against the document's `issuer` value,
 never against the URL the document was fetched from. The Entra ID stub is
 fetched over its internal URL but issues tokens under its external one.
+(Discovery URLs that end in `/.well-known/openid-configuration`, as both
+Microsoft's and the stub's do, skip the library's issuer-versus-URL check for
+exactly that reason.)
+
+### Sign-in uses form_post (RA-880)
+
+Sign-in is done by `@defra/hapi-auth-oidc`
+(`src/server/common/helpers/auth/providers/entra-oidc-plugin.js`). It asks
+Entra ID to return the authorisation code in a `form_post` body, so the
+browser POSTs `code` and `state` to `/auth/regulator/callback` instead of
+following a long URL. Before this, the code travelled in the callback URL and
+the CDP WAF blocked over-long URLs with a 403, which signed some users out of
+Case Management straight after signing in (it depended on the user's network).
+
+- The plugin owns state, PKCE, the code exchange and id_token validation. It
+  keeps its state in its own encrypted `hapi-auth-oidc` cookie, which is
+  `SameSite=None; Secure` so the browser sends it on the cross-site POST back
+  from Entra ID. The session cookie is `SameSite=Lax` and is **not** sent on
+  that POST.
+- The auth controller does what it always did once the plugin returns the
+  claims: the role check, the assignable-users directory sync, resetting the
+  session (session fixation), storing the user and `id_token` and stamping the
+  concurrent-login registry.
+- The page a user was returned to after signing in (RA-403) is stashed in the
+  session before login. Because the session cookie is not sent on the callback
+  POST, the confirmed target also travels in a short-lived `postLoginRedirect`
+  cookie (`SameSite=None; Secure; HttpOnly`, encrypted and signed), which the
+  callback reads, validates again and clears.
+- In `form_post` mode (the default) the callback is POST only. A GET to it is
+  a 404, so no code can arrive in a URL. `/auth/regulator/callback` is excluded from CSRF (`crumb`) because it
+  is posted by Entra ID and cannot carry our token; `state` and PKCE protect it.
+- `ENTRA_RESPONSE_MODE=query` is for setups where the browser cannot send the
+  cross-site cookies `form_post` needs. `SameSite=None` cookies must be
+  `Secure`, and browsers only accept `Secure` cookies over plain http on
+  `localhost`, so a stack that serves the app and the stub over http on
+  container hostnames (the `epr-register-enrol-mgmt-tests` compose stack)
+  cannot use `form_post`. In `query` mode the callback is a GET, the code
+  comes back in the URL, and the sign-in cookies are `SameSite=Lax`. Production
+  and the deployed environments leave it at the default.
+- The Entra ID stub supports `response_mode=form_post`
+  (`epr-register-enrol-entra-stub`), so `test` and `perf-test` run the same
+  path as production.
 
 If discovery fails, sign-in shows the generic error page (502), the
 callback returns to the login page, and sign-out still ends the local
@@ -144,30 +186,31 @@ server.route({
 
 ## Environment variables
 
-| Variable                          | Description                                                                                                                                                    | Default                      |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `ENVIRONMENT`                     | Deployment environment name                                                                                                                                    | `local`                      |
-| `AUTH_STUB_ENABLED`               | Enable stub auth. Defaults `true` when `ENVIRONMENT != prod`                                                                                                   | `true`                       |
-| `AUTH_CALLBACK_BASE_URL`          | Base URL used to build OAuth callback redirect URI. Must be set to this environment's public URL outside local dev — boot fails otherwise (see `config.js`).   | `http://localhost:3000`      |
-| `ENTRA_CLIENT_ID`                 | Azure Entra ID client ID                                                                                                                                       | _(empty)_                    |
-| `ENTRA_CLIENT_SECRET`             | Azure Entra ID client secret                                                                                                                                   | _(empty)_                    |
-| `ENTRA_TENANT_ID`                 | Azure Entra ID tenant ID. Used to derive the Microsoft discovery document URL when `ENTRA_DISCOVERY_URL` is blank                                              | _(empty)_                    |
-| `ENTRA_DISCOVERY_URL`             | RA-537. OpenID Connect discovery document for Entra ID: the Entra ID stub's on test/perf-test. Blank means the Microsoft document for `ENTRA_TENANT_ID`        | _(empty)_                    |
-| `ENTRA_REGULATOR_ROLE_VALUE`      | RA-323. App role a signed-in user must hold to be treated as a caseworker. Unconfirmed pending sign-off.                                                       | `Waste.Regulator.Standard`   |
-| `ENTRA_SUPPORT_USER_ROLE_VALUE`   | RA-335. App role a signed-in user must hold to be treated as a read-only support user.                                                                         | `Waste.SupportUser.ReadOnly` |
-| `ASSIGNABLE_USER_INACTIVITY_DAYS` | RA-446. Days since last login before an entry in the real-Entra-ID assignable-users directory is pruned on read. TBC pending an access-review policy decision. | `90`                         |
+| Variable                          | Description                                                                                                                                                        | Default                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| `ENVIRONMENT`                     | Deployment environment name                                                                                                                                        | `local`                      |
+| `AUTH_STUB_ENABLED`               | Enable stub auth. Defaults `true` when `ENVIRONMENT != prod`                                                                                                       | `true`                       |
+| `AUTH_CALLBACK_BASE_URL`          | Base URL used to build OAuth callback redirect URI. Must be set to this environment's public URL outside local dev — boot fails otherwise (see `config.js`).       | `http://localhost:3000`      |
+| `ENTRA_CLIENT_ID`                 | Azure Entra ID client ID                                                                                                                                           | _(empty)_                    |
+| `ENTRA_CLIENT_SECRET`             | Azure Entra ID client secret                                                                                                                                       | _(empty)_                    |
+| `ENTRA_RESPONSE_MODE`             | RA-880. How Entra ID returns the code: `form_post` (default, production) or `query` (plain-http setups on a host other than localhost, e.g. the e2e compose stack) | `form_post`                  |
+| `ENTRA_TENANT_ID`                 | Azure Entra ID tenant ID. Used to derive the Microsoft discovery document URL when `ENTRA_DISCOVERY_URL` is blank                                                  | _(empty)_                    |
+| `ENTRA_DISCOVERY_URL`             | RA-537. OpenID Connect discovery document for Entra ID: the Entra ID stub's on test/perf-test. Blank means the Microsoft document for `ENTRA_TENANT_ID`            | _(empty)_                    |
+| `ENTRA_REGULATOR_ROLE_VALUE`      | RA-323. App role a signed-in user must hold to be treated as a caseworker. Unconfirmed pending sign-off.                                                           | `Waste.Regulator.Standard`   |
+| `ENTRA_SUPPORT_USER_ROLE_VALUE`   | RA-335. App role a signed-in user must hold to be treated as a read-only support user.                                                                             | `Waste.SupportUser.ReadOnly` |
+| `ASSIGNABLE_USER_INACTIVITY_DAYS` | RA-446. Days since last login before an entry in the real-Entra-ID assignable-users directory is pruned on read. TBC pending an access-review policy decision.     | `90`                         |
 
 ## Routes
 
-| Method | Path                       | Notes                                                                |
-| ------ | -------------------------- | -------------------------------------------------------------------- |
-| GET    | `/auth/regulator/login`    | Initiates OAuth (or redirects to stub chooser)                       |
-| GET    | `/auth/regulator/entra-id` | Hybrid mode only: initiates OAuth from the stub chooser's button     |
-| GET    | `/auth/regulator/callback` | OAuth callback — exchanges code for session                          |
-| GET    | `/auth/logout`             | Clears the session                                                   |
-| GET    | `/auth/stub/login`         | Stub chooser (stub mode only) — caseworker or support user (RA-335)  |
-| POST   | `/auth/stub/login`         | Submits stub user selection                                          |
-| GET    | `/backend-status`          | RA-335: support-user-only diagnostic page (`requireSupportReadonly`) |
+| Method | Path                       | Notes                                                                                                                |
+| ------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/auth/regulator/login`    | Initiates OAuth (or redirects to stub chooser)                                                                       |
+| GET    | `/auth/regulator/entra-id` | Hybrid mode only: initiates OAuth from the stub chooser's button                                                     |
+| POST   | `/auth/regulator/callback` | OAuth callback — exchanges code for session. POST with the default `form_post`; GET when `ENTRA_RESPONSE_MODE=query` |
+| GET    | `/auth/logout`             | Clears the session                                                                                                   |
+| GET    | `/auth/stub/login`         | Stub chooser (stub mode only) — caseworker or support user (RA-335)                                                  |
+| POST   | `/auth/stub/login`         | Submits stub user selection                                                                                          |
+| GET    | `/backend-status`          | RA-335: support-user-only diagnostic page (`requireSupportReadonly`)                                                 |
 
 ## Tests
 

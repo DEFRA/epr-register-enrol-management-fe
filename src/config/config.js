@@ -387,6 +387,12 @@ export const config = convict({
         default: '',
         env: 'ENTRA_DISCOVERY_URL'
       },
+      responseMode: {
+        doc: 'RA-880. How Entra ID returns the authorisation code to /auth/regulator/callback. form_post (the default, and what production uses) POSTs it in the request body, so the CDP WAF never sees a long callback URL. query returns it in the URL, and is for setups where the browser cannot send the cross-site cookies form_post needs: plain http on a host other than localhost, as in the e2e compose stack.',
+        format: ['form_post', 'query'],
+        default: 'form_post',
+        env: 'ENTRA_RESPONSE_MODE'
+      },
       regulatorRoleValue: {
         doc: 'RA-323. Entra ID app role a signed-in user must hold to be treated as a caseworker. Unconfirmed pending sign-off — override via env once confirmed.',
         format: String,

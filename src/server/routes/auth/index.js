@@ -1,4 +1,9 @@
 import { config } from '#/config/config.js'
+import { registerPostLoginRedirectCookie } from '#/server/common/helpers/auth/auth-redirect.js'
+import {
+  ENTRA_CALLBACK_PATH,
+  entraCallbackMethod
+} from '#/server/common/helpers/auth/providers/entra-oidc-plugin.js'
 import { isEntraIdConfigured } from '#/server/common/helpers/auth/providers/azure-entra-id.js'
 import {
   regulatorLoginController,
@@ -13,6 +18,8 @@ export const authRoutes = {
   plugin: {
     name: 'auth-routes',
     async register(server) {
+      registerPostLoginRedirectCookie(server)
+
       const stubEnabled = config.get('auth.stubEnabled') || config.get('isTest')
 
       server.route({
@@ -62,8 +69,8 @@ export const authRoutes = {
               handler: regulatorLoginController
             },
             {
-              method: 'GET',
-              path: '/auth/regulator/callback',
+              method: entraCallbackMethod(),
+              path: ENTRA_CALLBACK_PATH,
               options: { auth: false },
               handler: regulatorCallbackController
             }
@@ -82,8 +89,8 @@ export const authRoutes = {
           handler: regulatorLoginController
         },
         {
-          method: 'GET',
-          path: '/auth/regulator/callback',
+          method: entraCallbackMethod(),
+          path: ENTRA_CALLBACK_PATH,
           options: { auth: false },
           handler: regulatorCallbackController
         }
