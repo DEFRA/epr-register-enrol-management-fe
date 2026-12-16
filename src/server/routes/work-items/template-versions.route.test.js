@@ -44,7 +44,8 @@ function aSite() {
   }
 }
 
-// management-be's `TemplateVersion` for each type as of RA-884.
+// management-be's `TemplateVersion` for each type as of RA-884. Not
+// upgrade-tonnage-band (v2): it is never queried (its module test pins v2).
 const CURRENT_VERSIONS = [
   ['re-accreditation', 'v20'],
   ['add-overseas-site', 'v4'],

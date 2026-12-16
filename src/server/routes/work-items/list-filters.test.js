@@ -42,7 +42,7 @@ describe('#list-filters', () => {
 
   // RA-863 task 007: the types with no work item type yet (Accreditation,
   // Registration application, Payment of annual registration fee) are not
-  // offered; Tonnage band upgrade stays by decision.
+  // offered. Upgrade tonnage (RA-497) is the tonnage band upgrade type.
   test('Application type offers only the built types, in order', () => {
     const applicationType = CHECKBOX_FILTERS.find(
       (d) => d.key === 'applicationType'
@@ -54,7 +54,7 @@ describe('#list-filters', () => {
       ['new-ors', 'New ORS'],
       ['update-ors', 'Update ORS'],
       ['withdraw-ors', 'Withdraw ORS'],
-      ['tonnage-band-upgrade', 'Tonnage band upgrade']
+      ['tonnage-band-upgrade', 'Upgrade tonnage']
     ])
   })
 

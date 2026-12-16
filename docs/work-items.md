@@ -214,7 +214,8 @@ never from a check on its category:
   "Related change applications (n)": every request in the same submission from
   management-be's `GET /work-items/{id}/related-work-items?page=`, ten to a page
   (`govukPagination` only past ten), this request first, its reference in bold
-  and not a link, each other row's reference linking to its own case above the
+  and not a link, each other row's reference (column "Application reference",
+  every type) linking to its own case above the
   site name. Its
   Additional information and Recycling operations pages are not found, and a
   type without the Accreditation summary or Related change requests tab gets
@@ -230,6 +231,10 @@ never from a check on its category:
 - `describeCardSite(payload)` gives the card a site line in place of the
   registration number (both ORS types use `core/ors-card-site.js`), and `cardAlwaysShowsSubmittedOn` keeps "Submitted on"
   on the card in every state.
+  RA-499: `cardAlwaysShowsRequestCount` shows "(1 request)" for a
+  single-request submission (other types show a count only above 1), and
+  `cardHidesRegistrationNumber` drops the registration number line for a type
+  with no site that, like the ORS cards, shows none (the tonnage band upgrade).
 
 A type may also supply `buildApplicationSummary({ workItem })`, the view
 model for its Application summary; the detail controller uses it in place of
@@ -457,6 +462,34 @@ takes no payment date (its charge is 0, so management-be's
 and no valid from date (`effectiveDate: false`): a change to an ORS changes
 neither its status nor when it was accredited from.
 
+### Tonnage band upgrade (RA-499 / RA-838)
+
+`upgrade-tonnage-band/module.js` ("Upgrade tonnage") is management-be's
+`upgrade-tonnage-band` type (RA-497): one request per submission, no site.
+Its card has the in-year change modifier, "(1 request)" after the submission
+reference, and, as an ORS card, no registration or accreditation number
+(with no site, it has no site line either); the Application type filter's
+existing `tonnage-band-upgrade` option finds it. Its header
+(`routes/upgrade-tonnage-band/case-header.js`) is titled with the
+organisation and its number (there is no site), with the ORS header's meta
+items in the ORS header's places (accreditation number, then material, as
+every type's header orders them) and the charge from the
+top-level `payload.chargePence`; no Submitted date, so it keeps to two rows.
+Its tabs are the ORS types' (Application summary, Accreditation
+summary, Related change applications, Application history): the design's
+"Request summary" and "Related request" keep the existing names. Its
+Application summary (`application-summary.js`, `detail-v1.njk`) is the
+design's "Requested" table: one Detail | Previous | Requested row, "Tonnage
+band", from `payload.tonnageBand.fromBand` / `toBand` (labelled by the shared
+`tonnageBandLabel`), with no "Changed" tag (RA-497). The Related tab lists the request
+itself, with no site line (RA-497). Its lifecycle reads the charge and payment reference
+from the top of the payload, so Duly make asks for a payment date when
+management-be says it is charged; no valid from date (`effectiveDate:
+false`); no Query (it is not in `ORS_QUERY_TYPE_IDS`); the "Request
+approved/refused" pending-contact banners with the Request ID
+(`requestPresentation`), and "Request granted" / "Request refused" once the
+applicant is contacted.
+
 ## Cross-type list
 
 The cross-type work item list lives outside any module — it shows every
@@ -475,12 +508,12 @@ The page supports filter, search and pagination (RA-93):
   both or neither means either applicant type (see `list-filters.js`).
 - Application type filter (RA-299, flattened by RA-863) — one flat list of
   checkboxes, in order: Re-accreditation, New ORS, Update ORS, Withdraw ORS,
-  Tonnage band upgrade. The ticked options are OR'd and sent as the union of
+  Upgrade tonnage. The ticked options are OR'd and sent as the union of
   their `typeIds` (see `list-filters.js`). Types with no work item type yet
   (Accreditation, Registration application, Payment of annual registration
   fee) are not offered until each is built; their old values in URLs or the
-  session are ignored. Tonnage band upgrade is offered by decision and returns
-  no results until its type exists.
+  session are ignored. Upgrade tonnage (value `tonnage-band-upgrade`) lists
+  the `upgrade-tonnage-band` work items.
 - Application reference search (RA-863) — param `applicationReference`; a
   text box labelled "Application or submission reference" (no hint) in its
   own section, headed "Application reference", directly below Application

@@ -21,7 +21,8 @@ export const RELATED_REQUESTS_UNAVAILABLE =
 export const ACCREDITATION_HEADING = 'Accreditation'
 
 /**
- * One request from the same submission: its reference, site ("Name (ORS id)"),
+ * One request from the same submission: its reference, site ("Name (ORS id)",
+ * or null for a type with no site, RA-497: a tonnage band upgrade),
  * type, charge and status. A type that is never charged (a new registered
  * ORS, an ORS update, an ORS withdrawal) shows no charge, as its case header
  * and Duly make page do, never "£0.00" (RA-813). A charged
@@ -63,8 +64,15 @@ function isNeverCharged(related) {
   )
 }
 
-/** "Site name (ORS id)", as in the add-ORS case header title. */
+/**
+ * "Site name (ORS id)", as in the add-ORS case header title. Null when the
+ * request has neither (RA-497: a tonnage band upgrade has no site), so the
+ * tab shows no site line rather than the dash.
+ */
 function siteLabel({ siteName, orsId }) {
+  if (!siteName && !orsId) {
+    return null
+  }
   const name = siteName || NO_VALUE
   return orsId ? `${name} (${orsId})` : name
 }

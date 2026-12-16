@@ -8,7 +8,9 @@
 {# Change case: the accreditation (number, status, start date,      #}
 {# year), then the requests submitted with this one, ten to a       #}
 {# page, this one first and not a link, each other one linking to  #}
-{# its own case. Information only, so no assignment panel and no    #}
+{# its own case. The first column is "Application reference" for   #}
+{# every type (the site line, when there is one, sits under it).   #}
+{# Information only, so no assignment panel and no                  #}
 {# case actions. The                                                #}
 {# data-testid hooks are a contract with mgmt-tests.                #}
 {# ---------------------------------------------------------------- #}
@@ -47,7 +49,7 @@
           <caption class="govuk-table__caption govuk-visually-hidden">Related change applications</caption>
           <thead class="govuk-table__head">
             <tr class="govuk-table__row">
-              <th scope="col" class="govuk-table__header">Site name</th>
+              <th scope="col" class="govuk-table__header">Application reference</th>
               <th scope="col" class="govuk-table__header">Type</th>
               <th scope="col" class="govuk-table__header">Charge</th>
               <th scope="col" class="govuk-table__header">Status</th>
@@ -58,11 +60,13 @@
               <tr class="govuk-table__row" data-testid="related-requests-row">
                 <td class="govuk-table__cell">
                   {% if row.current %}
-                    <strong data-testid="related-requests-reference">{{ row.reference }}</strong><br>
+                    <strong data-testid="related-requests-reference">{{ row.reference }}</strong>
                   {% else %}
-                    <a class="govuk-link govuk-!-font-weight-bold" href="/work-items/{{ row.id | urlencode }}" data-testid="related-requests-reference">{{ row.reference }}</a><br>
+                    <a class="govuk-link govuk-!-font-weight-bold" href="/work-items/{{ row.id | urlencode }}" data-testid="related-requests-reference">{{ row.reference }}</a>
                   {% endif %}
-                  <span class="govuk-body-s" data-testid="related-requests-site">{{ row.site }}</span>
+                  {% if row.site %}
+                    <br><span class="govuk-body-s" data-testid="related-requests-site">{{ row.site }}</span>
+                  {% endif %}
                 </td>
                 <td class="govuk-table__cell" data-testid="related-requests-type">{{ row.type }}</td>
                 <td class="govuk-table__cell" data-testid="related-requests-charge">{{ row.charge }}</td>

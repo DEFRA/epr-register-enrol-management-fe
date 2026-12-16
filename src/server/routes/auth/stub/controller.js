@@ -9,7 +9,8 @@ import {
 } from '#/server/common/helpers/auth/auth-scopes.js'
 import {
   confirmPostLoginRedirect,
-  popPostLoginRedirect
+  popPostLoginRedirect,
+  POST_LOGIN_REDIRECT_COOKIE
 } from '#/server/common/helpers/auth/auth-redirect.js'
 import { markLoginAndNotifyPrevious } from '#/server/common/helpers/auth/concurrent-login.js'
 import { isEntraIdConfigured } from '#/server/common/helpers/auth/providers/azure-entra-id.js'
@@ -99,7 +100,7 @@ export async function stubLoginPostController(request, h) {
     }
     request.yar.set('user', supportUser)
     await markLoginAndNotifyPrevious(request, supportUser.id)
-    return h.redirect(redirectTo)
+    return h.redirect(redirectTo).unstate(POST_LOGIN_REDIRECT_COOKIE)
   }
 
   const nationOption = NATION_OPTIONS.find((n) => n.value === (nation ?? ''))
@@ -124,5 +125,5 @@ export async function stubLoginPostController(request, h) {
 
   request.yar.set('user', user)
   await markLoginAndNotifyPrevious(request, user.id)
-  return h.redirect(redirectTo)
+  return h.redirect(redirectTo).unstate(POST_LOGIN_REDIRECT_COOKIE)
 }

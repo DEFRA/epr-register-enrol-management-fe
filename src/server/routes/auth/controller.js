@@ -1,17 +1,17 @@
-import { createHash, randomBytes as nodeRandomBytes } from 'node:crypto'
 import Boom from '@hapi/boom'
 import { fetch as undiciFetch } from 'undici'
 
 import { config } from '#/config/config.js'
 import { resolveAzureEntraIdProvider } from '#/server/common/helpers/auth/providers/azure-entra-id.js'
-import { verifyAzureIdToken } from '#/server/common/helpers/auth/providers/azure-id-token.js'
 import {
   ROLE_STANDARD,
   ROLE_SUPPORT_READONLY
 } from '#/server/common/helpers/auth/auth-scopes.js'
 import {
+  POST_LOGIN_REDIRECT_COOKIE,
   confirmPostLoginRedirect,
-  popPostLoginRedirect
+  popPostLoginRedirect,
+  readPostLoginRedirect
 } from '#/server/common/helpers/auth/auth-redirect.js'
 import {
   removeAssignableUser,
@@ -27,21 +27,9 @@ const LOGIN_PATH = '/auth/regulator/login'
 const LOGOUT_PATH = '/auth/logout'
 const LOGGED_OUT_PATH = '/auth/logged-out'
 
-function base64url(buf) {
-  return buf
-    .toString('base64')
-    .replace(/={1,2}$/, '')
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-}
-
-function defaultRandomToken(bytes = 32) {
-  return base64url(nodeRandomBytes(bytes))
-}
-
-function pkceChallenge(verifier) {
-  return base64url(createHash('sha256').update(verifier).digest())
-}
+// RA-880: the return-to cookie belongs to one Entra sign-in. Whatever way that
+// sign-in ends, it is cleared so a later login cannot pick it up.
+const clearReturnTo = (response) => response.unstate(POST_LOGIN_REDIRECT_COOKIE)
 
 function logWarn(request, msg, data) {
   // hapi-pino exposes request.logger; guard for tests that build a bare
@@ -68,25 +56,32 @@ async function syncAssignableUserDirectory(request, action) {
 
 /**
  * Build the auth controllers. Dependencies are injected so tests can swap
- * fetch and the id_token verifier without monkey-patching globals.
+ * the OIDC plugin calls and the discovery lookup without monkey-patching
+ * globals.
  */
 export function createAuthControllers({
   fetchImpl = undiciFetch,
-  verifyIdToken = verifyAzureIdToken,
-  randomToken = defaultRandomToken,
-  // RA-537: resolves the client config plus the endpoints read from the
-  // Entra ID discovery document (real Microsoft, or the Entra ID stub).
-  // Async, and rejects when discovery fails.
+  // RA-880: sign-in is handed to @defra/hapi-auth-oidc, which decorates the
+  // request with login() and callback(). It asks Entra ID to return the
+  // authorisation code in a form_post body rather than in the callback URL
+  // (the CDP WAF blocks over-long URLs with a 403), and owns state, PKCE,
+  // the code exchange and id_token validation.
+  oidcLogin = (request, h) => request.login(h),
+  oidcCallback = (request, h) => request.callback(h),
+  // RA-537: logout still needs the end-session endpoint from the Entra ID
+  // discovery document (real Microsoft, or the Entra ID stub). Async, and
+  // rejects when discovery fails.
   getProviderConfig = () => resolveAzureEntraIdProvider(config, { fetchImpl }),
   syncAssignableUser = upsertAssignableUser,
   desyncAssignableUser = removeAssignableUser
 } = {}) {
   async function regulatorLogin(request, h) {
     confirmPostLoginRedirect(request)
+    const returnTo = readPostLoginRedirect(request)
 
-    let provider
+    let response
     try {
-      provider = await getProviderConfig()
+      response = await oidcLogin(request, h)
     } catch (err) {
       // Not a redirect back to LOGIN_PATH: with stub auth off that path
       // is this controller, so a redirect would loop while discovery is
@@ -94,133 +89,34 @@ export function createAuthControllers({
       // which also logs the underlying error.
       throw Boom.boomify(err, { statusCode: statusCodes.badGateway })
     }
-    const state = randomToken()
-    const nonce = randomToken()
-    const codeVerifier = randomToken(64)
-    const codeChallenge = pkceChallenge(codeVerifier)
 
-    request.yar.set('oauthState', state)
-    request.yar.set('oauthNonce', nonce)
-    request.yar.set('pkceVerifier', codeVerifier)
-
-    // Ensure the OIDC scopes are present even if config is misconfigured.
-    const scopeSet = new Set([
-      'openid',
-      'profile',
-      'email',
-      ...(provider.scopes ?? [])
-    ])
-
-    const params = new URLSearchParams({
-      client_id: provider.clientId,
-      response_type: 'code',
-      redirect_uri: provider.callbackUrl,
-      scope: [...scopeSet].join(' '),
-      state,
-      nonce,
-      code_challenge: codeChallenge,
-      code_challenge_method: 'S256'
-    })
-
-    return h.redirect(`${provider.authUrl}?${params}`)
+    // RA-880: Entra ID returns to the callback with a cross-site POST, and
+    // the session cookie is SameSite=Lax so it is not sent with one. The
+    // confirmed return-to target (RA-403) therefore travels in its own
+    // cookie, and the callback reads it from there.
+    return returnTo
+      ? response.state(POST_LOGIN_REDIRECT_COOKIE, returnTo)
+      : response.unstate(POST_LOGIN_REDIRECT_COOKIE)
   }
 
   async function regulatorCallback(request, h) {
-    const { code, state } = request.query
-    const storedState = request.yar.get('oauthState')
-    const storedNonce = request.yar.get('oauthNonce')
-    const storedVerifier = request.yar.get('pkceVerifier')
-
-    if (!code || !state || state !== storedState) {
-      logWarn(request, 'oauth callback: state mismatch or missing code', {
-        hasCode: Boolean(code),
-        hasState: Boolean(state),
-        stateMatches: state === storedState
-      })
-      return h.redirect(LOGIN_PATH)
-    }
-
-    request.yar.clear('oauthState')
-    request.yar.clear('oauthNonce')
-    request.yar.clear('pkceVerifier')
-
-    if (!storedNonce || !storedVerifier) {
-      logWarn(
-        request,
-        'oauth callback: missing nonce or pkce verifier in session'
-      )
-      return h.redirect(LOGIN_PATH)
-    }
-
-    let provider
+    let credentials
     try {
-      provider = await getProviderConfig()
+      credentials = await oidcCallback(request, h)
     } catch (err) {
-      logWarn(request, 'oauth callback: Entra ID discovery failed', { err })
-      return h.redirect(LOGIN_PATH)
-    }
-
-    let tokenJson
-    try {
-      const tokenResponse = await fetchImpl(provider.tokenUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          client_id: provider.clientId,
-          client_secret: provider.clientSecret,
-          code,
-          grant_type: 'authorization_code',
-          redirect_uri: provider.callbackUrl,
-          code_verifier: storedVerifier
-        })
-      })
-
-      if (!tokenResponse.ok) {
-        const body = await tokenResponse.text().catch(() => '')
-        let azureError
-        try {
-          azureError = JSON.parse(body)?.error
-        } catch {
-          azureError = undefined
-        }
-        logWarn(request, 'oauth callback: token endpoint returned non-2xx', {
-          status: tokenResponse.status,
-          azureError
-        })
-        return h.redirect(LOGIN_PATH)
-      }
-
-      tokenJson = await tokenResponse.json()
-    } catch (err) {
-      logWarn(request, 'oauth callback: token endpoint request failed', {
+      // Missing or mismatched state, a failed code exchange, an id_token
+      // that does not validate: the plugin throws for all of them and has
+      // already logged why. Back to login, as before.
+      logWarn(request, 'oauth callback: sign-in could not be completed', {
         err
       })
-      return h.redirect(LOGIN_PATH)
+      return clearReturnTo(h.redirect(LOGIN_PATH))
     }
 
-    const idToken = tokenJson?.id_token
-    if (!idToken) {
-      logWarn(request, 'oauth callback: token response missing id_token')
-      return h.redirect(LOGIN_PATH)
-    }
-
-    let claims
-    try {
-      // RA-537: `issuer` is the discovery document's own `issuer` value —
-      // never the URL the document was fetched from (the Entra ID stub is
-      // fetched over an internal URL but issues tokens under its external
-      // one).
-      claims = await verifyIdToken(idToken, {
-        jwksUri: provider.jwksUri,
-        issuer: provider.issuer,
-        audience: provider.clientId,
-        expectedNonce: storedNonce
-      })
-    } catch (err) {
-      logWarn(request, 'oauth callback: id_token verification failed', {
-        err
-      })
-      return h.redirect(LOGIN_PATH)
+    const { claims, idToken } = credentials ?? {}
+    if (!claims || !idToken) {
+      logWarn(request, 'oauth callback: sign-in returned no id_token claims')
+      return clearReturnTo(h.redirect(LOGIN_PATH))
     }
 
     // RA-323 / RA-335: a caseworker holds the regulator Entra ID app role;
@@ -262,14 +158,16 @@ export function createAuthControllers({
       // access-denied page rather than being silently bounced back to
       // login, which looked indistinguishable from a transient sign-in
       // failure.
-      return h
-        .view('error/index', {
-          pageTitle: 'You do not have access to this service',
-          heading: 'You do not have access to this service',
-          message:
-            'Your Microsoft Entra ID account is not set up with the regulator or support user role needed to use this service. Contact your administrator if you believe this is a mistake.'
-        })
-        .code(statusCodes.forbidden)
+      return clearReturnTo(
+        h
+          .view('error/index', {
+            pageTitle: 'You do not have access to this service',
+            heading: 'You do not have access to this service',
+            message:
+              'Your Microsoft Entra ID account is not set up with the regulator or support user role needed to use this service. Contact your administrator if you believe this is a mistake.'
+          })
+          .code(statusCodes.forbidden)
+      )
     }
 
     const user = {
@@ -293,7 +191,8 @@ export function createAuthControllers({
     const redirectTo = popPostLoginRedirect(
       request,
       internalRole,
-      '/work-items'
+      '/work-items',
+      { allowCookie: true }
     )
 
     // Reset the session before storing the authenticated user to defeat
@@ -309,7 +208,7 @@ export function createAuthControllers({
     // RA-462: stamp this session and, if the identity already had one, arm
     // the "you were already signed in elsewhere" note on this new session.
     await markLoginAndNotifyPrevious(request, user.id)
-    return h.redirect(redirectTo)
+    return clearReturnTo(h.redirect(redirectTo))
   }
 
   async function logout(request, h) {
