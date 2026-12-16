@@ -48,6 +48,7 @@
       {% if hasOpenQuery %}
         {{ govukNotificationBanner({
           titleText: "Important",
+          classes: "app-notification-banner--info",
           text: "There is an open query on this application. If you make a determination, the query will be closed and the operator will no longer be able to respond.",
           attributes: { "data-testid": "log-decision-open-query-banner" }
         }) }}

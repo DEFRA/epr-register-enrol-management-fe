@@ -1,17 +1,26 @@
 @use "govuk-frontend" as *;
 
-// Error variant of the GOV.UK notification banner.
+// Colour variants of the GOV.UK notification banner.
 //
 // The banner draws its border and header from the brand colour, and
 // core/_header.scss re-brands the service green via `--govuk-brand-colour` —
-// so a banner carrying an error rendered green, reading as success. This
-// modifier recolours it GOV.UK red.
+// so every default banner rendered green, reading as success. These modifiers
+// recolour it:
+//
+// - `app-notification-banner--error`: GOV.UK red, for a banner carrying an
+//   error.
+// - `app-notification-banner--info`: GOV.UK blue, for an informational
+//   ("Important") banner. Green stays reserved for success banners. The
+//   colour is the palette's `govuk-colour("blue")`, not
+//   `govuk-functional-colour(brand)`: the latter compiles to
+//   `var(--govuk-brand-colour, …)` and so would resolve to the overridden
+//   Defra green.
 //
 // `--_govuk-notification-banner-colour` is the same hook the component's own
 // `--success` variant uses. It is private to govuk-frontend, so the border and
 // header background are also set directly: if a future release renames or
-// drops the custom property, the banner stays red rather than reverting to
-// green.
+// drops the custom property, the banner keeps its colour rather than
+// reverting to green.
 
 .app-notification-banner--error {
   // govuk-frontend names this custom property with a leading underscore;
@@ -23,5 +32,16 @@
 
   .govuk-notification-banner__header {
     background-color: govuk-functional-colour(error);
+  }
+}
+
+.app-notification-banner--info {
+  // stylelint-disable-next-line custom-property-pattern
+  --_govuk-notification-banner-colour: #{govuk-colour("blue")};
+
+  border-color: govuk-colour("blue");
+
+  .govuk-notification-banner__header {
+    background-color: govuk-colour("blue");
   }
 }

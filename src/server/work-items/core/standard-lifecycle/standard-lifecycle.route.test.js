@@ -398,6 +398,11 @@ describe('RA-495: Make determination for a non-re-accreditation Standard type', 
     expect(
       squash(banner.find('.govuk-notification-banner__content').text())
     ).toBe(OPEN_QUERY_TEXT)
+    // GOV.UK blue, not the service's Defra-green brand colour: green is
+    // reserved for success banners.
+    expect(banner.hasClass('app-notification-banner--info')).toBe(true)
+    expect(banner.hasClass('govuk-notification-banner--success')).toBe(false)
+    expect(banner.hasClass('app-notification-banner--error')).toBe(false)
     // Directly under the h1: the first thing on the page after the heading.
     const firstUnderHeading = $('[data-testid="app-heading"]')
       .next()
