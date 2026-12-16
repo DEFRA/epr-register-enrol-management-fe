@@ -1,0 +1,48 @@
+{# ------------------------------------------------------------------- #}
+{# Tonnage band upgrade detail template (v1) — RA-838.                 #}
+{#                                                                      #}
+{# The ORS detail layout (`ors-detail-layout.njk`: the Standard-        #}
+{# lifecycle detail page with no generic actions, so no Query), with   #}
+{# the application data replaced by the design's "Requested" section:  #}
+{# one Detail | Previous | Requested row for the tonnage band, the     #}
+{# requested band in bold. Unlike the ORS update's compare table, the  #}
+{# row carries no "Changed" tag (RA-497 manual test); `data-changed`   #}
+{# still says whether the band differs.                                #}
+{#                                                                      #}
+{# `data-state-id` carries the raw state id for the journey tests.      #}
+{# ------------------------------------------------------------------- #}
+{% extends 'work-items/ors-detail-layout.njk' %}
+
+{% block content %}
+  <div data-testid="upgrade-tonnage-band-detail"
+       data-state-id="{{ workItem.stateId }}">
+    {{ super() }}
+  </div>
+{% endblock %}
+
+{% block applicationSummary %}
+  <h2 class="govuk-heading-m" data-testid="upgrade-tonnage-band-heading">Requested</h2>
+  <table class="govuk-table" data-testid="upgrade-tonnage-band-table">
+    <caption class="govuk-table__caption govuk-visually-hidden">Requested tonnage band change</caption>
+    <thead class="govuk-table__head">
+      <tr class="govuk-table__row">
+        <th scope="col" class="govuk-table__header govuk-!-width-one-quarter">Detail</th>
+        <th scope="col" class="govuk-table__header">Previous</th>
+        <th scope="col" class="govuk-table__header">Requested</th>
+      </tr>
+    </thead>
+    <tbody class="govuk-table__body">
+      {% for row in applicationSummary.rows %}
+        <tr class="govuk-table__row"
+            data-testid="upgrade-tonnage-band-row-{{ row.key }}"
+            data-changed="{{ 'true' if row.changed else 'false' }}">
+          <th scope="row" class="govuk-table__header">
+            {{ row.label }}
+          </th>
+          <td class="govuk-table__cell" data-testid="upgrade-tonnage-band-previous-{{ row.key }}">{{ row.previous }}</td>
+          <td class="govuk-table__cell" data-testid="upgrade-tonnage-band-requested-{{ row.key }}"><strong>{{ row.requested }}</strong></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}
