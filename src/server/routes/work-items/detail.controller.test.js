@@ -3922,6 +3922,36 @@ describe('#workItemDetailController', () => {
         expect(result).not.toContain(DULY_MAKE)
       }
     )
+
+    // B2. The generic "No actions" line rendered under these CTAs. It is
+    // hidden whenever the panel offers one of them, and still shown when
+    // there is no lifecycle CTA and no generic action.
+    describe('the "No actions" line', () => {
+      const NO_ACTIONS = 'data-testid="work-item-no-actions"'
+
+      test.each([
+        ['queried', 'submitted', DULY_MAKE],
+        ['queried', 'duly-made', LOG_DECISION],
+        ['updated', 'assessment-in-progress', CONTINUE]
+      ])(
+        'is hidden on a %s item (origin %s) offering a lifecycle CTA',
+        async (stateId, originStateId, cta) => {
+          const result = await render(stateId, originStateId)
+
+          expect(result).toContain(cta)
+          expect(result).not.toContain(NO_ACTIONS)
+        }
+      )
+
+      test('still shows when there is no lifecycle CTA and no action', async () => {
+        const result = await render('queried', 'unknown-origin')
+
+        expect(result).not.toContain(DULY_MAKE)
+        expect(result).not.toContain(LOG_DECISION)
+        expect(result).not.toContain(CONTINUE)
+        expect(result).toContain(NO_ACTIONS)
+      })
+    })
   })
 
   describe('RA-372 Continue review CTA (canContinueReview)', () => {

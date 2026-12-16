@@ -175,3 +175,12 @@
     {% endif %}
   {% endif %}
 {% endblock %}
+
+{# B2. The generic "No actions" line, dropped when a lifecycle CTA above #}
+{# already offers the next step (Duly make, Make Determination or        #}
+{# Continue review), going by the flags that render those CTAs.          #}
+{% block noActions %}
+  {% if not (workItem.canDulyMake or workItem.canLogDecision or workItem.canContinueReview) %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
