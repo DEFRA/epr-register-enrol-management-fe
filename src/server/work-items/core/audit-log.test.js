@@ -1108,6 +1108,64 @@ describe('notification audit entries (RA-234)', () => {
       ])
     })
 
+    test('projects the recipient type, event, template and sent email for an in-year change notification', () => {
+      expect(
+        detailRowsForAuditEntry({
+          action: 'notification-sent',
+          createdByName: 'Carol Caseworker',
+          details: {
+            templateKey: 'InYearDulyMade',
+            templateId: '98ce4b8e-1a9a-42b5-a2ce-a13bc8b2ee00',
+            recipient: 'op@example.com',
+            recipientRole: 'operator',
+            lifecycleEvent: 'duly-make',
+            status: 'accepted',
+            reference: 'IYC-ORS-1',
+            providerMessageId: 'msg-1',
+            emailSubject: 'Your application is duly made',
+            emailBody: 'Dear Olive,\nYour application is duly made.'
+          }
+        })
+      ).toEqual([
+        { key: 'Notification type', value: 'InYearDulyMade' },
+        { key: 'Recipient', value: 'op@example.com' },
+        { key: 'Recipient type', value: 'Operator' },
+        { key: 'Event', value: 'duly-make' },
+        { key: 'Reference', value: 'IYC-ORS-1' },
+        { key: 'Template ID', value: '98ce4b8e-1a9a-42b5-a2ce-a13bc8b2ee00' },
+        { key: 'Status', value: 'accepted' },
+        { key: 'Provider message ID', value: 'msg-1' },
+        { key: 'Email subject', value: 'Your application is duly made' },
+        {
+          key: 'Email content',
+          value: 'Dear Olive,\nYour application is duly made.',
+          multiline: true
+        },
+        { key: 'Triggered by', value: 'Carol Caseworker' }
+      ])
+    })
+
+    test('labels a regulator recipient and shows a failed in-year email with its error', () => {
+      expect(
+        detailRowsForAuditEntry({
+          action: 'notification-failed',
+          createdByName: 'Carol Caseworker',
+          details: {
+            templateKey: 'InYearOfficerAssignment',
+            recipientRole: 'regulator',
+            status: 'failed',
+            errorMessage: 'Notify returned 400'
+          }
+        })
+      ).toEqual([
+        { key: 'Notification type', value: 'InYearOfficerAssignment' },
+        { key: 'Recipient type', value: 'Regulator' },
+        { key: 'Status', value: 'failed' },
+        { key: 'Error', value: 'Notify returned 400', multiline: true },
+        { key: 'Triggered by', value: 'Carol Caseworker' }
+      ])
+    })
+
     test('projects the nation row for a regulator notification-sent entry', () => {
       expect(
         detailRowsForAuditEntry({
