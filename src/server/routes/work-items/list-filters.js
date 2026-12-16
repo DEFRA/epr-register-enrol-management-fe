@@ -63,12 +63,11 @@ const TYPE_FILTER_OPTIONS = [
 // "Registration application" and "Payment of annual registration fee" were
 // removed (RA-863 AC01, 2026-12-11) and are re-added as each type is built;
 // their old values in URLs or saved sessions are dropped as unknown.
-// "Tonnage band upgrade" stays by decision although it has no work item type
-// yet: its not-yet-existing typeId returns zero results via the backend's
-// `builder.In(w => w.TypeId, typeIds)` until it exists. `upgrade-tonnage-band`
-// is the operator's change type value. "New ORS" covers a brand-new ORS
-// (`add-new-overseas-site`, RA-659) and adding an existing registered ORS
-// (`add-overseas-site`).
+// "Upgrade tonnage" (value `tonnage-band-upgrade`, kept for saved URLs and
+// sessions; labelled as the RA-499 card's application type) is the
+// `upgrade-tonnage-band` work item type (RA-499 / RA-838). "New ORS" covers a
+// brand-new ORS (`add-new-overseas-site`, RA-659) and adding an existing
+// registered ORS (`add-overseas-site`).
 //
 // RA-863 replaced the RA-739 "In-year change" category option and the RA-681
 // "In-year change" / "ORS management" sections with the in-year options
@@ -97,7 +96,7 @@ const APPLICATION_TYPE_FILTER_OPTIONS = [
   },
   {
     value: 'tonnage-band-upgrade',
-    text: 'Tonnage band upgrade',
+    text: 'Upgrade tonnage',
     typeIds: ['upgrade-tonnage-band']
   }
 ]
