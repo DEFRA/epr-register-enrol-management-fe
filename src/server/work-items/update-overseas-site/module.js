@@ -46,10 +46,10 @@ export const updateOverseasSiteType = {
   // own status tags, from the site's `selected` flag.
   describeRequestType,
   category: IN_YEAR_CHANGE_CATEGORY,
-  // management-be's `UpdateOverseasSiteType` is v2 (RA-856, which adds the
-  // regulator query). Keep the two in lock-step: an unregistered version falls
+  // management-be's `UpdateOverseasSiteType` is v3 (RA-856's v2 added the
+  // regulator query; RA-884's v3 duly making and determination whilst queried). Keep the two in lock-step: an unregistered version falls
   // back to the generic detail page.
-  templateVersion: 'v2',
+  templateVersion: 'v3',
   initialState: standardWorkflow.initialState,
   states: standardWorkflow.states,
   transitions: standardWorkflow.transitions,
@@ -108,7 +108,14 @@ export const updateOverseasSiteModule = {
       v1: DETAIL_TEMPLATE_V1,
       // RA-856: v2 adds Query, Continue review and the operator's response.
       // v1 stays as it was, so older items render as they were assessed.
-      v2: DETAIL_TEMPLATE_V2
+      v2: DETAIL_TEMPLATE_V2,
+      // RA-884 (management-be v3) added the non-caller-invocable
+      // `duly-make-during-query` and `close-query-for-determination`
+      // transitions (`core/standard-workflow.js`). Neither is ever offered
+      // as an action, and the queried Duly make / Make determination CTAs are
+      // gated by `originStateId` whatever the version, so the page asserts
+      // nothing new: it reuses the previous template, as add-ORS v2 did.
+      v3: DETAIL_TEMPLATE_V2
     })
     // RA-856: Continue review after a query, as add-ORS has (RA-698).
     server.route([

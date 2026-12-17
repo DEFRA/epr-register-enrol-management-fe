@@ -96,6 +96,10 @@ describe('standardWorkflow (RA-739)', () => {
     ).toEqual(
       [
         'duly-make',
+        // RA-884 (management-be re-accreditation v20, add-ORS v4, update-ORS
+        // v3, add-new-ORS v2, withdraw-ORS v2).
+        'duly-make-during-query',
+        'close-query-for-determination',
         'submit-for-decision',
         'make-determination-approved',
         'confirm-contact-approved',
@@ -161,8 +165,12 @@ describe('standardWorkflow (RA-739)', () => {
     })
   })
 
+  // RA-884: `duly-make-during-query` is a queried self-loop, but it duly makes;
+  // it does not raise a query.
   test('cannot query an application that is already queried', () => {
-    const queries = transitions.filter((t) => t.toStateId === 'queried')
+    const queries = transitions.filter(
+      (t) => t.toStateId === 'queried' && t.actionId.startsWith('query')
+    )
     expect(queries.map((t) => t.fromStateId)).not.toContain('queried')
   })
 

@@ -43,9 +43,10 @@ export const upgradeTonnageBandType = {
   // Kept in step with management-be's `TonnageBandUpgradeType.DisplayName`.
   displayName: 'Upgrade tonnage',
   category: IN_YEAR_CHANGE_CATEGORY,
-  // management-be's `TonnageBandUpgradeType` keeps the default template
-  // version. Keep the two in lock-step.
-  templateVersion: 'v1',
+  // Mirrors management-be's `TonnageBandUpgradeType.TemplateVersion` (v2
+  // since RA-884). Keep the two in lock-step: an unregistered version falls
+  // back to the generic detail page.
+  templateVersion: 'v2',
   initialState: standardWorkflow.initialState,
   states: standardWorkflow.states,
   transitions: standardWorkflow.transitions,
@@ -98,7 +99,13 @@ export const upgradeTonnageBandModule = {
   type: upgradeTonnageBandType,
   async register(server) {
     registerModuleDetailTemplates(upgradeTonnageBandType.id, {
-      v1: DETAIL_TEMPLATE_V1
+      v1: DETAIL_TEMPLATE_V1,
+      // RA-884 (management-be v2) added the non-caller-invocable
+      // `duly-make-during-query` and `close-query-for-determination`
+      // transitions (`core/standard-workflow.js`). It has no generic actions,
+      // so no Query, and is never queried: neither is reachable, and the page
+      // asserts nothing new. It reuses the previous template.
+      v2: DETAIL_TEMPLATE_V1
     })
     server.route(buildStandardLifecycleRoutes(upgradeTonnageBandType.id))
   }

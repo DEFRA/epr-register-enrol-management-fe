@@ -565,6 +565,32 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       expect($(`a[href="${DECISION_URL}"]`)).toHaveLength(0)
     })
 
+    // RA-884: whilst a query is open the step its origin calls for is
+    // offered, as for an add-ORS.
+    test.each([
+      ['submitted', 'duly-make-cta', DULY_MAKE_URL, 'log-decision-cta'],
+      ['duly-made', 'log-decision-cta', DECISION_URL, 'duly-make-cta']
+    ])(
+      'an application queried from %s offers %s only',
+      async (originStateId, offered, href, notOffered) => {
+        const $ = await detailPage({ ...anItemIn('queried'), originStateId })
+
+        expect($(`[data-testid="${offered}"]`).attr('href')).toBe(href)
+        expect($(`[data-testid="${notOffered}"]`)).toHaveLength(0)
+      }
+    )
+
+    test('the Make determination page shows the open-query banner', async () => {
+      const $ = await detailPage(
+        { ...anItemIn('queried'), originStateId: 'duly-made' },
+        DECISION_URL
+      )
+
+      expect(
+        squash($('[data-testid="log-decision-open-query-banner"]').text())
+      ).toContain('There is an open query on this application.')
+    })
+
     test.each([
       [
         'approved-pending-contact',

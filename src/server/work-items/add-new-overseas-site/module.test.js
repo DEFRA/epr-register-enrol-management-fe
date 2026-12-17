@@ -3,7 +3,8 @@ import { vi } from 'vitest'
 import { assertValidWorkItemModule } from '../core/module.js'
 import {
   assertCurrentTemplateVersionIsRegistered,
-  clearDetailTemplateRegistry
+  clearDetailTemplateRegistry,
+  resolveDetailTemplate
 } from '../core/templates.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { requestTypeLabel } from '../core/request-type-label.js'
@@ -20,7 +21,7 @@ describe('add-new-overseas-site module (RA-659 / RA-796)', () => {
       id: 'add-new-overseas-site',
       displayName: 'New registered ORS',
       category: 'in-year-change',
-      templateVersion: 'v1',
+      templateVersion: 'v2',
       cardAlwaysShowsSubmittedOn: true
     })
     expect(addNewOverseasSiteType.states).toBe(standardWorkflow.states)
@@ -55,6 +56,12 @@ describe('add-new-overseas-site module (RA-659 / RA-796)', () => {
 
     await addNewOverseasSiteModule.register(server)
 
+    // RA-884: v2 reuses the v1 template.
+    for (const version of ['v1', 'v2']) {
+      expect(resolveDetailTemplate('add-new-overseas-site', version)).toBe(
+        'add-new-overseas-site/detail-v1'
+      )
+    }
     expect(() =>
       assertCurrentTemplateVersionIsRegistered(
         addNewOverseasSiteType.id,

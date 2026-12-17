@@ -511,9 +511,13 @@
             </div>
           </div>
         {% else %}
+          {# B2. Its own block so the Standard lifecycle can drop it under a #}
+          {# lifecycle CTA (standard-lifecycle/detail.njk).                  #}
+          {% block noActions %}
           <p class="govuk-body" data-testid="work-item-no-actions">
             No actions are currently available for this work item.
           </p>
+          {% endblock %}
         {% endif %}
         {% endblock %}
       </div>

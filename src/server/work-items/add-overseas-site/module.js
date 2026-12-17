@@ -48,7 +48,7 @@ export const addOverseasSiteType = {
   // Mirrors `AddOverseasSiteType.TemplateVersion` in management-be, which is
   // the value stamped onto work items. Keep the two in lock-step and add the
   // matching entry to the detail-template map below.
-  templateVersion: 'v3',
+  templateVersion: 'v4',
   initialState: standardWorkflow.initialState,
   states: standardWorkflow.states,
   transitions: standardWorkflow.transitions,
@@ -109,7 +109,14 @@ export const addOverseasSiteModule = {
     registerModuleDetailTemplates(addOverseasSiteType.id, {
       v1: DETAIL_TEMPLATE_V1,
       v2: DETAIL_TEMPLATE_V1,
-      v3: DETAIL_TEMPLATE_V3
+      v3: DETAIL_TEMPLATE_V3,
+      // RA-884 (management-be v4) added the non-caller-invocable
+      // `duly-make-during-query` and `close-query-for-determination`
+      // transitions (`core/standard-workflow.js`). Neither is ever offered
+      // as an action, and the queried Duly make / Make determination CTAs are
+      // gated by `originStateId` whatever the version, so the page asserts
+      // nothing new: it reuses the previous template, as add-ORS v2 did.
+      v4: DETAIL_TEMPLATE_V3
     })
     server.route([
       ...buildStandardLifecycleRoutes(addOverseasSiteType.id),

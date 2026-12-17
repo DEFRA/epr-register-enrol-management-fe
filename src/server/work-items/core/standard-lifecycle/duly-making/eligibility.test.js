@@ -60,6 +60,33 @@ describe('evaluateDulyMakeEligibility', () => {
     })
   })
 
+  // RA-884. Duly making whilst a query is open: management-be reports a
+  // queried item's origin too, and duly makes it (keeping the query open)
+  // only while that origin is `submitted`.
+  describe('whilst a query is open (queried)', () => {
+    test('allows duly making when the query was raised before duly making', () => {
+      expect(
+        evaluateDulyMakeEligibility(
+          aWorkItem({ stateId: 'queried', originStateId: 'submitted' })
+        )
+      ).toEqual({ allowed: true })
+    })
+
+    test.each([
+      'duly-made',
+      'assessment-started',
+      'assessment-in-progress',
+      'awaiting-decision',
+      'queried'
+    ])('refuses when the origin is %s', (originStateId) => {
+      expect(
+        evaluateDulyMakeEligibility(
+          aWorkItem({ stateId: 'queried', originStateId })
+        )
+      ).toEqual({ allowed: false, reason: 'invalid-transition' })
+    })
+  })
+
   /**
    * RA-316, second entry point. An application queried DURING duly making
    * and then resubmitted sits in the `updated` waypoint. Without this the

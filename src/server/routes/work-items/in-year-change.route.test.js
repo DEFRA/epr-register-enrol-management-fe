@@ -1728,13 +1728,78 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       }
     )
 
-    // Not reachable for add-ORS today (it has no Query), but a state with no
-    // lifecycle step to offer must not draw an empty actions card.
+    // A state with no lifecycle step to offer must not draw an empty
+    // actions card. RA-884: a queried item whose origin is unresolvable
+    // (it echoes `queried`) is one such state.
     test('an application with no lifecycle step to offer has no actions card', async () => {
-      const $ = await detailPage('queried')
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: { ...anItemIn('queried'), originStateId: 'queried' }
+      })
+      const { result } = await server.inject({ method: 'GET', url: DETAIL_URL })
+      const $ = cheerio.load(result)
 
       expect($('[data-testid="actions-panel"]')).toHaveLength(0)
       expect($('[data-testid="case-assignment-panel"]')).toHaveLength(1)
+    })
+
+    // RA-884. Whilst a query is open the actions card offers the step the
+    // query's origin calls for.
+    describe('whilst a query is open', () => {
+      async function queriedPage(originStateId) {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: { ...anItemIn('queried'), originStateId }
+        })
+        const { result, statusCode } = await server.inject({
+          method: 'GET',
+          url: DETAIL_URL
+        })
+        expect(statusCode).toBe(statusCodes.ok)
+        return cheerio.load(result)
+      }
+
+      test('an application queried before duly making offers Duly make only', async () => {
+        const $ = await queriedPage('submitted')
+
+        expect($('[data-testid="actions-panel"]')).toHaveLength(1)
+        expect($('[data-testid="duly-make-cta"]').attr('href')).toBe(
+          `/work-items/add-overseas-site/${ADD_ORS_ID}/duly-make`
+        )
+        expect($('[data-testid="log-decision-cta"]')).toHaveLength(0)
+      })
+
+      test.each(['duly-made', 'assessment-in-progress', 'awaiting-decision'])(
+        'an application queried from %s offers Make Determination only',
+        async (originStateId) => {
+          const $ = await queriedPage(originStateId)
+
+          expect($('[data-testid="actions-panel"]')).toHaveLength(1)
+          expect($('[data-testid="log-decision-cta"]').attr('href')).toBe(
+            DECISION_URL
+          )
+          expect($('[data-testid="duly-make-cta"]')).toHaveLength(0)
+        }
+      )
+
+      test('the Make determination page shows the open-query banner', async () => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: { ...anItemIn('queried'), originStateId: 'duly-made' }
+        })
+
+        const { statusCode, result } = await server.inject({
+          method: 'GET',
+          url: DECISION_URL
+        })
+
+        expect(statusCode).toBe(statusCodes.ok)
+        const $ = cheerio.load(result)
+        expect(
+          squash($('[data-testid="log-decision-open-query-banner"]').text())
+        ).toContain('There is an open query on this application.')
+        expect($('[data-testid="log-decision-warning"]')).toHaveLength(1)
+      })
     })
 
     test('the Make determination page offers Approved or Refused for a duly made application', async () => {
