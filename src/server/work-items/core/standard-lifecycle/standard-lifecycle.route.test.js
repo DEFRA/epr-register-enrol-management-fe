@@ -176,7 +176,7 @@ describe('RA-495: Duly make for a non-re-accreditation Standard type', () => {
     )
   })
 
-  // RA-884 AC10/AC12. Queried before it was duly made: the normal Duly make
+  // RA-884 AC10. Queried before it was duly made: the normal Duly make
   // page, and the query stays open (management-be keeps it queried).
   test('GET renders the form for a queried work item that is not yet duly made', async () => {
     getWorkItem.mockResolvedValue(
@@ -383,7 +383,7 @@ describe('RA-495: Make determination for a non-re-accreditation Standard type', 
     expect($('[data-testid="decision-refused"]').length).toBe(1)
   })
 
-  // RA-884 AC14. The "Important" banner, directly under the page title,
+  // RA-884 AC01/AC04. The "Important" banner, directly under the page title,
   // with the existing "final" warning kept under it.
   const OPEN_QUERY_BANNER = '[data-testid="log-decision-open-query-banner"]'
   const OPEN_QUERY_TEXT =
@@ -478,7 +478,7 @@ describe('RA-495: Make determination for a non-re-accreditation Standard type', 
     )
   })
 
-  // RA-884 AC19. The operator replied while the page was open.
+  // RA-884 AC07. The operator replied while the page was open.
   test('POST records the decision for a work item the operator has since answered (updated)', async () => {
     getWorkItem.mockResolvedValue(
       okWorkItem({
@@ -596,8 +596,8 @@ describe('RA-495: the detail page of a non-re-accreditation Standard type', () =
     expect($('[data-testid="duly-make-cta"]').length).toBe(0)
   })
 
-  // RA-884 AC11. Queried before it was duly made: Duly make, not Make
-  // Determination.
+  // RA-884: Duly make, not Make Determination, is offered whilst queried
+  // before it is duly made.
   test('a queried item that is not yet duly made offers Duly make only', async () => {
     const $ = await renderDetail({
       stateId: 'queried',
@@ -608,7 +608,7 @@ describe('RA-495: the detail page of a non-re-accreditation Standard type', () =
     expect($('[data-testid="log-decision-cta"]').length).toBe(0)
   })
 
-  // RA-884 AC13. Queried once duly made: Make Determination.
+  // RA-884: Make Determination is offered whilst queried once duly made.
   test.each(['duly-made', 'assessment-in-progress', 'awaiting-decision'])(
     'a queried item with origin %s offers Make Determination only',
     async (originStateId) => {
@@ -621,8 +621,9 @@ describe('RA-495: the detail page of a non-re-accreditation Standard type', () =
     }
   )
 
-  // RA-884 AC15. The decision ROUTE accepts an `updated` item (the reply
-  // race), but the detail page keeps offering Continue review alone.
+  // RA-884: after the operator replies, the detail page keeps offering
+  // Continue review alone, although the decision ROUTE accepts an `updated`
+  // item (the reply race, AC07).
   test.each(['assessment-in-progress', 'awaiting-decision'])(
     'an updated item with origin %s does not offer Make Determination',
     async (originStateId) => {

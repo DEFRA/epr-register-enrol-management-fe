@@ -149,7 +149,7 @@ describe('evaluateLogDecisionEligibility', () => {
     )
   })
 
-  // RA-884 (AC19, the reply race). The operator answers while the
+  // RA-884 (AC07, the reply race). The operator answers while the
   // caseworker is on the decision page, so the submit finds the item in the
   // `updated` waypoint. management-be takes the Continue review hop first
   // when that lands in assessment or awaiting decision, so the route lets

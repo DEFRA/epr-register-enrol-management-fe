@@ -228,7 +228,7 @@ export function evaluateLogDecisionEligibility(workItem, { typeId }) {
     return { allowed: true }
   }
 
-  // RA-884 (AC19, the reply race). The operator answered while the decision
+  // RA-884 (AC07, the reply race). The operator answered while the decision
   // page was open, leaving the item in the `updated` waypoint. management-be
   // takes the Continue review hop first when it lands in a state it decides
   // from itself, so only the backend's own entry states count here, not the
@@ -246,8 +246,9 @@ export function evaluateLogDecisionEligibility(workItem, { typeId }) {
 }
 
 /**
- * Is a query open on this work item? (RA-884 AC14.) Drives the decision
- * page's "Important" banner: a determination made now closes the query.
+ * Is a query open on this work item? (RA-884 AC01/AC04.) Drives the
+ * decision page's "Important" banner: a determination made now closes
+ * the query.
  *
  * @param {object} workItem the RAW backend DTO
  * @returns {boolean}
@@ -262,7 +263,7 @@ export function hasOpenQuery(workItem) {
  * The route gate above, less the `updated` waypoint: the route accepts a
  * decision from there only so a submit that races the operator's reply is
  * not bounced, while the detail page goes on offering Continue review alone
- * in that state (AC15). The one deliberate gap between the CTA and the URL.
+ * in that state. The one deliberate gap between the CTA and the URL.
  *
  * @param {object} workItem the RAW backend DTO
  * @param {{ typeId: string }} scope the type whose CTA is asking

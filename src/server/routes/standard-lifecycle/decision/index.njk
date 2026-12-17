@@ -42,9 +42,9 @@
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
 
-      {# RA-884 AC14. Whilst a query is open, a determination closes it.  #}
-      {# Placement confirmed by the business: directly under the h1,    #}
-      {# with the "final" warning text kept below it.                    #}
+      {# RA-884 AC01/AC04. Whilst a query is open, a determination       #}
+      {# closes it. Placement confirmed by the business: directly under #}
+      {# the h1, with the "final" warning text kept below it.           #}
       {% if hasOpenQuery %}
         {{ govukNotificationBanner({
           titleText: "Important",
