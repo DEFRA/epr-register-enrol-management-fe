@@ -19,7 +19,7 @@ describe('add-overseas-site module (RA-739)', () => {
       id: 'add-overseas-site',
       displayName: 'Add registered ORS to accreditation',
       category: 'in-year-change',
-      templateVersion: 'v3'
+      templateVersion: 'v4'
     })
     expect(addOverseasSiteType.initialState).toEqual({
       id: 'submitted',
@@ -78,7 +78,7 @@ describe('add-overseas-site module (RA-739)', () => {
 
     // The current version (what management-be stamps) and every older one
     // render with the add-ORS template, never the generic fallback.
-    expect(addOverseasSiteType.templateVersion).toBe('v3')
+    expect(addOverseasSiteType.templateVersion).toBe('v4')
     for (const version of ['v1', 'v2']) {
       expect(resolveDetailTemplate('add-overseas-site', version)).toBe(
         'add-overseas-site/detail-v1'
@@ -86,6 +86,10 @@ describe('add-overseas-site module (RA-739)', () => {
     }
     // RA-295: v3 changed the transitions, so it has its own template file.
     expect(resolveDetailTemplate('add-overseas-site', 'v3')).toBe(
+      'add-overseas-site/detail-v3'
+    )
+    // RA-884: v4's transitions are never offered, so it reuses v3's.
+    expect(resolveDetailTemplate('add-overseas-site', 'v4')).toBe(
       'add-overseas-site/detail-v3'
     )
     expect(() =>

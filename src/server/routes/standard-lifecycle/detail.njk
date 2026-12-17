@@ -148,7 +148,8 @@
     {# beside it. Rendered here rather than in the generic loop for the    #}
     {# same reason as Duly make above. A LINK, not a posting button.       #}
     {# Gated by `workItem.canLogDecision`, which goes through the same     #}
-    {# helper that guards the route itself.                                #}
+    {# helper that guards the route itself. RA-884: shown whilst queried   #}
+    {# once duly made; never in Updated (`canOfferLogDecision`).           #}
     {% if workItem.canLogDecision %}
       <div data-testid="standard-lifecycle-log-decision-cta">
         {{ appActionLink({
@@ -172,5 +173,14 @@
     {% if not lifecycleHidesGenericActions %}
       {{ super() }}
     {% endif %}
+  {% endif %}
+{% endblock %}
+
+{# B2. The generic "No actions" line, dropped when a lifecycle CTA above #}
+{# already offers the next step (Duly make, Make Determination or        #}
+{# Continue review), going by the flags that render those CTAs.          #}
+{% block noActions %}
+  {% if not (workItem.canDulyMake or workItem.canLogDecision or workItem.canContinueReview) %}
+    {{ super() }}
   {% endif %}
 {% endblock %}

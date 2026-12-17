@@ -24,7 +24,7 @@ describe('upgrade-tonnage-band module (RA-499 / RA-838)', () => {
       id: 'upgrade-tonnage-band',
       displayName: 'Upgrade tonnage',
       category: 'in-year-change',
-      templateVersion: 'v1',
+      templateVersion: 'v2',
       cardAlwaysShowsSubmittedOn: true,
       cardAlwaysShowsRequestCount: true,
       cardHidesRegistrationNumber: true
@@ -76,9 +76,11 @@ describe('upgrade-tonnage-band module (RA-499 / RA-838)', () => {
 
     await upgradeTonnageBandModule.register(server)
 
-    expect(resolveDetailTemplate('upgrade-tonnage-band', 'v1')).toBe(
-      'upgrade-tonnage-band/detail-v1'
-    )
+    for (const version of ['v1', 'v2']) {
+      expect(resolveDetailTemplate('upgrade-tonnage-band', version)).toBe(
+        'upgrade-tonnage-band/detail-v1'
+      )
+    }
     expect(() =>
       assertCurrentTemplateVersionIsRegistered(
         upgradeTonnageBandType.id,

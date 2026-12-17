@@ -89,13 +89,19 @@ describe('evaluateLogDecisionEligibility', () => {
   })
 
   // RA-527: an approval awaiting applicant contact is already determined.
+  // RA-884: `queried` and `updated` are refused only when their origin
+  // (echoing the item's own state on the wire, as here) says so; see below.
   test.each([
     ['submitted'],
     ['queried'],
     ['updated'],
     ['approved-pending-contact']
   ])('refuses a decision from %s', (stateId) => {
-    expect(evaluateLogDecisionEligibility(aWorkItem({ stateId }))).toEqual({
+    expect(
+      evaluateLogDecisionEligibility(
+        aWorkItem({ stateId, originStateId: stateId })
+      )
+    ).toEqual({
       allowed: false,
       reason: 'invalid-transition'
     })
@@ -113,6 +119,67 @@ describe('evaluateLogDecisionEligibility', () => {
       })
     }
   )
+
+  // RA-884. A queried item can be determined once it is duly made. The
+  // backend reports where the open query stands as `originStateId` (the
+  // stage it was raised from, or `duly-made` once duly made whilst queried).
+  describe('whilst a query is open (queried)', () => {
+    test.each([
+      ['duly-made'],
+      ['assessment-started'],
+      ['assessment-in-progress'],
+      ['awaiting-decision']
+    ])('allows a decision when the origin is %s', (originStateId) => {
+      expect(
+        evaluateLogDecisionEligibility(
+          aWorkItem({ stateId: 'queried', originStateId })
+        )
+      ).toEqual({ allowed: true })
+    })
+
+    test.each([['submitted'], ['queried'], [null], [undefined]])(
+      'refuses a decision when the origin is %s (not duly made, or unknown)',
+      (originStateId) => {
+        expect(
+          evaluateLogDecisionEligibility(
+            aWorkItem({ stateId: 'queried', originStateId })
+          )
+        ).toEqual({ allowed: false, reason: 'invalid-transition' })
+      }
+    )
+  })
+
+  // RA-884 (AC07, the reply race). The operator answers while the
+  // caseworker is on the decision page, so the submit finds the item in the
+  // `updated` waypoint. management-be takes the Continue review hop first
+  // when that lands in assessment or awaiting decision, so the route lets
+  // the decision through rather than bouncing it.
+  describe('after the operator has replied (updated)', () => {
+    test.each([['assessment-in-progress'], ['awaiting-decision']])(
+      'allows a decision when Continue review would return it to %s',
+      (originStateId) => {
+        expect(
+          evaluateLogDecisionEligibility(
+            aWorkItem({ stateId: 'updated', originStateId })
+          )
+        ).toEqual({ allowed: true })
+      }
+    )
+
+    test.each([['submitted'], ['duly-made'], ['updated'], [undefined]])(
+      'refuses a decision when the origin is %s',
+      (originStateId) => {
+        // `submitted` still needs duly making; management-be refuses
+        // `duly-made` (it never decides from there, and the start-assessment
+        // hop cannot run from `updated`); `updated` is the unresolvable echo.
+        expect(
+          evaluateLogDecisionEligibility(
+            aWorkItem({ stateId: 'updated', originStateId })
+          )
+        ).toEqual({ allowed: false, reason: 'invalid-transition' })
+      }
+    )
+  })
 
   test('refuses a work item of a different type', () => {
     expect(

@@ -6,6 +6,7 @@
 {% from "govuk/components/character-count/macro.njk" import govukCharacterCount %}
 {% from "govuk/components/warning-text/macro.njk" import govukWarningText %}
 {% from "govuk/components/error-summary/macro.njk" import govukErrorSummary %}
+{% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 
 {# ----------------------------------------------------------------- #}
 {# Log-decision page (RA-410).                                        #}
@@ -40,6 +41,18 @@
 
   <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
+
+      {# RA-884 AC01/AC04. Whilst a query is open, a determination       #}
+      {# closes it. Placement confirmed by the business: directly under #}
+      {# the h1, with the "final" warning text kept below it.           #}
+      {% if hasOpenQuery %}
+        {{ govukNotificationBanner({
+          titleText: "Important",
+          classes: "app-notification-banner--info",
+          text: "There is an open query on this application. If you make a determination, the query will be closed and the operator will no longer be able to respond.",
+          attributes: { "data-testid": "log-decision-open-query-banner" }
+        }) }}
+      {% endif %}
 
       {% if errorSummary %}
         {{ govukErrorSummary({

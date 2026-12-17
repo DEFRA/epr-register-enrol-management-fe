@@ -3,7 +3,7 @@ import { formatHeaderDate } from './case-header.js'
 import { DETERMINATION_MADE_ACTION } from '#/server/work-items/core/audit-log-valid-from.js'
 import { STATE_APPROVED } from '#/server/work-items/core/standard-workflow.js'
 import { evaluateChangeValidFromEligibility } from '#/server/work-items/core/standard-lifecycle/change-valid-from/eligibility.js'
-import { evaluateLogDecisionEligibility } from '#/server/work-items/core/standard-lifecycle/decision/eligibility.js'
+import { canOfferLogDecision } from '#/server/work-items/core/standard-lifecycle/decision/eligibility.js'
 import { evaluateDulyMakeEligibility } from '#/server/work-items/core/standard-lifecycle/duly-making/eligibility.js'
 import {
   CHANGE_VALID_FROM_PAGE,
@@ -153,7 +153,7 @@ export function buildStandardLifecycleFields({
     // Belt and braces: management-be projects no `sla-extend` here, but a
     // determination already made must never show a deadline control.
     canChangeDueDate: isPendingContact ? false : workItem.canChangeDueDate,
-    canLogDecision: evaluateLogDecisionEligibility(source, scope).allowed,
+    canLogDecision: canOfferLogDecision(source, scope),
     logDecisionHref: lifecyclePageHref(typeId, workItem.id, DECISION_PAGE),
     // RA-800. The "Change valid from date" link, through the same gate that
     // guards the page's own route.

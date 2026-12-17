@@ -33,6 +33,20 @@ export const STATE_APPROVED = 'approved'
  */
 export const STATE_REJECTED_PENDING_CONTACT = 'rejected-pending-contact'
 
+/**
+ * A query is open: the application waits on the operator's response. Not
+ * terminal. RA-884: a queried item can still be duly made or determined,
+ * and the decision page shows its open-query banner in this state.
+ */
+export const STATE_QUERIED = 'queried'
+
+/**
+ * The waypoint an operator's response leaves a queried item in, until
+ * Continue review moves it on. Not terminal. RA-884: a determination
+ * submitted from here (the reply race) still goes through.
+ */
+export const STATE_UPDATED = 'updated'
+
 const STATE_ASSESSMENT_IN_PROGRESS = 'assessment-in-progress'
 const STATE_ASSESSMENT_STARTED = 'assessment-started'
 const STATE_AWAITING_DECISION = 'awaiting-decision'
@@ -57,13 +71,13 @@ const STATES = [
   // assessment. Added here so the state label resolves — the detail view,
   // the cross-type list and the audit log all read display names from
   // this array, and an unknown id falls back to the raw lowercase id.
-  { id: 'queried', displayName: 'Queried' },
+  { id: STATE_QUERIED, displayName: 'Queried' },
   // RA-337. Deliberately NOT terminal: a resubmitted-but-not-yet-reviewed
   // application lands here (instead of jumping straight back to the state
   // it was queried from) so the state label resolves rather than falling
   // back to the raw id — see the RA-291 comment above for the class of bug
   // this guards against.
-  { id: 'updated', displayName: 'Updated' },
+  { id: STATE_UPDATED, displayName: 'Updated' },
   // RA-527 (management-be v17). Step 1 of the two-step determination: the
   // regulator has approved and the accreditation number is minted, but the
   // applicant has not been contacted, so nothing is applied yet. Deliberately
@@ -99,6 +113,21 @@ const TRANSITIONS = [
     displayName: 'Duly make',
     fromStateId: 'submitted',
     toStateId: 'duly-made',
+    callerInvocable: false
+  },
+  // RA-884 (management-be: re-accreditation v20, add-ORS v4, update-ORS v3,
+  // add-new-ORS v2, withdraw-ORS v2). Duly making whilst a query raised
+  // before duly making is open: a self-loop, so the query stays open and its
+  // origin becomes duly made. Applied only by the type's duly-make endpoint
+  // (it records the payment date and starts the SLA clock), hence
+  // `callerInvocable: false`. Mirrored to keep this list complete; the Duly
+  // make CTA on a queried item is gated by `originStateId` against
+  // `duly-make`'s from-state (`duly-making/eligibility.js`), not by this.
+  {
+    actionId: 'duly-make-during-query',
+    displayName: 'Duly make',
+    fromStateId: STATE_QUERIED,
+    toStateId: STATE_QUERIED,
     callerInvocable: false
   },
   // RA-410 / RA-595. `startsOnSelfAssign: true` is what makes "Assign to
@@ -218,6 +247,20 @@ const TRANSITIONS = [
     toStateId: STATE_AWAITING_DECISION,
     callerInvocable: false
   },
+  // RA-884 (same management-be versions as `duly-make-during-query`). A
+  // determination's close of an open query raised once the item was duly
+  // made: queried -> awaiting-decision, recorded by the decision endpoint in
+  // the determination's own write, after it pushes the close to the operator
+  // journey. `callerInvocable: false` so the generic action route cannot
+  // close a query with no determination. The Make determination CTA on a
+  // queried item is gated by `originStateId` (`decision/eligibility.js`).
+  {
+    actionId: 'close-query-for-determination',
+    displayName: 'Query closed by determination',
+    fromStateId: STATE_QUERIED,
+    toStateId: STATE_AWAITING_DECISION,
+    callerInvocable: false
+  },
   // RA-527 (management-be v17). Step 1 of an approval: awaiting-decision ->
   // approved-pending-contact. It replaced the frontend-only `approve` entry
   // RA-346/RA-410 kept here, so this list is now a one-for-one mirror of the
@@ -310,13 +353,13 @@ const TRANSITIONS = [
   {
     actionId: 'withdraw-during-query',
     displayName: 'Withdraw',
-    fromStateId: 'queried',
+    fromStateId: STATE_QUERIED,
     toStateId: 'withdrawn'
   },
   {
     actionId: 'withdraw-during-updated',
     displayName: 'Withdraw',
-    fromStateId: 'updated',
+    fromStateId: STATE_UPDATED,
     toStateId: 'withdrawn'
   },
   // RA-291 / RA-211. A case worker can query an application from any
@@ -338,14 +381,14 @@ const TRANSITIONS = [
     actionId: 'query-during-duly-making',
     displayName: 'Query',
     fromStateId: 'submitted',
-    toStateId: 'queried',
+    toStateId: STATE_QUERIED,
     callerInvocable: false
   },
   {
     actionId: 'query-during-duly-made',
     displayName: 'Query',
     fromStateId: 'duly-made',
-    toStateId: 'queried',
+    toStateId: STATE_QUERIED,
     callerInvocable: false
   },
   // RA-527 follow-up (management-be v18). The backend ALSO declares
@@ -362,14 +405,14 @@ const TRANSITIONS = [
     actionId: 'query-during-assessment',
     displayName: 'Query',
     fromStateId: STATE_ASSESSMENT_IN_PROGRESS,
-    toStateId: 'queried',
+    toStateId: STATE_QUERIED,
     callerInvocable: false
   },
   {
     actionId: 'query-during-decision',
     displayName: 'Query',
     fromStateId: STATE_AWAITING_DECISION,
-    toStateId: 'queried',
+    toStateId: STATE_QUERIED,
     callerInvocable: false
   },
   // RA-311/MBE-1. The inverse of the four `query-during-*` above: an
@@ -383,8 +426,8 @@ const TRANSITIONS = [
   {
     actionId: 'resume-during-duly-making',
     displayName: 'Resume',
-    fromStateId: 'queried',
-    toStateId: 'updated',
+    fromStateId: STATE_QUERIED,
+    toStateId: STATE_UPDATED,
     callerInvocable: false
   },
   // RA-523 (management-be v14). The exception to "into `updated`": a case
@@ -394,22 +437,22 @@ const TRANSITIONS = [
   {
     actionId: 'resume-during-duly-made',
     displayName: 'Resume',
-    fromStateId: 'queried',
+    fromStateId: STATE_QUERIED,
     toStateId: STATE_ASSESSMENT_IN_PROGRESS,
     callerInvocable: false
   },
   {
     actionId: 'resume-during-assessment',
     displayName: 'Resume',
-    fromStateId: 'queried',
-    toStateId: 'updated',
+    fromStateId: STATE_QUERIED,
+    toStateId: STATE_UPDATED,
     callerInvocable: false
   },
   {
     actionId: 'resume-during-decision',
     displayName: 'Resume',
-    fromStateId: 'queried',
-    toStateId: 'updated',
+    fromStateId: STATE_QUERIED,
+    toStateId: STATE_UPDATED,
     callerInvocable: false
   },
   // RA-372. The four onward transitions out of `updated`, one per state a
@@ -433,28 +476,28 @@ const TRANSITIONS = [
   {
     actionId: 'continue-review-during-duly-making',
     displayName: CONTINUE_REVIEW_DISPLAY_NAME,
-    fromStateId: 'updated',
+    fromStateId: STATE_UPDATED,
     toStateId: 'submitted',
     callerInvocable: false
   },
   {
     actionId: 'continue-review-during-duly-made',
     displayName: CONTINUE_REVIEW_DISPLAY_NAME,
-    fromStateId: 'updated',
+    fromStateId: STATE_UPDATED,
     toStateId: 'duly-made',
     callerInvocable: false
   },
   {
     actionId: 'continue-review-during-assessment',
     displayName: CONTINUE_REVIEW_DISPLAY_NAME,
-    fromStateId: 'updated',
+    fromStateId: STATE_UPDATED,
     toStateId: STATE_ASSESSMENT_IN_PROGRESS,
     callerInvocable: false
   },
   {
     actionId: 'continue-review-during-decision',
     displayName: CONTINUE_REVIEW_DISPLAY_NAME,
-    fromStateId: 'updated',
+    fromStateId: STATE_UPDATED,
     toStateId: STATE_AWAITING_DECISION,
     callerInvocable: false
   }

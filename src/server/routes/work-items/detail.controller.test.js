@@ -3853,6 +3853,107 @@ describe('#workItemDetailController', () => {
     })
   })
 
+  // RA-884. Duly make or Make Determination whilst a query is open, chosen
+  // by where the query stands (`originStateId`), and the Updated waypoint's
+  // CTAs left as they were.
+  describe('RA-884: CTAs whilst a query is open', () => {
+    const DULY_MAKE = 'data-testid="duly-make-cta"'
+    const LOG_DECISION = 'data-testid="log-decision-cta"'
+    const CONTINUE = 'data-testid="re-accreditation-continue-review-cta"'
+
+    async function render(stateId, originStateId) {
+      // The REAL declaration: the synthetic one lacks the states a query
+      // can be raised from.
+      registerWorkItemType(reAccreditationType)
+      registerDetailTemplate(
+        're-accreditation',
+        'v1',
+        're-accreditation/detail-v1'
+      )
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: aWorkItem({ stateId, originStateId })
+      })
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: `/work-items/${ID}`
+      })
+      expect(statusCode).toBe(statusCodes.ok)
+      return result
+    }
+
+    test('a queried item not yet duly made offers Duly make only', async () => {
+      const result = await render('queried', 'submitted')
+
+      expect(result).toContain(DULY_MAKE)
+      expect(result).toContain(
+        `href="/work-items/re-accreditation/${ID}/duly-make"`
+      )
+      expect(result).not.toContain(LOG_DECISION)
+      expect(result).not.toContain(CONTINUE)
+    })
+
+    test.each([
+      'duly-made',
+      'assessment-started',
+      'assessment-in-progress',
+      'awaiting-decision'
+    ])(
+      'a queried item with origin %s offers Make Determination only',
+      async (originStateId) => {
+        const result = await render('queried', originStateId)
+
+        expect(result).toContain(LOG_DECISION)
+        expect(result).toContain(
+          `href="/work-items/re-accreditation/${ID}/decision"`
+        )
+        expect(result).not.toContain(DULY_MAKE)
+        expect(result).not.toContain(CONTINUE)
+      }
+    )
+
+    test.each(['assessment-in-progress', 'awaiting-decision'])(
+      'an updated item with origin %s still offers Continue review alone',
+      async (originStateId) => {
+        const result = await render('updated', originStateId)
+
+        expect(result).toContain(CONTINUE)
+        expect(result).not.toContain(LOG_DECISION)
+        expect(result).not.toContain(DULY_MAKE)
+      }
+    )
+
+    // B2. The generic "No actions" line rendered under these CTAs. It is
+    // hidden whenever the panel offers one of them, and still shown when
+    // there is no lifecycle CTA and no generic action.
+    describe('the "No actions" line', () => {
+      const NO_ACTIONS = 'data-testid="work-item-no-actions"'
+
+      test.each([
+        ['queried', 'submitted', DULY_MAKE],
+        ['queried', 'duly-made', LOG_DECISION],
+        ['updated', 'assessment-in-progress', CONTINUE]
+      ])(
+        'is hidden on a %s item (origin %s) offering a lifecycle CTA',
+        async (stateId, originStateId, cta) => {
+          const result = await render(stateId, originStateId)
+
+          expect(result).toContain(cta)
+          expect(result).not.toContain(NO_ACTIONS)
+        }
+      )
+
+      test('still shows when there is no lifecycle CTA and no action', async () => {
+        const result = await render('queried', 'unknown-origin')
+
+        expect(result).not.toContain(DULY_MAKE)
+        expect(result).not.toContain(LOG_DECISION)
+        expect(result).not.toContain(CONTINUE)
+        expect(result).toContain(NO_ACTIONS)
+      })
+    })
+  })
+
   describe('RA-372 Continue review CTA (canContinueReview)', () => {
     function registerReaccreditationWithDetailV1() {
       registerReaccreditation()
