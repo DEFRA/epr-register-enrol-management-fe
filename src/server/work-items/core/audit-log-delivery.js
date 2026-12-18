@@ -9,15 +9,37 @@
 const RECIPIENT_ROLE_LABELS = { operator: 'Operator', regulator: 'Regulator' }
 
 /**
+ * The detail rows of a notification entry, in display order: the label, the
+ * `details` field it comes from, and how the row is shown.
+ */
+const NOTIFICATION_ROWS = [
+  ['Notification type', 'templateKey'],
+  ['Recipient', 'recipient'],
+  ['Recipient type', 'recipientRole', { label: RECIPIENT_ROLE_LABELS }],
+  ['Event', 'lifecycleEvent'],
+  ['Reference', 'reference'],
+  ['Nation', 'nation'],
+  ['Template ID', 'templateId'],
+  ['Status', 'status'],
+  ['Provider message ID', 'providerMessageId'],
+  ['Email subject', 'emailSubject'],
+  ['Email content', 'emailBody', { multiline: true }],
+  ['Reason', 'reason'],
+  ['Error', 'errorMessage', { multiline: true }]
+]
+
+/**
  * Project the structured details of a notification audit entry (RA-234).
  *
  * The backend's `WorkItemNotificationSender` stamps
  * these fields onto the entry's `details` dictionary:
  *   - `templateKey`        — the GOV.UK Notify template that was (or would
  *                            have been) used; surfaced as "Notification type".
- *   - `recipient`          — the operator email (sent / failed only; absent
- *                            on a skip, which never resolved a recipient).
- *   - `reference`          — the Notify client reference (the work item id).
+ *   - `recipient`          — the address the email went to: the operator's,
+ *                            or the regulator mailbox (sent / failed only;
+ *                            absent on a skip, which never resolved one).
+ *   - `reference`          — the application reference the email quotes (a
+ *                            submission email quotes the submission reference).
  *   - `nation`             — the UK nation the work item routed to, which is
  *                            what selects the regulator mailbox (regulator
  *                            sends only; absent on operator-facing ones, and
@@ -38,26 +60,6 @@ const RECIPIENT_ROLE_LABELS = { operator: 'Operator', regulator: 'Regulator' }
  * Only fields actually present on the entry are rendered, mirroring the
  * other audit actions; we never invent rows for absent fields.
  */
-/**
- * The detail rows of a notification entry, in display order: the label, the
- * `details` field it comes from, and how the row is shown.
- */
-const NOTIFICATION_ROWS = [
-  ['Notification type', 'templateKey'],
-  ['Recipient', 'recipient'],
-  ['Recipient type', 'recipientRole', { label: RECIPIENT_ROLE_LABELS }],
-  ['Event', 'lifecycleEvent'],
-  ['Reference', 'reference'],
-  ['Nation', 'nation'],
-  ['Template ID', 'templateId'],
-  ['Status', 'status'],
-  ['Provider message ID', 'providerMessageId'],
-  ['Email subject', 'emailSubject'],
-  ['Email content', 'emailBody', { multiline: true }],
-  ['Reason', 'reason'],
-  ['Error', 'errorMessage', { multiline: true }]
-]
-
 export function notificationDetailRows(entry, details) {
   const rows = []
   for (const [key, field, { label, multiline } = {}] of NOTIFICATION_ROWS) {
