@@ -2808,6 +2808,68 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       ])
     })
 
+    // RA-658. The history shows each in-year email as sent, with its content,
+    // and a failed one with its error.
+    test('shows the content of a sent notification and the error of a failed one', async () => {
+      const item = anAddOrsItem()
+      item.auditLog = [
+        {
+          id: 'e0000002-0000-4000-8000-000000000000',
+          action: 'notification-failed',
+          actionDisplayName: 'Notification failed',
+          stateId: 'submitted',
+          details: {
+            templateKey: 'InYearOfficerAssignment',
+            recipientRole: 'regulator',
+            status: 'failed',
+            errorMessage: 'Notify returned 400'
+          },
+          createdAt: '2027-02-12T10:00:00Z'
+        },
+        {
+          id: 'e0000001-0000-4000-8000-000000000000',
+          action: 'notification-sent',
+          actionDisplayName: 'Notification sent',
+          stateId: 'submitted',
+          details: {
+            templateKey: 'InYearDulyMade',
+            recipient: 'op@example.com',
+            recipientRole: 'operator',
+            status: 'accepted',
+            emailSubject: 'Your application is duly made',
+            emailBody: 'Dear Olive,\nYour application is <b>duly made</b>.'
+          },
+          createdAt: '2027-02-12T09:00:00Z'
+        }
+      ]
+      getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/work-items/${ADD_ORS_ID}/audit-log`
+      })
+
+      const $ = cheerio.load(result)
+      const rows = $(
+        '[data-testid="work-item-audit-entry-details"] .govuk-summary-list__row'
+      )
+        .map((_, row) => [
+          [squash($(row).find('dt').text()), squash($(row).find('dd').text())]
+        ])
+        .get()
+      expect(rows).toContainEqual([
+        'Email subject',
+        'Your application is duly made'
+      ])
+      expect(rows).toContainEqual([
+        'Email content',
+        'Dear Olive, Your application is <b>duly made</b>.'
+      ])
+      expect(rows).toContainEqual(['Recipient type', 'Regulator'])
+      expect(rows).toContainEqual(['Error', 'Notify returned 400'])
+      expect($('b')).toHaveLength(0)
+    })
+
     // RA-495 AC3. The entries are management-be's; the page lists each.
     test('lists the assignment and due date changes', async () => {
       const item = anAddOrsItem()
