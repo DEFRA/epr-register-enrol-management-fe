@@ -1214,6 +1214,67 @@ describe('RA-769: Accreditation summary tab', () => {
     })
   })
 
+  describe('RA-932: an update ORS case', () => {
+    function anUpdateOrsItem(site) {
+      return {
+        ...anAddOrsItem(),
+        typeId: 'update-overseas-site',
+        templateVersion: 'v3',
+        payload: {
+          applicationReference: 'IYC-ORS-2026-00004',
+          organisationName: 'GreenLoop Recovery',
+          operatorOrgNumber: 123001,
+          accreditationReference: 'ACC-REP-PL-0007',
+          registrationReference: 'R26EX0500190001PL',
+          site: { orsId: '007', siteName: 'Denmark PR', ...site }
+        },
+        availableActions: []
+      }
+    }
+
+    test('a registered ORS says there is no accreditation, without asking the backend', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anUpdateOrsItem({ selected: false })
+      })
+
+      const { statusCode, $ } = await get()
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(
+        squash($('[data-testid="accreditation-summary-unavailable"]').text())
+      ).toBe(REGISTRATION_ONLY)
+      expect($('[data-testid="accreditation-summary-details"]')).toHaveLength(0)
+      expect(getAccreditationSummary).not.toHaveBeenCalled()
+    })
+
+    test.each([
+      ['selected', { selected: true }],
+      ['without the flag', {}]
+    ])(
+      'an approved ORS (%s) shows the accreditation read live',
+      async (_, site) => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anUpdateOrsItem(site)
+        })
+
+        const { statusCode, $ } = await get()
+
+        expect(statusCode).toBe(statusCodes.ok)
+        expect(getAccreditationSummary).toHaveBeenCalledWith(
+          expect.objectContaining({ workItemId: ID })
+        )
+        expect($('[data-testid="accreditation-summary-details"]')).toHaveLength(
+          1
+        )
+        expect(
+          $('[data-testid="accreditation-summary-unavailable"]')
+        ).toHaveLength(0)
+      }
+    )
+  })
+
   describe('the case itself', () => {
     test('is not found for an unknown work item, without reading the summary', async () => {
       getWorkItem.mockResolvedValue({ ok: false, status: 404 })

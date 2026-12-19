@@ -60,9 +60,11 @@ export const updateOverseasSiteType = {
     RELATED_REQUESTS_TAB_KEY,
     APPLICATION_HISTORY_TAB_KEY
   ],
-  // An update is to an ORS already on an accreditation, so there is always
-  // one to summarise.
-  hasAccreditation: () => true,
+  // RA-932. An approved ORS's update is to an ORS on an accreditation, so
+  // there is one to summarise. A registered ORS's update is of the
+  // registration, whether or not the operator is accredited, so there is
+  // none: the same rule as the case header's registration number (RA-683).
+  hasAccreditation: (payload) => payload?.site?.selected !== false,
   buildApplicationSummary: buildUpdateOverseasSiteSummary,
   describeCardSite,
   cardAlwaysShowsSubmittedOn: true,

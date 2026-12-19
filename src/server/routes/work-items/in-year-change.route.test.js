@@ -871,11 +871,9 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       ).toBe('Valid from: 01 Jan 2027')
       expect(
         squash(
-          $(clean)
-            .find('[data-testid="app-detail-document-expiry-date"]')
-            .text()
+          $(clean).find('[data-testid="app-detail-document-valid-to"]').text()
         )
-      ).toBe('Expiry date: 31 Dec 2028')
+      ).toBe('Valid to: 31 Dec 2028')
     })
 
     test('shows a BES file that is not Clean by name and scan tag, with no link', async () => {
@@ -896,11 +894,9 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       ).toBe('Valid from: 01 Feb 2027')
       expect(
         squash(
-          $(pending)
-            .find('[data-testid="app-detail-document-expiry-date"]')
-            .text()
+          $(pending).find('[data-testid="app-detail-document-valid-to"]').text()
         )
-      ).toBe('Expiry date: 31 Jan 2029')
+      ).toBe('Valid to: 31 Jan 2029')
     })
 
     test('lists the active interim sites with their fields', async () => {

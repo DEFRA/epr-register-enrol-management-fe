@@ -46,8 +46,12 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
     ])
   })
 
-  test('always has an accreditation: an update is to an accredited ORS', () => {
+  // RA-932. A registered ORS's update has no accreditation; an approved one's
+  // (or one without the flag, read as approved) has.
+  test('has an accreditation unless the ORS is registered', () => {
     const { hasAccreditation } = updateOverseasSiteType
+    expect(hasAccreditation({ site: { selected: false } })).toBe(false)
+    expect(hasAccreditation({ site: { selected: true } })).toBe(true)
     expect(hasAccreditation({ accreditationReference: 'A26' })).toBe(true)
     expect(hasAccreditation(undefined)).toBe(true)
   })
