@@ -185,9 +185,12 @@ never from a check on its category:
   through `decorateForCaseHeader` (`routes/work-items/case-header.js`), so
   the type's header shows on every tab.
 - `hasAccreditation(payload)` says whether a case has an accreditation to
-  summarise (by default it does). Add-ORS's is false for a registration-only
-  change, whose Accreditation summary tab then says so without asking the
-  backend (RA-769).
+  summarise (by default it does). It is false for an add-ORS
+  registration-only change (RA-769), a New registered ORS (RA-797) and an
+  update of a registered ORS (RA-932, `site.selected` false). Its
+  Accreditation summary tab and the Related change applications tab's
+  Accreditation block then show the registration-only text without asking
+  the backend.
 - `caseTabs` lists the tab keys the type's case has (by default all four).
   Add-ORS has Application summary, Accreditation summary, Related
   change requests and Application history (RA-495). Accreditation summary
@@ -260,9 +263,10 @@ entry as `interimSiteNumber` at confirm contact (`grantedSiteNumber`).
 RA-681. The ORS update type (`update-overseas-site/module.js`) labels each
 item from its site's `selected` with `describeRequestType`: "Update registered
 ORS" when it is false, and otherwise "Update approved ORS". A missing flag
-means approved (RA-683): the label, the Application summary and the case header
-all read it so, as management-be does. Add-ORS is always "Add registered ORS to
-accreditation".
+means approved (RA-683): the label, the Application summary, the case header
+and (RA-932, through `hasAccreditation`) the Accreditation summary and Related
+change applications tabs all read it so, as management-be does. Add-ORS is
+always "Add registered ORS to accreditation".
 
 RA-659. The New registered ORS type (`add-new-overseas-site/module.js`,
 management-be's `add-new-overseas-site`) labels each item "New registered
@@ -432,7 +436,9 @@ different summary and header from the approved one described below. Its intro
 names the registered ORS; it compares the country, coordinates, state or region,
 postcode and recycling operations as well as the editable details; and it has no
 rejected loads row, BES evidence or interim site sections. Its case header shows
-the registration number in place of the accreditation number.
+the registration number in place of the accreditation number. Its Accreditation
+summary and Related change applications tabs show the registration-only text,
+as a New registered ORS's do (RA-932: `hasAccreditation` false).
 
 `update-overseas-site/module.js` ("Update ORS") is add-ORS's
 card, tabs and header (`routes/update-overseas-site/case-header.js`: the
