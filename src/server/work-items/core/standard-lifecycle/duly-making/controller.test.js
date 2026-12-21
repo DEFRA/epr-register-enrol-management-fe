@@ -12,6 +12,8 @@ import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { injectWithCrumb } from '#/test-helpers/csrf.js'
 
+import { makeShowDulyMakingController } from './controller.js'
+
 vi.mock('#/server/common/helpers/backend-api/backend-api.js', async () => {
   const actual = await vi.importActual(
     '#/server/common/helpers/backend-api/backend-api.js'
@@ -267,9 +269,7 @@ describe('GET the duly-making page', () => {
   })
 
   test('redirects with a banner when the item is not duly-makeable', async () => {
-    getWorkItem.mockResolvedValue(
-      okWorkItem({ stateId: 'assessment-in-progress' })
-    )
+    getWorkItem.mockResolvedValue(okWorkItem({ stateId: 'withdrawn' }))
     const { statusCode, headers } = await server.inject({
       method: 'GET',
       url: DULY_MAKE_HREF
@@ -315,6 +315,71 @@ describe('GET the duly-making page', () => {
     })
     expect(statusCode).toBe(statusCodes.notFound)
   })
+})
+
+// RA-932 AC12. Browser Back to this page after duly making reloads it for an
+// item that has moved on. The detail page shows where it is, so it goes there
+// with no red "cannot be duly made" banner. An item that was never duly made
+// (withdrawn, the wrong type, a waypoint with no duly-makeable origin) still
+// gets the banner.
+describe('GET the duly-making page for an item that cannot be duly made', () => {
+  function makeToolkit() {
+    const view = vi.fn(() => {
+      const response = { code: vi.fn(() => response) }
+      return response
+    })
+    return { view, redirect: vi.fn((path) => ({ redirect: path })) }
+  }
+
+  async function show(overrides) {
+    getWorkItem.mockResolvedValue(okWorkItem(overrides))
+    const request = { params: { id: ID }, yar: { flash: vi.fn() } }
+    const h = makeToolkit()
+    await makeShowDulyMakingController({ typeId: 're-accreditation' }).handler(
+      request,
+      h
+    )
+    return { h, flash: request.yar.flash }
+  }
+
+  test.each([
+    [{ stateId: 'duly-made' }],
+    [{ stateId: 'assessment-started' }],
+    [{ stateId: 'assessment-in-progress' }],
+    [{ stateId: 'awaiting-decision' }],
+    [{ stateId: 'approved-pending-contact' }],
+    [{ stateId: 'rejected-pending-contact' }],
+    [{ stateId: 'approved' }],
+    [{ stateId: 'rejected' }],
+    [{ stateId: 'queried', originStateId: 'duly-made' }],
+    [{ stateId: 'updated', originStateId: 'assessment-in-progress' }]
+  ])(
+    'an item already duly made (%o) goes back with no banner',
+    async (item) => {
+      const { h, flash } = await show(item)
+
+      expect(h.view).not.toHaveBeenCalled()
+      expect(h.redirect).toHaveBeenCalledWith(DETAIL_HREF)
+      expect(flash).not.toHaveBeenCalled()
+    }
+  )
+
+  test.each([
+    [{ stateId: 'withdrawn' }],
+    [{ stateId: 'updated', originStateId: 'updated' }],
+    [{ typeId: 'add-overseas-site', stateId: 'submitted' }]
+  ])(
+    'an item never duly made (%o) goes back with the error banner',
+    async (item) => {
+      const { h, flash } = await show(item)
+
+      expect(h.redirect).toHaveBeenCalledWith(DETAIL_HREF)
+      expect(flash).toHaveBeenCalledWith('flashBanner', {
+        type: 'error',
+        text: 'This application cannot be duly made in its current state.'
+      })
+    }
+  )
 })
 
 describe('POST the duly-making form', () => {

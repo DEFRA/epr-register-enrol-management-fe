@@ -2512,6 +2512,46 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(headers.location).toBe(DETAIL_URL)
       })
 
+      // RA-932 AC12. Browser Back to this page after confirming applicant
+      // contact reloads it for a granted application. The detail page shows
+      // where it is, so it goes there with no red banner. A page that never
+      // applied (not yet approved, refused, no date) still gets the banner.
+      test('a granted application goes back with no banner', async () => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anApprovedItem({ stateId: 'approved' })
+        })
+
+        const $ = await followRedirect(
+          await server.inject({ method: 'GET', url: CHANGE_URL })
+        )
+
+        expect($('[data-testid="work-item-flash-banner"]')).toHaveLength(0)
+      })
+
+      test.each(['duly-made', 'rejected', 'approved-pending-contact-no-date'])(
+        'a %s application goes back with the error banner',
+        async (stateId) => {
+          getWorkItem.mockResolvedValue({
+            ok: true,
+            workItem:
+              stateId === 'approved-pending-contact-no-date'
+                ? withoutDate()
+                : anApprovedItem({ stateId })
+          })
+
+          const $ = await followRedirect(
+            await server.inject({ method: 'GET', url: CHANGE_URL })
+          )
+
+          expect(
+            squash($('[data-testid="work-item-flash-banner"]').text())
+          ).toContain(
+            'The valid from date of this application cannot be changed.'
+          )
+        }
+      )
+
       test('is refused when a POST arrives for an ineligible application', async () => {
         getWorkItem.mockResolvedValue({
           ok: true,

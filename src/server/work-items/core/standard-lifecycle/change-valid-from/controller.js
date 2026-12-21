@@ -44,6 +44,7 @@ import {
   readValidFromDate
 } from './eligibility.js'
 import { formatIsoDate } from '../../format-iso-date.js'
+import { isGranted } from '../states.js'
 import {
   REASON_ANCHOR,
   REASON_ID,
@@ -283,7 +284,11 @@ export function makeShowChangeValidFromController({ typeId }) {
           { workItemId: id, reason: eligibility.reason },
           'Change valid from date form refused'
         )
-        flashBanner(request, ineligibleBanner(typeId))
+        // RA-932 AC12: browser Back after confirming applicant contact. The
+        // detail page shows the application granted, so no error.
+        if (!isGranted(result.workItem, { typeId })) {
+          flashBanner(request, ineligibleBanner(typeId))
+        }
         return h.redirect(detailHref(id))
       }
 

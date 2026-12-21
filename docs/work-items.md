@@ -380,9 +380,13 @@ origin must be one management-be decides from), so a submit racing the
 operator's reply is not bounced, but the detail page offers Continue review
 alone there (`canOfferLogDecision` in `decision/eligibility.js`). A Duly make
 or Make determination page that refuses an item redirects to the detail page
-with a red banner saying why, except (RA-932 AC12) for an item awaiting
-applicant contact, as browser Back after a decision reaches it: the detail
-page's pending-contact banner already says where it is. Their copy,
+with a red banner saying why, and so does Change valid from date, except
+(RA-932 AC12) where browser Back after completing a step reaches it, because
+the detail page already says where the item is: Make determination for an item
+awaiting applicant contact, Duly make for an item already duly made
+(`hasBeenDulyMade` in `states.js`, which reads a queried or updated item's
+`originStateId`), and Change valid from date for a granted item. Confirm
+applicant contact never shows one. Their copy,
 status labels and badges
 are the same for every type. The detail controller layers the CTA flags on
 through `routes/work-items/standard-lifecycle-view-model.js`, and the
