@@ -181,6 +181,24 @@ describe('makeShowDecisionController', () => {
     )
   })
 
+  // RA-932 AC12. Browser Back after a decision reloads this page for an item
+  // now awaiting applicant contact. The detail page's pending-contact banner
+  // already says where it is, so no red "cannot be logged" banner.
+  test.each(['approved-pending-contact', 'rejected-pending-contact'])(
+    'an item %s goes back to the detail page with no banner',
+    async (stateId) => {
+      mockDecidable({ stateId })
+      const request = makeRequest()
+      const h = makeToolkit()
+
+      await makeShowDecisionController().handler(request, h)
+
+      expect(h.view).not.toHaveBeenCalled()
+      expect(h.redirect).toHaveBeenCalledWith(DETAIL_HREF)
+      expect(request.yar.flash).not.toHaveBeenCalled()
+    }
+  )
+
   test('renders the not-found page for a missing work item', async () => {
     getWorkItem.mockResolvedValue({ ok: false, status: 404 })
     const h = makeToolkit()
@@ -741,9 +759,9 @@ describe('the effective date on add-ORS', () => {
   )
 })
 
-// RA-812: an ORS withdrawal goes straight on to Confirm applicant contact
-// after an approval (AC04), carrying the approval's banner with it, and
-// its page clears a typed date when Refused is chosen (AC09).
+// RA-812: an ORS withdrawal's page clears a typed date when Refused is
+// chosen (AC09). RA-932 AC12: its approval no longer goes straight on to
+// Confirm applicant contact (RA-812 AC04); it returns to the detail page.
 describe('an ORS withdrawal (RA-812)', () => {
   const WITHDRAWAL_DECISION_HREF =
     '/work-items/withdraw-overseas-site/wi-1/decision'
@@ -790,7 +808,10 @@ describe('an ORS withdrawal (RA-812)', () => {
     )
   })
 
-  test('an approval flashes "Application approved" with the Application reference and goes on to Confirm applicant contact (RA-932 AC10)', async () => {
+  // RA-932 AC12: like every other type, an approval returns to the detail
+  // page, whose pending-contact banner and Confirm applicant contact button
+  // take it on. Nothing is flashed: the banner there persists.
+  test('an approval flashes nothing and lands on the detail page (RA-932 AC12)', async () => {
     mockWithdrawal()
     const recordWorkItemDecision = vi
       .fn()
@@ -807,16 +828,8 @@ describe('an ORS withdrawal (RA-812)', () => {
       service: { recordWorkItemDecision }
     }).handler(request, h)
 
-    expect(h.redirect).toHaveBeenCalledWith(
-      '/work-items/withdraw-overseas-site/wi-1/confirm-contact'
-    )
-    expect(request.yar.flash).toHaveBeenCalledTimes(1)
-    expect(request.yar.flash).toHaveBeenCalledWith('flashBanner', {
-      type: 'success',
-      title: 'Application approved',
-      text: 'The application was approved. You now need to contact the applicant about the decision.',
-      applicationReference: 'IYC-ORS-2027-00005'
-    })
+    expect(h.redirect).toHaveBeenCalledWith(DETAIL_HREF)
+    expect(request.yar.flash).not.toHaveBeenCalled()
   })
 
   test('a refusal flashes nothing and lands on the detail page', async () => {

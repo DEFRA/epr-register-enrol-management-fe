@@ -32,11 +32,6 @@
  *     // so it says "Valid to date" on the Make determination page, its
  *     // errors, the change link, the Updated banner and the history rows.
  *     effectiveDateLabel: 'Valid to date',
- *     // Optional. RA-812 AC04: when true a successful approval goes straight
- *     // to the Confirm applicant contact page rather than the detail page.
- *     // That page shows the approval's pending-contact banner once.
- *     // A refusal still lands on the detail page. Default false.
- *     confirmContactAfterApproval: true,
  *     // Optional. RA-812 AC09: when true choosing Refused clears a date
  *     // typed while Approved was selected (decision-form.js in the browser),
  *     // and a refusal re-rendered with errors shows the date boxes empty.
@@ -143,16 +138,6 @@ export function effectiveDateLabel(typeId) {
     getStandardLifecycle(typeId)?.effectiveDateLabel ??
     DEFAULT_EFFECTIVE_DATE_LABEL
   )
-}
-
-/**
- * RA-812 AC04: does an approval go straight to Confirm applicant contact?
- *
- * @param {string | null | undefined} typeId
- * @returns {boolean}
- */
-export function confirmsContactAfterApproval(typeId) {
-  return getStandardLifecycle(typeId)?.confirmContactAfterApproval === true
 }
 
 /**

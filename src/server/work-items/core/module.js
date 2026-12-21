@@ -153,14 +153,9 @@ const STANDARD_LIFECYCLE_BACKEND_STEPS = [
 
 const STANDARD_LIFECYCLE_BANNER_OUTCOMES = ['approved', 'rejected']
 
-// RA-812. A mistyped `confirmContactAfterApproval: 'false'` would otherwise
-// read as true: the same for the refusal's cleared date and (RA-932) the
-// Application approval section.
-const STANDARD_LIFECYCLE_FLAGS = [
-  'confirmContactAfterApproval',
-  'clearDateOnRefusal',
-  'approvalSummary'
-]
+// RA-812. A mistyped `clearDateOnRefusal: 'false'` would otherwise read as
+// true: the same for (RA-932) the Application approval section.
+const STANDARD_LIFECYCLE_FLAGS = ['clearDateOnRefusal', 'approvalSummary']
 
 /**
  * RA-495. A type opting into the shared Standard-lifecycle pages
@@ -183,6 +178,7 @@ function assertValidStandardLifecycle(type) {
   assertNoPaymentDateFlag(type.id, lifecycle)
   assertNoRelatedWorkItemsFlag(type.id, lifecycle)
   assertNoRequestPresentationFlag(type.id, lifecycle)
+  assertNoConfirmContactAfterApprovalFlag(type.id, lifecycle)
   assertStandardLifecycleFlags(type.id, lifecycle)
   assertPaymentDetailsReader(type.id, lifecycle)
   assertStandardLifecycleBackend(type.id, lifecycle.backend)
@@ -220,6 +216,17 @@ function assertNoRequestPresentationFlag(typeId, lifecycle) {
   if (Object.hasOwn(lifecycle, 'requestPresentation')) {
     throw new TypeError(
       `Work item type "${typeId}" \`standardLifecycle.requestPresentation\` is no longer supported: use \`approvalSummary\``
+    )
+  }
+}
+
+// RA-932 AC12. Every approval returns to the detail page, whose Confirm
+// applicant contact button is the way on; the retired
+// `confirmContactAfterApproval` would be ignored.
+function assertNoConfirmContactAfterApprovalFlag(typeId, lifecycle) {
+  if (Object.hasOwn(lifecycle, 'confirmContactAfterApproval')) {
+    throw new TypeError(
+      `Work item type "${typeId}" \`standardLifecycle.confirmContactAfterApproval\` is no longer supported: every approval returns to the detail page`
     )
   }
 }

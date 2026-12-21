@@ -146,29 +146,13 @@ function captionFor(applicationRef) {
 }
 
 /**
- * RA-812: the approval's banner on Confirm contact, flashed once by the
- * decision when an approval came straight here (`confirmContactAfterApproval`). Read only once the
- * page is shown: an item no longer pending contact goes to the detail page,
- * which shows the banner instead.
- */
-function readFlashBanner(request) {
-  const flashed = request.yar?.flash?.('flashBanner') ?? []
-  return Array.isArray(flashed) && flashed.length > 0 ? flashed[0] : null
-}
-
-/**
  * The confirm page's view model. `errorSummary` / `fieldError` for an
  * unticked box, `failureBanner` for a backend failure.
  */
 function pageView(
   typeId,
   workItem,
-  {
-    errorSummary = null,
-    fieldError = null,
-    failureBanner = null,
-    flashBanner = null
-  } = {}
+  { errorSummary = null, fieldError = null, failureBanner = null } = {}
 ) {
   const id = workItem.id
   const applicationRef = workItem.payload?.applicationReference ?? null
@@ -187,8 +171,7 @@ function pageView(
     fieldId: CONFIRM_FIELD_ID,
     errorSummary,
     fieldError,
-    failureBanner,
-    flashBanner
+    failureBanner
   }
 }
 
@@ -245,10 +228,7 @@ export function makeShowConfirmContactController({ typeId }) {
       if (response) {
         return response
       }
-      return h.view(
-        VIEW_PATH,
-        pageView(typeId, workItem, { flashBanner: readFlashBanner(request) })
-      )
+      return h.view(VIEW_PATH, pageView(typeId, workItem))
     }
   }
 }

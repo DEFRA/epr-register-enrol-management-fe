@@ -138,6 +138,21 @@ describe('RA-813: ORS withdrawal applications', () => {
     return cheerio.load(result)
   }
 
+  /** GET where a response redirected to, carrying its session cookie. */
+  async function followRedirect(response) {
+    const cookie = []
+      .concat(response.headers['set-cookie'] ?? [])
+      .map((header) => header.split(';')[0])
+      .join('; ')
+    const { result, statusCode } = await server.inject({
+      method: 'GET',
+      url: response.headers.location,
+      headers: { cookie }
+    })
+    expect(statusCode).toBe(statusCodes.ok)
+    return cheerio.load(result)
+  }
+
   function postForm(url, payload) {
     return injectWithCrumb(server, {
       method: 'POST',
@@ -455,28 +470,10 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
-    test('an approval goes straight to Confirm applicant contact (AC04, RA-812 decision 3)', async () => {
-      getWorkItem.mockResolvedValue({
-        ok: true,
-        workItem: anItemIn('assessment-started')
-      })
-      recordWorkItemDecision.mockResolvedValue({
-        ok: true,
-        workItem: anItemIn('approved-pending-contact')
-      })
-
-      const { statusCode, headers } = await postForm(
-        DECISION_URL,
-        'decision=approved&effective-date-day=1&effective-date-month=12&effective-date-year=2026'
-      )
-
-      expect(statusCode).toBe(statusCodes.redirect)
-      expect(headers.location).toBe(
-        `/work-items/withdraw-overseas-site/${ID}/confirm-contact`
-      )
-    })
-
-    test('the approval banner and Application reference show on Confirm applicant contact (RA-932 AC10)', async () => {
+    // RA-932 AC12: as every other type, the approval returns to the
+    // application page, whose pending-contact banner (with the Application
+    // reference) and Confirm applicant contact button take it on.
+    test('an approval returns to the application page with the "Application approved" banner and Confirm applicant contact (RA-932 AC12)', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anItemIn('assessment-started')
@@ -489,40 +486,70 @@ describe('RA-813: ORS withdrawal applications', () => {
         DECISION_URL,
         'decision=approved&effective-date-day=1&effective-date-month=12&effective-date-year=2026'
       )
-      const cookie = []
-        .concat(posted.headers['set-cookie'] ?? [])
-        .map((header) => header.split(';')[0])
-        .join('; ')
+
+      expect(posted.statusCode).toBe(statusCodes.redirect)
+      expect(posted.headers.location).toBe(DETAIL_URL)
 
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anItemIn('approved-pending-contact')
       })
-      const { result, statusCode } = await server.inject({
-        method: 'GET',
-        url: posted.headers.location,
-        headers: { cookie }
-      })
-
-      expect(statusCode).toBe(statusCodes.ok)
-      const $ = cheerio.load(result)
+      const $ = await followRedirect(posted)
       const banner = squash(
-        $('[data-testid="confirm-contact-flash-banner"]').text()
+        $('[data-testid="standard-lifecycle-pending-contact-banner"]').text()
       )
       expect(banner).toContain('Application approved')
-      expect(banner).toContain(
-        'The application was approved. You now need to contact the applicant about the decision.'
-      )
-      expect(banner).not.toContain('Request')
       expect(
         squash(
-          $(
-            '[data-testid="confirm-contact-flash-banner-application-reference"]'
-          ).text()
+          $('[data-testid="standard-lifecycle-application-reference"]').text()
         )
       ).toBe('Application reference: IYC-ORS-2026-00005')
-      expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
-        'Application reference IYC-ORS-2026-00005'
+      expect(
+        squash($('[data-testid="confirm-applicant-contact-cta"]').text())
+      ).toBe('Confirm applicant contact')
+      expect($('[data-testid="work-item-flash-banner"]')).toHaveLength(0)
+    })
+
+    // RA-932 AC12: browser Back after a decision reloads a page reached
+    // before it. For an item now awaiting contact it goes back to the
+    // application page with no red banner: the pending-contact banner says
+    // where the application is.
+    test.each([
+      ['Make determination', 'approved-pending-contact', DECISION_URL],
+      ['Make determination', 'rejected-pending-contact', DECISION_URL],
+      ['Duly make', 'approved-pending-contact', DULY_MAKE_URL],
+      ['Duly make', 'rejected-pending-contact', DULY_MAKE_URL]
+    ])(
+      'Back to %s for an item %s shows the application page with no error banner',
+      async (_page, stateId, url) => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anItemIn(stateId) })
+
+        const response = await server.inject({ method: 'GET', url })
+
+        expect(response.statusCode).toBe(statusCodes.redirect)
+        expect(response.headers.location).toBe(DETAIL_URL)
+        const $ = await followRedirect(response)
+        expect($('[data-testid="work-item-flash-banner"]')).toHaveLength(0)
+        expect(
+          $('[data-testid="standard-lifecycle-pending-contact-banner"]')
+        ).toHaveLength(1)
+      }
+    )
+
+    test('Make determination for an item otherwise not decidable still says why', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('submitted')
+      })
+
+      const response = await server.inject({ method: 'GET', url: DECISION_URL })
+
+      expect(response.headers.location).toBe(DETAIL_URL)
+      const $ = await followRedirect(response)
+      expect(
+        squash($('[data-testid="work-item-flash-banner"]').text())
+      ).toContain(
+        'A decision cannot be logged for this application from its current state.'
       )
     })
 

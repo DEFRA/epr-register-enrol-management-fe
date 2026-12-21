@@ -28,8 +28,8 @@ const DETAIL_TEMPLATE_V1 = 'withdraw-overseas-site/detail-v1'
  * takes no payment date (RA-813 AC4) and shows the charge and payment
  * reference as "-"; the SLA clock starts when it is duly made. An
  * approval takes the date the ORS leaves the accreditation (Q6), which
- * RA-812 calls its "Valid to date", and goes straight on to Confirm applicant
- * contact. There is no Query action (Q1).
+ * RA-812 calls its "Valid to date", and (RA-932 AC12) returns to the detail
+ * page, as every type's does. There is no Query action (Q1).
  */
 export const withdrawOverseasSiteType = {
   id: 'withdraw-overseas-site',
@@ -63,9 +63,6 @@ export const withdrawOverseasSiteType = {
     // RA-813: the date is when the ORS leaves the accreditation, not when it
     // is accredited from.
     effectiveDateLabel: 'Valid to date',
-    // RA-812 AC04 (RA-812 decision 3): an approval goes straight on to
-    // Confirm applicant contact.
-    confirmContactAfterApproval: true,
     // RA-812 AC09: a refusal clears a date typed while Approved was chosen.
     clearDateOnRefusal: true,
     // RA-812 / RA-932 AC11: once granted, the Application approval section,

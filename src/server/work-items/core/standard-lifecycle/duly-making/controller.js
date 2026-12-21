@@ -44,6 +44,7 @@ import {
   formatChargeAmount
 } from '#/server/common/helpers/format/charge-amount.js'
 
+import { isPendingContact } from '../states.js'
 import {
   DULY_MAKE_PAGE,
   getStandardLifecycle,
@@ -258,10 +259,14 @@ export function makeShowDulyMakingController({ typeId }) {
           { workItemId: id, typeId, reason: eligibility.reason },
           'Duly making form refused'
         )
-        flashBanner(request, {
-          type: 'error',
-          text: 'This application cannot be duly made in its current state.'
-        })
+        // RA-932 AC12: browser Back from a decided item awaiting applicant
+        // contact. Its pending-contact banner says where it is, so no error.
+        if (!isPendingContact(workItem, { typeId })) {
+          flashBanner(request, {
+            type: 'error',
+            text: 'This application cannot be duly made in its current state.'
+          })
+        }
         return h.redirect(detailHref(id))
       }
 

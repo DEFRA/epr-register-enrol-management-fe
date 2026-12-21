@@ -10,10 +10,9 @@
  *    reference and so a stale link cannot reach the form.
  *
  *  - POST: validate that a choice was made, re-check eligibility, then ask
- *    the service to record it. PRG-redirects back to the detail page with a
- *    flash banner in every terminating branch, except that (RA-812 AC04) an
- *    approval of a type that asks for it goes on to Confirm applicant
- *    contact. A missing choice renders the
+ *    the service to record it. PRG-redirects back to the detail page in
+ *    every terminating branch (RA-932 AC12: for every type, including an
+ *    ORS withdrawal's approval). A missing choice renders the
  *    page again in place with a GOV.UK error summary, which is the one case
  *    that does NOT redirect — the user needs the radio back with their
  *    context intact.
@@ -38,12 +37,10 @@ import {
   hasOpenQuery,
   isValidDecisionOutcome
 } from './eligibility.js'
+import { isPendingContact } from '../states.js'
 import {
-  CONFIRM_CONTACT_PAGE,
   DECISION_PAGE,
   clearsDateOnRefusal,
-  confirmsContactAfterApproval,
-  getStandardLifecycle,
   lifecyclePageHref,
   takesEffectiveDate,
   effectiveDateLabel
@@ -141,31 +138,6 @@ function flashBanner(request, banner) {
   request.yar?.flash?.('flashBanner', banner)
 }
 
-// The detail page's default pending-contact copy for an approval.
-const DEFAULT_APPROVED_BANNER = Object.freeze({
-  title: 'Application approved',
-  text: 'The application was approved. You now need to contact the applicant about the decision.'
-})
-
-/**
- * RA-812, the approval's banner on Confirm contact: an approval that goes
- * straight on to Confirm applicant contact skips the detail page and its
- * pending-contact banner, so the confirm page shows the same copy once, as
- * change-valid-from's "Updated" banner does: the type's own pending-contact
- * copy and "Application reference: …" (RA-932 AC10).
- */
-function approvedBanner(typeId, applicationRef) {
-  const copy =
-    getStandardLifecycle(typeId)?.pendingContactBanners?.approved ??
-    DEFAULT_APPROVED_BANNER
-  return {
-    type: 'success',
-    title: copy.title,
-    text: copy.text,
-    applicationReference: applicationRef ?? null
-  }
-}
-
 function renderNotFound(h, id) {
   return h
     .view(NOT_FOUND_VIEW, {
@@ -215,9 +187,14 @@ export function makeShowDecisionController({ typeId }) {
       // Guard the ROUTE, not just the CTA. Hiding the button is a UX
       // affordance, not a control — this URL is guessable and bookmarkable,
       // and the state may have moved on since the detail page was rendered.
+      // RA-932 AC12: browser Back after a decision reloads this page for an
+      // item now awaiting applicant contact. The detail page's pending-contact
+      // banner already says where it is, so it goes there with no error.
       const eligibility = evaluateLogDecisionEligibility(workItem, { typeId })
       if (!eligibility.allowed) {
-        flashBanner(request, ineligibleBanner(eligibility.reason))
+        if (!isPendingContact(workItem, { typeId })) {
+          flashBanner(request, ineligibleBanner(eligibility.reason))
+        }
         return h.redirect(detailHref(id))
       }
 
@@ -374,15 +351,9 @@ export function makeSubmitDecisionController({
         // RA-527. A determination is step 1 of two, for either outcome: the
         // detail page shows a persistent "Application approved" / "Application
         // refused" banner for as long as the item awaits applicant contact,
-        // so a one-time success flash would only repeat it.
-        // RA-812 AC04: a type that asks for it goes straight on to confirm
-        // contact after an approval (RA-812 decision 3). The confirm page's
-        // Cancel and breadcrumb return to the detail page, where the date can
-        // still be changed. It carries the approval's banner with it.
-        if (decision === 'approved' && confirmsContactAfterApproval(typeId)) {
-          flashBanner(request, approvedBanner(typeId, applicationRef))
-          return h.redirect(lifecyclePageHref(typeId, id, CONFIRM_CONTACT_PAGE))
-        }
+        // so a one-time success flash would only repeat it. RA-932 AC12:
+        // every type, an ORS withdrawal's approval included, comes back here;
+        // the detail page's Confirm applicant contact button is the way on.
         return h.redirect(detailHref(id))
       }
 

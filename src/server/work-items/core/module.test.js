@@ -383,24 +383,23 @@ describe('assertValidWorkItemModule', () => {
   })
 
   // RA-812. A mistyped flag would otherwise read as true.
-  test.each([
-    'confirmContactAfterApproval',
-    'clearDateOnRefusal',
-    'approvalSummary'
-  ])('rejects a Standard-lifecycle %s that is not a boolean', (flag) => {
-    expect(() =>
-      assertValidWorkItemModule(
-        validModule({
-          type: {
-            standardLifecycle: {
-              readPaymentDetails: () => ({}),
-              [flag]: 'true'
+  test.each(['clearDateOnRefusal', 'approvalSummary'])(
+    'rejects a Standard-lifecycle %s that is not a boolean',
+    (flag) => {
+      expect(() =>
+        assertValidWorkItemModule(
+          validModule({
+            type: {
+              standardLifecycle: {
+                readPaymentDetails: () => ({}),
+                [flag]: 'true'
+              }
             }
-          }
-        })
-      )
-    ).toThrow(`standardLifecycle.${flag}\` must be a boolean`)
-  })
+          })
+        )
+      ).toThrow(`standardLifecycle.${flag}\` must be a boolean`)
+    }
+  )
 
   // RA-659. A type that is never charged has no payment details to read.
   test('accepts a Standard-lifecycle opt-in with no payment details', () => {
@@ -467,6 +466,28 @@ describe('assertValidWorkItemModule', () => {
         )
       ).toThrow(
         /`standardLifecycle.requestPresentation` is no longer supported/
+      )
+    }
+  )
+
+  // RA-932 AC12. Every approval returns to the detail page, so the retired
+  // `confirmContactAfterApproval` is refused rather than silently ignored.
+  test.each([true, false])(
+    'rejects a Standard-lifecycle confirmContactAfterApproval flag of %s',
+    (confirmContactAfterApproval) => {
+      expect(() =>
+        assertValidWorkItemModule(
+          validModule({
+            type: {
+              standardLifecycle: {
+                readPaymentDetails: () => ({}),
+                confirmContactAfterApproval
+              }
+            }
+          })
+        )
+      ).toThrow(
+        /`standardLifecycle.confirmContactAfterApproval` is no longer supported/
       )
     }
   )

@@ -321,12 +321,6 @@ export const myType = {
     // page and the history rows all use it. RA-812: the ORS withdrawal's is
     // "Valid to date".
     effectiveDateLabel: 'Valid to date',
-    // Optional (RA-812 AC04): when true a successful approval redirects to
-    // the Confirm applicant contact page instead of the detail page, which
-    // shows the approval's pending-contact banner once (with its
-    // "Application reference"); a refusal still lands on the detail page.
-    // Default false.
-    confirmContactAfterApproval: true,
     // Optional (RA-812 AC09): when true choosing Refused clears a typed date
     // in the browser (`src/client/javascripts/decision-form.js`), and a
     // refusal re-rendered with errors shows the date boxes empty. Default
@@ -384,7 +378,11 @@ decision entry state (so not before duly making), and the page then shows an
 open-query banner. An `updated` item is accepted by the decision route (its
 origin must be one management-be decides from), so a submit racing the
 operator's reply is not bounced, but the detail page offers Continue review
-alone there (`canOfferLogDecision` in `decision/eligibility.js`). Their copy,
+alone there (`canOfferLogDecision` in `decision/eligibility.js`). A Duly make
+or Make determination page that refuses an item redirects to the detail page
+with a red banner saying why, except (RA-932 AC12) for an item awaiting
+applicant contact, as browser Back after a decision reaches it: the detail
+page's pending-contact banner already says where it is. Their copy,
 status labels and badges
 are the same for every type. The detail controller layers the CTA flags on
 through `routes/work-items/standard-lifecycle-view-model.js`, and the
@@ -421,11 +419,11 @@ false and Duly make shows "-" for the charge and payment reference and takes
 no payment date (RA-813 AC4); the
 SLA clock starts when it is duly made. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`), called
-"Valid to date" throughout (`effectiveDateLabel`, RA-812), and goes straight on
-to Confirm applicant contact (`confirmContactAfterApproval`), which shows the
-"Application approved" banner with its Application reference once; the
-confirm page's
-Cancel returns to the detail page, where "Change valid to date" corrects the
+"Valid to date" throughout (`effectiveDateLabel`, RA-812). As for every
+type, the decision returns to the detail page (RA-932 AC12; RA-812's
+straight-to-Confirm-contact approval is gone, and its retired
+`confirmContactAfterApproval` flag is refused at boot), whose Confirm applicant
+contact button is the way on and where "Change valid to date" corrects the
 date until contact is confirmed. Its pending-contact banners are the default
 "Application approved" / "Application refused" with the Application
 reference, as every type's (RA-932). Once granted, as every in-year change (RA-932 AC11,
