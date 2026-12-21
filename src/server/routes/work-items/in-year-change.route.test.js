@@ -2009,6 +2009,14 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(squash(banner.text())).toContain(
           'You now need to contact the applicant about the decision.'
         )
+        // RA-932 AC10: every type names its application reference.
+        expect(
+          squash(
+            banner
+              .find('[data-testid="standard-lifecycle-application-reference"]')
+              .text()
+          )
+        ).toBe('Application reference: IYC-ORS-2026-00001')
         // No accreditation number is minted for an add-ORS approval.
         expect(
           $(
@@ -2038,6 +2046,10 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(statusCode).toBe(statusCodes.ok)
       const $ = cheerio.load(result)
       expect(squash($('h1').text())).toBe('Confirm applicant contact')
+      // RA-932 AC10: the caption names the application reference.
+      expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
+        'Application reference: IYC-ORS-2026-00001'
+      )
       expect($('[data-testid="confirm-contact-form"]').attr('action')).toBe(
         CONFIRM_URL
       )
@@ -2609,6 +2621,16 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(squash(banner.text())).toContain(
           'Valid from date updated to 02/04/2026. You now need to contact the applicant about the decision.'
         )
+        // RA-932 AC10: the Updated banner names the application reference.
+        expect(
+          squash(
+            banner
+              .find(
+                '[data-testid="work-item-flash-banner-application-reference"]'
+              )
+              .text()
+          )
+        ).toBe('Application reference: IYC-ORS-2026-00001')
         // Status unchanged and the next step is still Confirm applicant contact.
         expect($('[data-testid="confirm-applicant-contact-cta"]')).toHaveLength(
           1

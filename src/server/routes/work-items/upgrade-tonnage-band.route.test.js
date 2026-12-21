@@ -462,16 +462,16 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
     test.each([
       [
         'approved-pending-contact',
-        'Request approved',
-        'The request was approved.'
+        'Application approved',
+        'The application was approved. You now need to contact the applicant about the decision.'
       ],
       [
         'rejected-pending-contact',
-        'Request refused',
-        'The request was refused.'
+        'Application refused',
+        'The application was refused. You now need to contact the applicant about the decision.'
       ]
     ])(
-      'awaiting contact (%s): "%s" with the Request ID, and no valid from date link',
+      'awaiting contact (%s): "%s" with the Application reference, and no valid from date link (RA-932 AC10)',
       async (stateId, title, text) => {
         const $ = await detailPage(anItemIn(stateId))
 
@@ -480,9 +480,12 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         )
         expect(banner).toContain(title)
         expect(banner).toContain(text)
+        expect(banner).not.toContain('Request')
         expect(
-          squash($('[data-testid="standard-lifecycle-request-id"]').text())
-        ).toBe('Request ID: IYC-TON-2026-0021')
+          squash(
+            $('[data-testid="standard-lifecycle-application-reference"]').text()
+          )
+        ).toBe('Application reference: IYC-TON-2026-0021')
         expect(
           $('[data-testid="confirm-applicant-contact-cta"]').attr('href')
         ).toBe(CONFIRM_URL)

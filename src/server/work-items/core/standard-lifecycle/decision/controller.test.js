@@ -790,7 +790,7 @@ describe('an ORS withdrawal (RA-812)', () => {
     )
   })
 
-  test('an approval flashes "Request approved" with the Request ID and goes on to Confirm applicant contact', async () => {
+  test('an approval flashes "Application approved" with the Application reference and goes on to Confirm applicant contact (RA-932 AC10)', async () => {
     mockWithdrawal()
     const recordWorkItemDecision = vi
       .fn()
@@ -813,9 +813,9 @@ describe('an ORS withdrawal (RA-812)', () => {
     expect(request.yar.flash).toHaveBeenCalledTimes(1)
     expect(request.yar.flash).toHaveBeenCalledWith('flashBanner', {
       type: 'success',
-      title: 'Request approved',
-      text: 'The request was approved. You now need to contact the applicant about the decision.',
-      requestId: 'IYC-ORS-2027-00005'
+      title: 'Application approved',
+      text: 'The application was approved. You now need to contact the applicant about the decision.',
+      applicationReference: 'IYC-ORS-2027-00005'
     })
   })
 

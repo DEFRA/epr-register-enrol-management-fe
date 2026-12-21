@@ -47,9 +47,10 @@
  *     // out keeps the default ("Application approved" / "Application
  *     // refused").
  *     pendingContactBanners: { approved, rejected },
- *     // Optional. RA-812 (the RA-795 design): when true the pending-contact
- *     // and Updated banners show "Request ID: {application reference}", and
- *     // a granted case shows the Application Approval section. Default false.
+ *     // Optional. RA-812 (the RA-795 design): when true a granted case that
+ *     // takes an effective date shows the Application Approval section.
+ *     // Default false. (RA-932 AC10: every type's pending-contact and
+ *     // Updated banners show "Application reference: …", whatever this says.)
  *     requestPresentation: true
  *   }
  *
@@ -128,21 +129,6 @@ export function takesEffectiveDate(typeId, workItem) {
 
 export const DEFAULT_EFFECTIVE_DATE_LABEL = 'Valid from date'
 
-/**
- * RA-812 (the RA-795 design): the pending-contact banners for an in-year
- * change request, which is a request rather than an application.
- */
-export const REQUEST_PENDING_CONTACT_BANNERS = Object.freeze({
-  approved: Object.freeze({
-    title: 'Request approved',
-    text: 'The request was approved. You now need to contact the applicant about the decision.'
-  }),
-  rejected: Object.freeze({
-    title: 'Request refused',
-    text: 'The request was refused. You now need to contact the applicant about the decision.'
-  })
-})
-
 /** RA-812 (the RA-795 design): the approved contact-confirmed copy for an in-year change. */
 export const CHANGE_GRANTED_CONTACT_CONFIRMED_TEXT =
   'The applicant has been contacted and the change granted.'
@@ -185,7 +171,7 @@ export function clearsDateOnRefusal(typeId) {
 
 /**
  * RA-812: does the type follow the RA-795 design's request presentation
- * (Request ID on the banners, the Application Approval section)?
+ * (the Application Approval section)?
  *
  * @param {string | null | undefined} typeId
  * @returns {boolean}

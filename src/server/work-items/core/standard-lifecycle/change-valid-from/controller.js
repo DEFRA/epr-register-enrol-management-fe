@@ -37,8 +37,7 @@ import {
   CHANGE_VALID_FROM_PAGE,
   effectiveDateLabel,
   lifecyclePageHref,
-  lowerCaseLabel,
-  usesRequestPresentation
+  lowerCaseLabel
 } from '../lifecycle.js'
 import {
   evaluateChangeValidFromEligibility,
@@ -201,10 +200,8 @@ function successBanner(typeId, isoDate, workItem) {
     type: 'success',
     title: 'Updated',
     text: `${effectiveDateLabel(typeId)} updated to ${formatIsoDate(isoDate)}. You now need to contact the applicant about the decision.`,
-    // RA-812: the RA-795 design names the request under the banner's text.
-    requestId: usesRequestPresentation(typeId)
-      ? applicationRefOf(workItem)
-      : null,
+    // RA-932 AC10: every type names the application under the banner's text.
+    applicationReference: applicationRefOf(workItem),
     // It already says the applicant needs contacting, so it stands in for
     // the pending-contact banner on the render that shows it.
     replacesPendingContactBanner: true

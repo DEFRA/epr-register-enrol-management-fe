@@ -35,8 +35,7 @@ import {
 import {
   CONFIRM_CONTACT_PAGE,
   getStandardLifecycle,
-  lifecyclePageHref,
-  usesRequestPresentation
+  lifecyclePageHref
 } from '../lifecycle.js'
 import { createConfirmContactService } from './service.js'
 
@@ -138,15 +137,10 @@ function renderUnavailable(h, id, result) {
     .code(statusCodes.badGateway)
 }
 
-// RA-812 (the RA-795 design): a type on it names its case "Request ID", as
-// its detail page does.
-function captionFor(typeId, applicationRef) {
-  if (!applicationRef) {
-    return null
-  }
-  return usesRequestPresentation(typeId)
-    ? `Request ID: ${applicationRef}`
-    : `Application number: ${applicationRef}`
+// RA-932 AC10: every type names its case "Application reference", as its
+// pending-contact banner does.
+function captionFor(applicationRef) {
+  return applicationRef ? `Application reference: ${applicationRef}` : null
 }
 
 /**
@@ -180,7 +174,7 @@ function pageView(
   return {
     pageTitle: hasError ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
     heading: PAGE_TITLE,
-    caption: captionFor(typeId, applicationRef),
+    caption: captionFor(applicationRef),
     breadcrumbs: [
       { text: 'Work items', href: WORK_ITEMS_HREF },
       { text: applicationRef ?? 'Work item', href: detailHref(id) },

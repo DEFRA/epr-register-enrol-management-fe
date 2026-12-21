@@ -123,6 +123,17 @@ describe('RA-527: detail page while an approval is pending applicant contact', (
       'The application was approved. You now need to contact the applicant about the decision.'
     )
     expect(body).toContain(`Accreditation ID: ${ACCREDITATION_ID}`)
+    // RA-932 AC10: the application reference follows the accreditation ID.
+    expect(body).toContain(
+      `Accreditation ID: ${ACCREDITATION_ID} Application reference: RA-000000527`
+    )
+    expect(
+      squash(
+        banner
+          .find('[data-testid="standard-lifecycle-application-reference"]')
+          .text()
+      )
+    ).toBe('Application reference: RA-000000527')
     expect(
       squash(
         banner
@@ -327,7 +338,7 @@ describe('RA-527: detail page while a refusal is pending applicant contact', () 
     expect(tag.hasClass('govuk-tag--red')).toBe(true)
   })
 
-  test('shows the persistent "Application refused" banner, with no accreditation ID', async () => {
+  test('shows the persistent "Application refused" banner with the Application reference and no accreditation ID', async () => {
     const $ = await renderDetail({ workItem: aRefusalItem() })
 
     const banner = $(
@@ -340,8 +351,9 @@ describe('RA-527: detail page while a refusal is pending applicant contact', () 
     const body = squash(
       banner.find('.govuk-notification-banner__content').text()
     )
+    // RA-932 AC10: the application reference shows on a refusal too.
     expect(body).toBe(
-      'The application was refused. You now need to contact the applicant about the decision.'
+      'The application was refused. You now need to contact the applicant about the decision. Application reference: RA-000000527'
     )
     expect(
       banner.find(

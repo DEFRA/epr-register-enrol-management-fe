@@ -370,7 +370,9 @@ describe('assertValidWorkItemModule', () => {
           type: {
             standardLifecycle: {
               readPaymentDetails: () => ({}),
-              pendingContactBanners: { approved: { title: 'Request approved' } }
+              pendingContactBanners: {
+                approved: { title: 'Application approved' }
+              }
             }
           }
         })

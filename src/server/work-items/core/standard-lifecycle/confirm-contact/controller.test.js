@@ -105,14 +105,14 @@ describe('makeSubmitConfirmContactController success banner', () => {
 })
 
 // RA-812: an approval that came straight here (AC04) shows the banner
-// the decision flashed, and a type on the RA-795 design names its case
-// "Request ID".
+// the decision flashed. RA-932 AC10: every type names its case
+// "Application reference".
 describe('makeShowConfirmContactController', () => {
   const APPROVED_BANNER = {
     type: 'success',
-    title: 'Request approved',
-    text: 'The request was approved. You now need to contact the applicant about the decision.',
-    requestId: 'IYC-ORS-2027-00005'
+    title: 'Application approved',
+    text: 'The application was approved. You now need to contact the applicant about the decision.',
+    applicationReference: 'IYC-ORS-2027-00005'
   }
 
   async function show(typeId, { stateId, reference, flashed = [] }) {
@@ -134,7 +134,7 @@ describe('makeShowConfirmContactController', () => {
     return { h, flash: request.yar.flash }
   }
 
-  test('an ORS withdrawal shows the flashed banner and its Request ID', async () => {
+  test('an ORS withdrawal shows the flashed banner and its Application reference', async () => {
     const { h, flash } = await show('withdraw-overseas-site', {
       stateId: 'approved-pending-contact',
       reference: 'IYC-ORS-2027-00005',
@@ -145,13 +145,13 @@ describe('makeShowConfirmContactController', () => {
     expect(h.view).toHaveBeenCalledWith(
       'standard-lifecycle/confirm-contact/index',
       expect.objectContaining({
-        caption: 'Request ID: IYC-ORS-2027-00005',
+        caption: 'Application reference: IYC-ORS-2027-00005',
         flashBanner: APPROVED_BANNER
       })
     )
   })
 
-  test('re-accreditation keeps "Application number" and has no banner when nothing was flashed', async () => {
+  test('re-accreditation says "Application reference" and has no banner when nothing was flashed', async () => {
     const { h } = await show('re-accreditation', {
       stateId: 'approved-pending-contact',
       reference: 'RA-REF-001'
@@ -160,7 +160,7 @@ describe('makeShowConfirmContactController', () => {
     expect(h.view).toHaveBeenCalledWith(
       'standard-lifecycle/confirm-contact/index',
       expect.objectContaining({
-        caption: 'Application number: RA-REF-001',
+        caption: 'Application reference: RA-REF-001',
         flashBanner: null
       })
     )

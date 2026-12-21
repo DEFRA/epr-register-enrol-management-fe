@@ -113,20 +113,13 @@ describe('upgrade-tonnage-band module (RA-499 / RA-838)', () => {
     })
   })
 
-  test('takes no valid from date and uses the request presentation', () => {
+  // RA-932 AC10: the default "Application approved" / "Application
+  // refused" pending-contact banners, as every other type.
+  test('takes no valid from date and keeps the default pending-contact banners', () => {
     const { standardLifecycle } = upgradeTonnageBandType
     expect(standardLifecycle.effectiveDate).toBe(false)
     expect(standardLifecycle.requestPresentation).toBe(true)
-    expect(standardLifecycle.pendingContactBanners).toEqual({
-      approved: {
-        title: 'Request approved',
-        text: 'The request was approved. You now need to contact the applicant about the decision.'
-      },
-      rejected: {
-        title: 'Request refused',
-        text: 'The request was refused. You now need to contact the applicant about the decision.'
-      }
-    })
+    expect(standardLifecycle.pendingContactBanners).toBeUndefined()
     expect(standardLifecycle.backend).toBeUndefined()
   })
 

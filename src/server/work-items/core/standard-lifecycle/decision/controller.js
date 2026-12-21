@@ -46,8 +46,7 @@ import {
   getStandardLifecycle,
   lifecyclePageHref,
   takesEffectiveDate,
-  effectiveDateLabel,
-  usesRequestPresentation
+  effectiveDateLabel
 } from '../lifecycle.js'
 import { createDecisionService, DECISION_NOTE_MAX_LENGTH } from './service.js'
 import {
@@ -153,7 +152,7 @@ const DEFAULT_APPROVED_BANNER = Object.freeze({
  * straight on to Confirm applicant contact skips the detail page and its
  * pending-contact banner, so the confirm page shows the same copy once, as
  * change-valid-from's "Updated" banner does: the type's own pending-contact
- * copy and, on the RA-795 design, "Request ID: …".
+ * copy and "Application reference: …" (RA-932 AC10).
  */
 function approvedBanner(typeId, applicationRef) {
   const copy =
@@ -163,7 +162,7 @@ function approvedBanner(typeId, applicationRef) {
     type: 'success',
     title: copy.title,
     text: copy.text,
-    requestId: usesRequestPresentation(typeId) ? (applicationRef ?? null) : null
+    applicationReference: applicationRef ?? null
   }
 }
 

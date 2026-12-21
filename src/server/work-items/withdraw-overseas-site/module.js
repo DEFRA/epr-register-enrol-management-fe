@@ -2,10 +2,7 @@ import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
-import {
-  CHANGE_GRANTED_CONTACT_CONFIRMED_TEXT,
-  REQUEST_PENDING_CONTACT_BANNERS
-} from '../core/standard-lifecycle/lifecycle.js'
+import { CHANGE_GRANTED_CONTACT_CONFIRMED_TEXT } from '../core/standard-lifecycle/lifecycle.js'
 import { describeCardSite } from '../core/ors-card-site.js'
 import { buildWithdrawOverseasSiteSummary } from '#/server/routes/withdraw-overseas-site/application-summary.js'
 import { buildWithdrawOverseasSiteHeader } from '#/server/routes/withdraw-overseas-site/case-header.js'
@@ -72,9 +69,9 @@ export const withdrawOverseasSiteType = {
     confirmContactAfterApproval: true,
     // RA-812 AC09: a refusal clears a date typed while Approved was chosen.
     clearDateOnRefusal: true,
-    // RA-812: the RA-795 design's request banners, Request ID and
-    // Application Approval section.
-    pendingContactBanners: REQUEST_PENDING_CONTACT_BANNERS,
+    // RA-812: the RA-795 design's Application Approval section. RA-932
+    // AC10: the pending-contact banners are the default "Application
+    // approved" / "Application refused", as every type's.
     requestPresentation: true,
     // RA-812: the approval's copy is the RA-795 design's. The refusal's
     // is provisional: not in the design, pending content design review.

@@ -54,18 +54,18 @@
   {# Written as an inline `if/else`, not `x and '' or y`: `and ''` yields a #}
   {# FALSY value, so the `or` branch would fire on a success too and every  #}
   {# success banner would come out red.                                    #}
-  {# RA-812: a banner flashed with a `requestId` (RA-800's "Updated", on    #}
-  {# the RA-795 design) adds "Request ID: …" beneath its text.             #}
+  {# RA-932 AC10: a banner flashed with an `applicationReference` (RA-800's #}
+  {# "Updated") adds "Application reference: …" beneath its text.          #}
   {% if flashBanner %}
     {% set flashBannerHtml %}
       <p class="govuk-notification-banner__heading">{{ flashBanner.text }}</p>
-      <p class="govuk-body" data-testid="work-item-flash-banner-request-id">Request ID: <strong>{{ flashBanner.requestId }}</strong></p>
+      <p class="govuk-body" data-testid="work-item-flash-banner-application-reference">Application reference: <strong>{{ flashBanner.applicationReference }}</strong></p>
     {% endset %}
     {{ govukNotificationBanner({
       type: flashBanner.type,
       titleText: flashBanner.title or (flashBanner.type == 'success' and 'Success' or 'There is a problem'),
       text: flashBanner.text,
-      html: flashBannerHtml if flashBanner.requestId else null,
+      html: flashBannerHtml if flashBanner.applicationReference else null,
       classes: '' if flashBanner.type == 'success' else 'app-notification-banner--error',
       attributes: { "data-testid": "work-item-flash-banner" }
     }) }}

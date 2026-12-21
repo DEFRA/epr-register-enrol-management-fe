@@ -474,7 +474,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
-    test('the approval banner and Request ID show on Confirm applicant contact', async () => {
+    test('the approval banner and Application reference show on Confirm applicant contact (RA-932 AC10)', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anItemIn('assessment-started')
@@ -507,15 +507,20 @@ describe('RA-813: ORS withdrawal applications', () => {
       const banner = squash(
         $('[data-testid="confirm-contact-flash-banner"]').text()
       )
-      expect(banner).toContain('Request approved')
-      expect(banner).toContain('The request was approved.')
+      expect(banner).toContain('Application approved')
+      expect(banner).toContain(
+        'The application was approved. You now need to contact the applicant about the decision.'
+      )
+      expect(banner).not.toContain('Request')
       expect(
         squash(
-          $('[data-testid="confirm-contact-flash-banner-request-id"]').text()
+          $(
+            '[data-testid="confirm-contact-flash-banner-application-reference"]'
+          ).text()
         )
-      ).toBe('Request ID: IYC-ORS-2026-00005')
+      ).toBe('Application reference: IYC-ORS-2026-00005')
       expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
-        'Request ID: IYC-ORS-2026-00005'
+        'Application reference: IYC-ORS-2026-00005'
       )
     })
 
@@ -587,31 +592,44 @@ describe('RA-813: ORS withdrawal applications', () => {
       return { ...item, ...extra }
     }
 
-    test('awaiting contact: "Request approved" with the Request ID, and "Change valid to date" (AC11)', async () => {
+    test('awaiting contact: "Application approved" with the Application reference, and "Change valid to date" (AC11, RA-932 AC10)', async () => {
       const $ = await detailPage(withEffectiveDate('approved-pending-contact'))
 
       const banner = squash(
         $('[data-testid="standard-lifecycle-pending-contact-banner"]').text()
       )
-      expect(banner).toContain('Request approved')
-      expect(banner).toContain('The request was approved.')
+      expect(banner).toContain('Application approved')
+      expect(banner).toContain(
+        'The application was approved. You now need to contact the applicant about the decision.'
+      )
+      expect(banner).not.toContain('Request')
       expect(
-        squash($('[data-testid="standard-lifecycle-request-id"]').text())
-      ).toBe('Request ID: IYC-ORS-2026-00005')
+        squash(
+          $('[data-testid="standard-lifecycle-application-reference"]').text()
+        )
+      ).toBe('Application reference: IYC-ORS-2026-00005')
       expect(squash($('[data-testid="change-valid-from-link"]').text())).toBe(
         'Change valid to date'
       )
       expect($('[data-testid="approval-summary"]')).toHaveLength(0)
     })
 
-    test('a refusal awaiting contact: "Request refused" and no valid to date (AC10)', async () => {
+    test('a refusal awaiting contact: "Application refused" with the Application reference, and no valid to date (AC10, RA-932 AC10)', async () => {
       const $ = await detailPage(withEffectiveDate('rejected-pending-contact'))
 
+      const banner = squash(
+        $('[data-testid="standard-lifecycle-pending-contact-banner"]').text()
+      )
+      expect(banner).toContain('Application refused')
+      expect(banner).toContain(
+        'The application was refused. You now need to contact the applicant about the decision.'
+      )
+      expect(banner).not.toContain('Request')
       expect(
         squash(
-          $('[data-testid="standard-lifecycle-pending-contact-banner"]').text()
+          $('[data-testid="standard-lifecycle-application-reference"]').text()
         )
-      ).toContain('Request refused')
+      ).toBe('Application reference: IYC-ORS-2026-00005')
       expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
       expect($('[data-testid="change-valid-from-link"]')).toHaveLength(0)
     })

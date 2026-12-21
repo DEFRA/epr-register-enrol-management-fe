@@ -119,7 +119,7 @@ describe('RA-527: confirm applicant contact', () => {
 
       expect(squash($('h1').text())).toBe('Confirm applicant contact')
       expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
-        `Application number: ${REF}`
+        `Application reference: ${REF}`
       )
       const crumbs = $('.govuk-breadcrumbs__list-item')
         .map((_, el) => squash($(el).text()))
@@ -374,7 +374,7 @@ describe('RA-527: confirm applicant contact after a refusal', () => {
     const $ = cheerio.load(result)
     expect(squash($('h1').text())).toBe('Confirm applicant contact')
     expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
-      `Application number: ${REF}`
+      `Application reference: ${REF}`
     )
     expect($('[data-testid="confirm-contact-checkbox"]').length).toBe(1)
     expect(squash($('[data-testid="confirm-contact-submit"]').text())).toBe(
