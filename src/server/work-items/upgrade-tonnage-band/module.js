@@ -76,7 +76,7 @@ export const upgradeTonnageBandType = {
     // `TakesEffectiveDate` false).
     effectiveDate: false,
     // RA-932 section 4: the default "Application approved" / "Application
-    // refused" pending-contact banners, as every type's. AC11: once granted,
+    // refused" pending-contact banners, as every type's. Once granted,
     // the Application approval section, with no date row (it takes no date).
     approvalSummary: true,
     // RA-932: titled "Applicant contacted", as every type's. The text says
