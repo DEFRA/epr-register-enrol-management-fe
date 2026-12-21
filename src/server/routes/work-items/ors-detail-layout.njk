@@ -17,6 +17,13 @@
 
 {% set lifecycleHidesGenericActions = true %}
 
+{# RA-932 section 4. Once granted, the Application approval section leads #}
+{# the Application summary, above the type's own summary (and any         #}
+{# operator response to a query).                                         #}
+{% block summaryListBefore %}
+  {% include "standard-lifecycle/approval-summary.njk" %}
+{% endblock %}
+
 {# RA-495. With the generic actions hidden, the card would be empty in a  #}
 {# state with no lifecycle step to offer, so it renders only when one is: #}
 {# Duly make, Make Determination, Confirm applicant contact, or the       #}

@@ -75,12 +75,12 @@ describe('makeSubmitConfirmContactController success banner', () => {
     [
       're-accreditation',
       'approved-pending-contact',
-      'The applicant has been contacted and accreditation is granted.'
+      'The applicant has been contacted and their accreditation is granted.'
     ],
     [
       're-accreditation',
       'rejected-pending-contact',
-      'The applicant has been contacted and accreditation is refused.'
+      'The applicant has been contacted and their accreditation is refused.'
     ],
     [
       'add-overseas-site',
@@ -104,18 +104,11 @@ describe('makeSubmitConfirmContactController success banner', () => {
   })
 })
 
-// RA-812: an approval that came straight here (AC04) shows the banner
-// the decision flashed, and a type on the RA-795 design names its case
-// "Request ID".
+// RA-932 section 4: every type names its case "Application reference". RA-932
+// section 4: no approval comes straight here any more, so the page shows no
+// banner of its own and leaves any flashed one for the detail page.
 describe('makeShowConfirmContactController', () => {
-  const APPROVED_BANNER = {
-    type: 'success',
-    title: 'Request approved',
-    text: 'The request was approved. You now need to contact the applicant about the decision.',
-    requestId: 'IYC-ORS-2027-00005'
-  }
-
-  async function show(typeId, { stateId, reference, flashed = [] }) {
+  async function show(typeId, { stateId, reference }) {
     getWorkItem.mockResolvedValue({
       ok: true,
       workItem: {
@@ -127,50 +120,52 @@ describe('makeShowConfirmContactController', () => {
     })
     const request = {
       params: { id: 'wi-1' },
-      yar: { flash: vi.fn(() => flashed) }
+      yar: { flash: vi.fn(() => []) }
     }
     const h = makeToolkit()
     await makeShowConfirmContactController({ typeId }).handler(request, h)
     return { h, flash: request.yar.flash }
   }
 
-  test('an ORS withdrawal shows the flashed banner and its Request ID', async () => {
-    const { h, flash } = await show('withdraw-overseas-site', {
-      stateId: 'approved-pending-contact',
-      reference: 'IYC-ORS-2027-00005',
-      flashed: [APPROVED_BANNER]
-    })
-
-    expect(flash).toHaveBeenCalledWith('flashBanner')
-    expect(h.view).toHaveBeenCalledWith(
-      'standard-lifecycle/confirm-contact/index',
-      expect.objectContaining({
-        caption: 'Request ID: IYC-ORS-2027-00005',
-        flashBanner: APPROVED_BANNER
+  test.each([
+    ['withdraw-overseas-site', 'IYC-ORS-2027-00005'],
+    ['re-accreditation', 'RA-REF-001']
+  ])(
+    '%s is captioned with its Application reference and reads no flash banner',
+    async (typeId, reference) => {
+      const { h, flash } = await show(typeId, {
+        stateId: 'approved-pending-contact',
+        reference
       })
-    )
-  })
 
-  test('re-accreditation keeps "Application number" and has no banner when nothing was flashed', async () => {
+      expect(flash).not.toHaveBeenCalled()
+      expect(h.view).toHaveBeenCalledWith(
+        'standard-lifecycle/confirm-contact/index',
+        expect.objectContaining({
+          caption: `Application reference ${reference}`
+        })
+      )
+      expect(h.view.mock.calls[0][1]).not.toHaveProperty('flashBanner')
+    }
+  )
+
+  // RA-932: as the Change valid from date page's caption, with no reference.
+  test('with no application reference the caption says just "Application reference"', async () => {
     const { h } = await show('re-accreditation', {
       stateId: 'approved-pending-contact',
-      reference: 'RA-REF-001'
+      reference: undefined
     })
 
     expect(h.view).toHaveBeenCalledWith(
       'standard-lifecycle/confirm-contact/index',
-      expect.objectContaining({
-        caption: 'Application number: RA-REF-001',
-        flashBanner: null
-      })
+      expect.objectContaining({ caption: 'Application reference' })
     )
   })
 
-  test('an item no longer pending contact goes to the detail page and leaves the banner for it', async () => {
+  test('an item no longer pending contact goes to the detail page', async () => {
     const { h, flash } = await show('withdraw-overseas-site', {
       stateId: 'approved',
-      reference: 'IYC-ORS-2027-00005',
-      flashed: [APPROVED_BANNER]
+      reference: 'IYC-ORS-2027-00005'
     })
 
     expect(h.redirect).toHaveBeenCalledWith('/work-items/wi-1')

@@ -185,9 +185,12 @@ never from a check on its category:
   through `decorateForCaseHeader` (`routes/work-items/case-header.js`), so
   the type's header shows on every tab.
 - `hasAccreditation(payload)` says whether a case has an accreditation to
-  summarise (by default it does). Add-ORS's is false for a registration-only
-  change, whose Accreditation summary tab then says so without asking the
-  backend (RA-769).
+  summarise (by default it does). It is false for an add-ORS
+  registration-only change (RA-769), a New registered ORS (RA-797) and an
+  update of a registered ORS (RA-932, `site.selected` false). Its
+  Accreditation summary tab and the Related change applications tab's
+  Accreditation block then show the registration-only text without asking
+  the backend.
 - `caseTabs` lists the tab keys the type's case has (by default all four).
   Add-ORS has Application summary, Accreditation summary, Related
   change requests and Application history (RA-495). Accreditation summary
@@ -260,9 +263,10 @@ entry as `interimSiteNumber` at confirm contact (`grantedSiteNumber`).
 RA-681. The ORS update type (`update-overseas-site/module.js`) labels each
 item from its site's `selected` with `describeRequestType`: "Update registered
 ORS" when it is false, and otherwise "Update approved ORS". A missing flag
-means approved (RA-683): the label, the Application summary and the case header
-all read it so, as management-be does. Add-ORS is always "Add registered ORS to
-accreditation".
+means approved (RA-683): the label, the Application summary, the case header
+and (RA-932, through `hasAccreditation`) the Accreditation summary and Related
+change applications tabs all read it so, as management-be does. Add-ORS is
+always "Add registered ORS to accreditation".
 
 RA-659. The New registered ORS type (`add-new-overseas-site/module.js`,
 management-be's `add-new-overseas-site`) labels each item "New registered
@@ -273,7 +277,7 @@ the charge and payment date
 (a New approved ORS has the Accreditation number and its own charge and
 payment date). Its tabs are the four ORS tabs (RA-797): the Application summary
 lists the requested details only (`routes/add-new-overseas-site/application-summary.js`,
-"Requested details", no previous details), and the Accreditation summary shows
+headed "Application details" (RA-932), no previous details), and the Accreditation summary shows
 only the registration-only text (`hasAccreditation` false, so management-be is
 not asked). It is never charged and belongs to no accreditation, so Duly make
 asks for no payment date; a grant takes effect from the grant date
@@ -304,7 +308,8 @@ export const myType = {
     backend: { dulyMake, recordDecision, confirmContact, changeValidFrom },
     // Optional: the "Applicant contacted" success banner by outcome, each
     // `{ title, text }`. An outcome left out keeps the default copy
-    // ("…accreditation is granted." / "…accreditation is refused.").
+    // ("…and their accreditation is granted." / "…and their accreditation
+    // is refused.", RA-932). Every in-year change type supplies its own.
     contactConfirmedBanners: { approved, rejected },
     // Optional: when true, an approval must name a valid from date within the
     // work item's accreditation year (`payload.accreditationYear`, 1 January
@@ -316,12 +321,6 @@ export const myType = {
     // page and the history rows all use it. RA-812: the ORS withdrawal's is
     // "Valid to date".
     effectiveDateLabel: 'Valid to date',
-    // Optional (RA-812 AC04): when true a successful approval redirects to
-    // the Confirm applicant contact page instead of the detail page, which
-    // shows the approval's pending-contact banner once (with the Request ID
-    // under `requestPresentation`); a refusal still lands on the detail
-    // page. Default false.
-    confirmContactAfterApproval: true,
     // Optional (RA-812 AC09): when true choosing Refused clears a typed date
     // in the browser (`src/client/javascripts/decision-form.js`), and a
     // refusal re-rendered with errors shows the date boxes empty. Default
@@ -331,12 +330,20 @@ export const myType = {
     // banner by outcome, each `{ title, text }`. An outcome left out keeps
     // "Application approved" / "Application refused".
     pendingContactBanners: { approved, rejected },
-    // Optional (RA-812, the RA-795 design): when true the pending-contact
-    // and "Updated" banners show "Request ID: {applicationReference}", and a
-    // granted case of a type with `effectiveDate` shows the Application
-    // Approval section (`standard-lifecycle/approval-summary.njk`: Status
-    // "Granted", Approved by, and the date). Default false.
-    requestPresentation: true
+    // Optional (RA-812, RA-932 section 4): when true a granted case shows the
+    // Application approval section at the top of its Application summary
+    // (`standard-lifecycle/approval-summary.njk`, included by
+    // `work-items/ors-detail-layout.njk`: Status "Granted", Approved by,
+    // and, only for a work item with `effectiveDate`, the date under its
+    // `effectiveDateLabel`). A type that shows that date under Application
+    // details hides it once the section shows. Default false; every in-year
+    // change sets it, re-accreditation does not (it has its "Accreditation
+    // issued" panel). The retired `requestPresentation` is refused.
+    // (RA-932: every type's pending-contact and "Updated" banners show
+    // "Application reference: {applicationReference}"; the Duly make, Make
+    // determination, Confirm applicant contact and Change valid from date
+    // pages are captioned "Application reference {applicationReference}".)
+    approvalSummary: true
     // No payment-date setting (RA-659 / RA-893): management-be's
     // `takesPaymentDate` on `GET /work-items/{id}/duly-make` decides, true
     // only when the work item itself has a charge above 0. Otherwise the Duly
@@ -371,7 +378,15 @@ decision entry state (so not before duly making), and the page then shows an
 open-query banner. An `updated` item is accepted by the decision route (its
 origin must be one management-be decides from), so a submit racing the
 operator's reply is not bounced, but the detail page offers Continue review
-alone there (`canOfferLogDecision` in `decision/eligibility.js`). Their copy,
+alone there (`canOfferLogDecision` in `decision/eligibility.js`). A Duly make
+or Make determination page that refuses an item redirects to the detail page
+with a red banner saying why, and so does Change valid from date, except
+(RA-932 section 4) where browser Back after completing a step reaches it, because
+the detail page already says where the item is: Make determination for an item
+awaiting applicant contact, Duly make for an item already duly made
+(`hasBeenDulyMade` in `states.js`, which reads a queried or updated item's
+`originStateId`), and Change valid from date for a granted item. Confirm
+applicant contact never shows one. Their copy,
 status labels and badges
 are the same for every type. The detail controller layers the CTA flags on
 through `routes/work-items/standard-lifecycle-view-model.js`, and the
@@ -408,17 +423,19 @@ false and Duly make shows "-" for the charge and payment reference and takes
 no payment date (RA-813 AC4); the
 SLA clock starts when it is duly made. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`), called
-"Valid to date" throughout (`effectiveDateLabel`, RA-812), and goes straight on
-to Confirm applicant contact (`confirmContactAfterApproval`), which shows the
-"Request approved" banner with its Request ID once, and names the case
-"Request ID" in its caption; the confirm page's
-Cancel returns to the detail page, where "Change valid to date" corrects the
-date until contact is confirmed. RA-812 also gives it the RA-795 design's
-"Request approved" / "Request refused" banners with the Request ID
-(`REQUEST_PENDING_CONTACT_BANNERS`, `requestPresentation`), the Request ID on
-the "Updated" banner and, once granted, the Application Approval section above
-the Application details. Awaiting contact, the summary shows the date as
-`valid-to` (`app-detail-row-valid-to`). Its Application
+"Valid to date" throughout (`effectiveDateLabel`, RA-812). As for every
+type, the decision returns to the detail page (RA-932 section 4; RA-812's
+straight-to-Confirm-contact approval is gone, and its retired
+`confirmContactAfterApproval` flag is refused at boot), whose Confirm applicant
+contact button is the way on and where "Change valid to date" corrects the
+date until contact is confirmed. Its pending-contact banners are the default
+"Application approved" / "Application refused" with the Application
+reference, as every type's (RA-932). Once granted, as every in-year change (RA-932 section 4,
+`approvalSummary`), the Application approval section leads its Application
+summary, here with the Valid to date. Awaiting contact, the summary shows the
+date as `valid-to` (`app-detail-row-valid-to`) instead; once granted that
+row goes. The one-time "Applicant contacted" banner says the site "has been
+withdrawn from their accreditation" (RA-932). Its Application
 summary (`routes/withdraw-overseas-site/application-summary.js` and
 `detail-v1.njk`) shows the ORS and its interim sites read-only, with an inset
 saying approval removes them all (shown only when the ORS has interim sites),
@@ -432,7 +449,9 @@ different summary and header from the approved one described below. Its intro
 names the registered ORS; it compares the country, coordinates, state or region,
 postcode and recycling operations as well as the editable details; and it has no
 rejected loads row, BES evidence or interim site sections. Its case header shows
-the registration number in place of the accreditation number.
+the registration number in place of the accreditation number. Its Accreditation
+summary and Related change applications tabs show the registration-only text,
+as a New registered ORS's do (RA-932: `hasAccreditation` false).
 
 `update-overseas-site/module.js` ("Update ORS") is add-ORS's
 card, tabs and header (`routes/update-overseas-site/case-header.js`: the
@@ -479,16 +498,18 @@ Its tabs are the ORS types' (Application summary, Accreditation
 summary, Related change applications, Application history): the design's
 "Request summary" and "Related request" keep the existing names. Its
 Application summary (`application-summary.js`, `detail-v1.njk`) is the
-design's "Requested" table: one Detail | Previous | Requested row, "Tonnage
+design's "Requested" table, headed "Application details" (RA-932): one
+Detail | Previous | Requested row, "Tonnage
 band", from `payload.tonnageBand.fromBand` / `toBand` (labelled by the shared
 `tonnageBandLabel`), with no "Changed" tag (RA-497). The Related tab lists the request
 itself, with no site line (RA-497). Its lifecycle reads the charge and payment reference
 from the top of the payload, so Duly make asks for a payment date when
 management-be says it is charged; no valid from date (`effectiveDate:
-false`); no Query (it is not in `ORS_QUERY_TYPE_IDS`); the "Request
-approved/refused" pending-contact banners with the Request ID
-(`requestPresentation`), and "Request granted" / "Request refused" once the
-applicant is contacted.
+false`); no Query (it is not in `ORS_QUERY_TYPE_IDS`); the default
+"Application approved/refused" pending-contact banners with the Application
+reference (RA-932), and "Applicant contacted" once the applicant is
+contacted (RA-932). Once granted, the Application approval section has no
+date row.
 
 ## Cross-type list
 

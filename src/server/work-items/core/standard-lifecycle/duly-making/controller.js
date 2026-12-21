@@ -44,6 +44,7 @@ import {
   formatChargeAmount
 } from '#/server/common/helpers/format/charge-amount.js'
 
+import { hasBeenDulyMade } from '../states.js'
 import {
   DULY_MAKE_PAGE,
   getStandardLifecycle,
@@ -258,10 +259,15 @@ export function makeShowDulyMakingController({ typeId }) {
           { workItemId: id, typeId, reason: eligibility.reason },
           'Duly making form refused'
         )
-        flashBanner(request, {
-          type: 'error',
-          text: 'This application cannot be duly made in its current state.'
-        })
+        // RA-932 section 4: browser Back after duly making (or any later step).
+        // The detail page says where the item is, so no error. One never
+        // duly made (withdrawn, the wrong type) still gets the banner.
+        if (!hasBeenDulyMade(workItem, { typeId })) {
+          flashBanner(request, {
+            type: 'error',
+            text: 'This application cannot be duly made in its current state.'
+          })
+        }
         return h.redirect(detailHref(id))
       }
 

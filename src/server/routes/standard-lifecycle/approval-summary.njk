@@ -1,11 +1,13 @@
 {# ------------------------------------------------------------------- #}
-{# Application Approval section — RA-812 (the RA-795 design).           #}
+{# Application approval section — RA-812 (the RA-795 design), RA-932.   #}
 {#                                                                      #}
-{# Included by a type's own detail template above its Application      #}
-{# details, which then leave out their own date row. Renders           #}
-{# only for a granted case of a type that shows it                      #}
-{# (`workItem.approvalSummary`, built in                                #}
-{# `routes/work-items/standard-lifecycle-view-model.js`).               #}
+{# Included by the ORS detail layout (`work-items/ors-detail-layout.njk`) #}
+{# at the top of the Application summary, so every in-year change has  #}
+{# it; a type that shows its date row under Application details leaves #}
+{# that row out once this renders. Renders only for a granted case of  #}
+{# a type that shows it (`workItem.approvalSummary`, built in            #}
+{# `routes/work-items/standard-lifecycle-view-model.js`); the date row  #}
+{# only for a work item that takes an effective date.                   #}
 {#                                                                      #}
 {# The `data-testid` hooks are an EXTERNAL CONTRACT consumed by the      #}
 {# mgmt-tests journey suite.                                             #}
@@ -13,7 +15,7 @@
 {% from "govuk/components/tag/macro.njk" import govukTag %}
 
 {% if workItem.approvalSummary %}
-  <h2 class="govuk-heading-m" data-testid="approval-summary-heading">Application Approval</h2>
+  <h2 class="govuk-heading-m" data-testid="approval-summary-heading">Application approval</h2>
   <dl class="govuk-summary-list govuk-!-margin-bottom-6" data-testid="approval-summary">
     <div class="govuk-summary-list__row">
       <dt class="govuk-summary-list__key">Status</dt>
@@ -25,9 +27,11 @@
       <dt class="govuk-summary-list__key">Approved by</dt>
       <dd class="govuk-summary-list__value" data-testid="approval-approved-by">{{ workItem.approvalSummary.approvedBy or "Not recorded" }}</dd>
     </div>
+    {% if workItem.approvalSummary.dateLabel %}
     <div class="govuk-summary-list__row">
       <dt class="govuk-summary-list__key">{{ workItem.approvalSummary.dateLabel }}</dt>
       <dd class="govuk-summary-list__value" data-testid="approval-date">{{ workItem.approvalSummary.date }}</dd>
     </div>
+    {% endif %}
   </dl>
 {% endif %}

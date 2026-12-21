@@ -370,7 +370,9 @@ describe('assertValidWorkItemModule', () => {
           type: {
             standardLifecycle: {
               readPaymentDetails: () => ({}),
-              pendingContactBanners: { approved: { title: 'Request approved' } }
+              pendingContactBanners: {
+                approved: { title: 'Application approved' }
+              }
             }
           }
         })
@@ -381,24 +383,23 @@ describe('assertValidWorkItemModule', () => {
   })
 
   // RA-812. A mistyped flag would otherwise read as true.
-  test.each([
-    'confirmContactAfterApproval',
-    'clearDateOnRefusal',
-    'requestPresentation'
-  ])('rejects a Standard-lifecycle %s that is not a boolean', (flag) => {
-    expect(() =>
-      assertValidWorkItemModule(
-        validModule({
-          type: {
-            standardLifecycle: {
-              readPaymentDetails: () => ({}),
-              [flag]: 'true'
+  test.each(['clearDateOnRefusal', 'approvalSummary'])(
+    'rejects a Standard-lifecycle %s that is not a boolean',
+    (flag) => {
+      expect(() =>
+        assertValidWorkItemModule(
+          validModule({
+            type: {
+              standardLifecycle: {
+                readPaymentDetails: () => ({}),
+                [flag]: 'true'
+              }
             }
-          }
-        })
-      )
-    ).toThrow(`standardLifecycle.${flag}\` must be a boolean`)
-  })
+          })
+        )
+      ).toThrow(`standardLifecycle.${flag}\` must be a boolean`)
+    }
+  )
 
   // RA-659. A type that is never charged has no payment details to read.
   test('accepts a Standard-lifecycle opt-in with no payment details', () => {
@@ -443,6 +444,51 @@ describe('assertValidWorkItemModule', () => {
           })
         )
       ).toThrow(/`standardLifecycle.relatedWorkItems` is no longer supported/)
+    }
+  )
+
+  // RA-932 section 4. The Application approval section is opted into by
+  // `approvalSummary`, so the retired `requestPresentation` is refused
+  // rather than silently ignored.
+  test.each([true, false])(
+    'rejects a Standard-lifecycle requestPresentation flag of %s',
+    (requestPresentation) => {
+      expect(() =>
+        assertValidWorkItemModule(
+          validModule({
+            type: {
+              standardLifecycle: {
+                readPaymentDetails: () => ({}),
+                requestPresentation
+              }
+            }
+          })
+        )
+      ).toThrow(
+        /`standardLifecycle.requestPresentation` is no longer supported/
+      )
+    }
+  )
+
+  // RA-932 section 4. Every approval returns to the detail page, so the retired
+  // `confirmContactAfterApproval` is refused rather than silently ignored.
+  test.each([true, false])(
+    'rejects a Standard-lifecycle confirmContactAfterApproval flag of %s',
+    (confirmContactAfterApproval) => {
+      expect(() =>
+        assertValidWorkItemModule(
+          validModule({
+            type: {
+              standardLifecycle: {
+                readPaymentDetails: () => ({}),
+                confirmContactAfterApproval
+              }
+            }
+          })
+        )
+      ).toThrow(
+        /`standardLifecycle.confirmContactAfterApproval` is no longer supported/
+      )
     }
   )
 

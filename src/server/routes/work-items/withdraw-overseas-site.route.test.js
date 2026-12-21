@@ -14,6 +14,7 @@ import * as cheerio from 'cheerio'
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { injectWithCrumb } from '#/test-helpers/csrf.js'
+import { approvalSection } from '#/test-helpers/approval-summary.js'
 
 vi.mock(
   '#/server/common/helpers/backend-api/backend-api.js',
@@ -39,7 +40,8 @@ const {
   dulyMakeWorkItem,
   getDulyMakeDetails,
   addWorkItemNote,
-  recordWorkItemDecision
+  recordWorkItemDecision,
+  confirmWorkItemApplicantContact
 } = await import('#/server/common/helpers/backend-api/backend-api.js')
 
 const ID = '81300001-0000-4000-8000-000000000001'
@@ -131,6 +133,21 @@ describe('RA-813: ORS withdrawal applications', () => {
     const { result, statusCode } = await server.inject({
       method: 'GET',
       url: DETAIL_URL
+    })
+    expect(statusCode).toBe(statusCodes.ok)
+    return cheerio.load(result)
+  }
+
+  /** GET where a response redirected to, carrying its session cookie. */
+  async function followRedirect(response) {
+    const cookie = []
+      .concat(response.headers['set-cookie'] ?? [])
+      .map((header) => header.split(';')[0])
+      .join('; ')
+    const { result, statusCode } = await server.inject({
+      method: 'GET',
+      url: response.headers.location,
+      headers: { cookie }
     })
     expect(statusCode).toBe(statusCodes.ok)
     return cheerio.load(result)
@@ -453,28 +470,10 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
-    test('an approval goes straight to Confirm applicant contact (AC04, RA-812 decision 3)', async () => {
-      getWorkItem.mockResolvedValue({
-        ok: true,
-        workItem: anItemIn('assessment-started')
-      })
-      recordWorkItemDecision.mockResolvedValue({
-        ok: true,
-        workItem: anItemIn('approved-pending-contact')
-      })
-
-      const { statusCode, headers } = await postForm(
-        DECISION_URL,
-        'decision=approved&effective-date-day=1&effective-date-month=12&effective-date-year=2026'
-      )
-
-      expect(statusCode).toBe(statusCodes.redirect)
-      expect(headers.location).toBe(
-        `/work-items/withdraw-overseas-site/${ID}/confirm-contact`
-      )
-    })
-
-    test('the approval banner and Request ID show on Confirm applicant contact', async () => {
+    // RA-932 section 4: as every other type, the approval returns to the
+    // application page, whose pending-contact banner (with the Application
+    // reference) and Confirm applicant contact button take it on.
+    test('an approval returns to the application page with the "Application approved" banner and Confirm applicant contact (RA-932 section 4)', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anItemIn('assessment-started')
@@ -487,35 +486,70 @@ describe('RA-813: ORS withdrawal applications', () => {
         DECISION_URL,
         'decision=approved&effective-date-day=1&effective-date-month=12&effective-date-year=2026'
       )
-      const cookie = []
-        .concat(posted.headers['set-cookie'] ?? [])
-        .map((header) => header.split(';')[0])
-        .join('; ')
+
+      expect(posted.statusCode).toBe(statusCodes.redirect)
+      expect(posted.headers.location).toBe(DETAIL_URL)
 
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anItemIn('approved-pending-contact')
       })
-      const { result, statusCode } = await server.inject({
-        method: 'GET',
-        url: posted.headers.location,
-        headers: { cookie }
-      })
-
-      expect(statusCode).toBe(statusCodes.ok)
-      const $ = cheerio.load(result)
+      const $ = await followRedirect(posted)
       const banner = squash(
-        $('[data-testid="confirm-contact-flash-banner"]').text()
+        $('[data-testid="standard-lifecycle-pending-contact-banner"]').text()
       )
-      expect(banner).toContain('Request approved')
-      expect(banner).toContain('The request was approved.')
+      expect(banner).toContain('Application approved')
       expect(
         squash(
-          $('[data-testid="confirm-contact-flash-banner-request-id"]').text()
+          $('[data-testid="standard-lifecycle-application-reference"]').text()
         )
-      ).toBe('Request ID: IYC-ORS-2026-00005')
-      expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
-        'Request ID: IYC-ORS-2026-00005'
+      ).toBe('Application reference: IYC-ORS-2026-00005')
+      expect(
+        squash($('[data-testid="confirm-applicant-contact-cta"]').text())
+      ).toBe('Confirm applicant contact')
+      expect($('[data-testid="work-item-flash-banner"]')).toHaveLength(0)
+    })
+
+    // RA-932 section 4: browser Back after a decision reloads a page reached
+    // before it. For an item now awaiting contact it goes back to the
+    // application page with no red banner: the pending-contact banner says
+    // where the application is.
+    test.each([
+      ['Make determination', 'approved-pending-contact', DECISION_URL],
+      ['Make determination', 'rejected-pending-contact', DECISION_URL],
+      ['Duly make', 'approved-pending-contact', DULY_MAKE_URL],
+      ['Duly make', 'rejected-pending-contact', DULY_MAKE_URL]
+    ])(
+      'Back to %s for an item %s shows the application page with no error banner',
+      async (_page, stateId, url) => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anItemIn(stateId) })
+
+        const response = await server.inject({ method: 'GET', url })
+
+        expect(response.statusCode).toBe(statusCodes.redirect)
+        expect(response.headers.location).toBe(DETAIL_URL)
+        const $ = await followRedirect(response)
+        expect($('[data-testid="work-item-flash-banner"]')).toHaveLength(0)
+        expect(
+          $('[data-testid="standard-lifecycle-pending-contact-banner"]')
+        ).toHaveLength(1)
+      }
+    )
+
+    test('Make determination for an item otherwise not decidable still says why', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('submitted')
+      })
+
+      const response = await server.inject({ method: 'GET', url: DECISION_URL })
+
+      expect(response.headers.location).toBe(DETAIL_URL)
+      const $ = await followRedirect(response)
+      expect(
+        squash($('[data-testid="work-item-flash-banner"]').text())
+      ).toContain(
+        'A decision cannot be logged for this application from its current state.'
       )
     })
 
@@ -587,36 +621,67 @@ describe('RA-813: ORS withdrawal applications', () => {
       return { ...item, ...extra }
     }
 
-    test('awaiting contact: "Request approved" with the Request ID, and "Change valid to date" (AC11)', async () => {
+    test('awaiting contact: "Application approved" with the Application reference, and "Change valid to date" (AC11, RA-932 section 4)', async () => {
       const $ = await detailPage(withEffectiveDate('approved-pending-contact'))
 
       const banner = squash(
         $('[data-testid="standard-lifecycle-pending-contact-banner"]').text()
       )
-      expect(banner).toContain('Request approved')
-      expect(banner).toContain('The request was approved.')
+      expect(banner).toContain('Application approved')
+      expect(banner).toContain(
+        'The application was approved. You now need to contact the applicant about the decision.'
+      )
+      expect(banner).not.toContain('Request')
       expect(
-        squash($('[data-testid="standard-lifecycle-request-id"]').text())
-      ).toBe('Request ID: IYC-ORS-2026-00005')
+        squash(
+          $('[data-testid="standard-lifecycle-application-reference"]').text()
+        )
+      ).toBe('Application reference: IYC-ORS-2026-00005')
       expect(squash($('[data-testid="change-valid-from-link"]').text())).toBe(
         'Change valid to date'
       )
       expect($('[data-testid="approval-summary"]')).toHaveLength(0)
     })
 
-    test('a refusal awaiting contact: "Request refused" and no valid to date (AC10)', async () => {
+    test('the Change valid to date page is captioned with the Application reference (RA-932 section 4)', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: withEffectiveDate('approved-pending-contact')
+      })
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: `/work-items/withdraw-overseas-site/${ID}/change-valid-from`
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect(squash($('h1').text())).toBe('Change valid to date')
+      expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
+        'Application reference IYC-ORS-2026-00005'
+      )
+    })
+
+    test('a refusal awaiting contact: "Application refused" with the Application reference, and no valid to date (AC10, RA-932 section 4)', async () => {
       const $ = await detailPage(withEffectiveDate('rejected-pending-contact'))
 
+      const banner = squash(
+        $('[data-testid="standard-lifecycle-pending-contact-banner"]').text()
+      )
+      expect(banner).toContain('Application refused')
+      expect(banner).toContain(
+        'The application was refused. You now need to contact the applicant about the decision.'
+      )
+      expect(banner).not.toContain('Request')
       expect(
         squash(
-          $('[data-testid="standard-lifecycle-pending-contact-banner"]').text()
+          $('[data-testid="standard-lifecycle-application-reference"]').text()
         )
-      ).toContain('Request refused')
+      ).toBe('Application reference: IYC-ORS-2026-00005')
       expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
       expect($('[data-testid="change-valid-from-link"]')).toHaveLength(0)
     })
 
-    test('granted: the Application Approval section, above the Application details, carries the valid to date (AC06)', async () => {
+    test('granted: the Application approval section leads the tab and carries the valid to date (AC06, RA-932 section 4)', async () => {
       const $ = await detailPage(
         withEffectiveDate('approved', {
           // Newest first, as management-be returns the history (RA-568).
@@ -643,24 +708,17 @@ describe('RA-813: ORS withdrawal applications', () => {
         })
       )
 
-      expect(squash($('[data-testid="approval-status"]').text())).toBe(
-        'Granted'
-      )
-      expect(squash($('[data-testid="approval-approved-by"]').text())).toBe(
-        'Alice Caseworker'
-      )
-      expect(squash($('[data-testid="approval-date"]').text())).toBe(
-        '01 Dec 2026'
-      )
+      expect(approvalSection($)).toEqual({
+        heading: 'Application approval',
+        rows: [
+          ['Status', 'Granted'],
+          ['Approved by', 'Alice Caseworker'],
+          ['Valid to date', '01 Dec 2026']
+        ],
+        atTop: true
+      })
       // The section carries the date, so the separate row is not repeated.
       expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
-      const headings = $('h2')
-        .map((_, el) => $(el).attr('data-testid'))
-        .get()
-      expect(headings.indexOf('approval-summary-heading')).toBeLessThan(
-        headings.indexOf('application-details-heading')
-      )
-      expect(headings.indexOf('approval-summary-heading')).not.toBe(-1)
     })
 
     test('granted with no named approver: "Not recorded"', async () => {
@@ -681,11 +739,66 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
-    test('a refused case shows no Application Approval section', async () => {
+    test('a refused case shows no Application approval section', async () => {
       const $ = await detailPage(withEffectiveDate('rejected'))
 
-      expect($('[data-testid="approval-summary"]')).toHaveLength(0)
+      expect(approvalSection($)).toBeNull()
       expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
     })
+
+    // RA-932 section 4: the one-time "Applicant contacted" banner says the site
+    // has left the accreditation; the refusal's copy is unchanged.
+    test.each([
+      [
+        'approved-pending-contact',
+        'approved',
+        'The applicant has been contacted and the overseas reprocessing site has been withdrawn from their accreditation.'
+      ],
+      [
+        'rejected-pending-contact',
+        'rejected',
+        'The applicant has been contacted and the overseas reprocessing site stays on their accreditation.'
+      ]
+    ])(
+      'confirming contact on a %s withdrawal says what happened to the ORS',
+      async (stateId, closedStateId, text) => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: withEffectiveDate(stateId)
+        })
+        confirmWorkItemApplicantContact.mockResolvedValue({
+          ok: true,
+          workItem: withEffectiveDate(closedStateId)
+        })
+
+        const posted = await postForm(
+          `/work-items/withdraw-overseas-site/${ID}/confirm-contact`,
+          'applicantContacted=yes'
+        )
+        expect(posted.statusCode).toBe(statusCodes.redirect)
+        expect(posted.headers.location).toBe(DETAIL_URL)
+        const cookie = []
+          .concat(posted.headers['set-cookie'] ?? [])
+          .map((header) => header.split(';')[0])
+          .join('; ')
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: withEffectiveDate(closedStateId)
+        })
+        const followed = await server.inject({
+          method: 'GET',
+          url: DETAIL_URL,
+          headers: { cookie }
+        })
+        const banner = squash(
+          cheerio
+            .load(followed.result)('[data-testid="work-item-flash-banner"]')
+            .text()
+        )
+
+        expect(banner).toContain('Applicant contacted')
+        expect(banner).toContain(text)
+      }
+    )
   })
 })

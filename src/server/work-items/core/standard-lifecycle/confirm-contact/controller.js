@@ -35,8 +35,7 @@ import {
 import {
   CONFIRM_CONTACT_PAGE,
   getStandardLifecycle,
-  lifecyclePageHref,
-  usesRequestPresentation
+  lifecyclePageHref
 } from '../lifecycle.js'
 import { createConfirmContactService } from './service.js'
 
@@ -62,12 +61,12 @@ const MISSING_CONFIRMATION_MESSAGE =
 const DEFAULT_CONTACT_CONFIRMED_BANNERS = Object.freeze({
   approved: Object.freeze({
     title: 'Applicant contacted',
-    text: 'The applicant has been contacted and accreditation is granted.'
+    text: 'The applicant has been contacted and their accreditation is granted.'
   }),
   // Provisional refusal copy (extrapolated from Design 3's approval screens).
   rejected: Object.freeze({
     title: 'Applicant contacted',
-    text: 'The applicant has been contacted and accreditation is refused.'
+    text: 'The applicant has been contacted and their accreditation is refused.'
   })
 })
 
@@ -138,26 +137,12 @@ function renderUnavailable(h, id, result) {
     .code(statusCodes.badGateway)
 }
 
-// RA-812 (the RA-795 design): a type on it names its case "Request ID", as
-// its detail page does.
-function captionFor(typeId, applicationRef) {
-  if (!applicationRef) {
-    return null
-  }
-  return usesRequestPresentation(typeId)
-    ? `Request ID: ${applicationRef}`
-    : `Application number: ${applicationRef}`
-}
-
-/**
- * RA-812: the approval's banner on Confirm contact, flashed once by the
- * decision when an approval came straight here (`confirmContactAfterApproval`). Read only once the
- * page is shown: an item no longer pending contact goes to the detail page,
- * which shows the banner instead.
- */
-function readFlashBanner(request) {
-  const flashed = request.yar?.flash?.('flashBanner') ?? []
-  return Array.isArray(flashed) && flashed.length > 0 ? flashed[0] : null
+// RA-932: every type names its case "Application reference", captioned as
+// every lifecycle page (no colon; just the words with no reference).
+function captionFor(applicationRef) {
+  return applicationRef
+    ? `Application reference ${applicationRef}`
+    : 'Application reference'
 }
 
 /**
@@ -167,12 +152,7 @@ function readFlashBanner(request) {
 function pageView(
   typeId,
   workItem,
-  {
-    errorSummary = null,
-    fieldError = null,
-    failureBanner = null,
-    flashBanner = null
-  } = {}
+  { errorSummary = null, fieldError = null, failureBanner = null } = {}
 ) {
   const id = workItem.id
   const applicationRef = workItem.payload?.applicationReference ?? null
@@ -180,7 +160,7 @@ function pageView(
   return {
     pageTitle: hasError ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
     heading: PAGE_TITLE,
-    caption: captionFor(typeId, applicationRef),
+    caption: captionFor(applicationRef),
     breadcrumbs: [
       { text: 'Work items', href: WORK_ITEMS_HREF },
       { text: applicationRef ?? 'Work item', href: detailHref(id) },
@@ -191,8 +171,7 @@ function pageView(
     fieldId: CONFIRM_FIELD_ID,
     errorSummary,
     fieldError,
-    failureBanner,
-    flashBanner
+    failureBanner
   }
 }
 
@@ -249,10 +228,7 @@ export function makeShowConfirmContactController({ typeId }) {
       if (response) {
         return response
       }
-      return h.view(
-        VIEW_PATH,
-        pageView(typeId, workItem, { flashBanner: readFlashBanner(request) })
-      )
+      return h.view(VIEW_PATH, pageView(typeId, workItem))
     }
   }
 }

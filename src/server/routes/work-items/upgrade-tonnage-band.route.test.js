@@ -16,6 +16,7 @@ import * as cheerio from 'cheerio'
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { injectWithCrumb } from '#/test-helpers/csrf.js'
+import { approvalSection } from '#/test-helpers/approval-summary.js'
 
 vi.mock(
   '#/server/common/helpers/backend-api/backend-api.js',
@@ -278,8 +279,8 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
       const $ = await detailPage()
 
       expect(
-        squash($('[data-testid="upgrade-tonnage-band-heading"]').text())
-      ).toBe('Requested')
+        squash($('[data-testid="application-details-heading"]').text())
+      ).toBe('Application details')
       const table = $('[data-testid="upgrade-tonnage-band-table"]')
       expect(
         table
@@ -462,16 +463,16 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
     test.each([
       [
         'approved-pending-contact',
-        'Request approved',
-        'The request was approved.'
+        'Application approved',
+        'The application was approved. You now need to contact the applicant about the decision.'
       ],
       [
         'rejected-pending-contact',
-        'Request refused',
-        'The request was refused.'
+        'Application refused',
+        'The application was refused. You now need to contact the applicant about the decision.'
       ]
     ])(
-      'awaiting contact (%s): "%s" with the Request ID, and no valid from date link',
+      'awaiting contact (%s): "%s" with the Application reference, and no valid from date link (RA-932 section 4)',
       async (stateId, title, text) => {
         const $ = await detailPage(anItemIn(stateId))
 
@@ -480,9 +481,12 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         )
         expect(banner).toContain(title)
         expect(banner).toContain(text)
+        expect(banner).not.toContain('Request')
         expect(
-          squash($('[data-testid="standard-lifecycle-request-id"]').text())
-        ).toBe('Request ID: IYC-TON-2026-0021')
+          squash(
+            $('[data-testid="standard-lifecycle-application-reference"]').text()
+          )
+        ).toBe('Application reference: IYC-TON-2026-0021')
         expect(
           $('[data-testid="confirm-applicant-contact-cta"]').attr('href')
         ).toBe(CONFIRM_URL)
@@ -494,20 +498,31 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
       [
         'approved-pending-contact',
         'approved',
-        'Request granted',
+        'Applicant contacted',
         'The applicant has been contacted and the tonnage band has been updated on their accreditation.',
-        'Granted'
+        'Granted',
+        // RA-932 section 4: granted, the Application approval section leads the
+        // tab, with no date row (it takes no date).
+        {
+          heading: 'Application approval',
+          rows: [
+            ['Status', 'Granted'],
+            ['Approved by', 'Not recorded']
+          ],
+          atTop: true
+        }
       ],
       [
         'rejected-pending-contact',
         'rejected',
-        'Request refused',
+        'Applicant contacted',
         'The applicant has been contacted and the tonnage band stays as it was.',
-        'Refused'
+        'Refused',
+        null
       ]
     ])(
       'confirming contact on a %s request says it is %s',
-      async (stateId, closedStateId, title, text, status) => {
+      async (stateId, closedStateId, title, text, status, section) => {
         getWorkItem.mockResolvedValue({ ok: true, workItem: anItemIn(stateId) })
         confirmWorkItemApplicantContact.mockResolvedValue({
           ok: true,
@@ -529,7 +544,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         expect(squash($('[data-testid="case-header-status"]').text())).toBe(
           status
         )
-        expect($('[data-testid="approval-summary"]')).toHaveLength(0)
+        expect(approvalSection($)).toEqual(section)
       }
     )
   })

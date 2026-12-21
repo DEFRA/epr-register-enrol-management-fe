@@ -276,14 +276,14 @@ describe('RA-739: #buildAddOverseasSiteSummary', () => {
         href: '/work-items/w-1/files/bes-clean/download',
         scanStatus: 'Clean',
         validFrom: '01 Jan 2027',
-        expiryDate: '31 Dec 2028'
+        validTo: '31 Dec 2028'
       }),
       expect.objectContaining({
         filename: 'bes-pending.pdf',
         href: null,
         scanStatus: 'Pending',
         validFrom: NO_VALUE,
-        expiryDate: NO_VALUE
+        validTo: NO_VALUE
       })
     ])
   })

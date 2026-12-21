@@ -432,6 +432,74 @@ describe('RA-770: the Related change requests tab', () => {
     expect(getAccreditationSummary).not.toHaveBeenCalled()
   })
 
+  describe('RA-932: an update ORS request', () => {
+    function anUpdateOrsItem(site) {
+      const item = anAddOrsItem()
+      return {
+        ...item,
+        typeId: 'update-overseas-site',
+        templateVersion: 'v3',
+        payload: {
+          ...item.payload,
+          registrationReference: 'R26EX0500190001PL',
+          site: { ...item.payload.site, ...site }
+        }
+      }
+    }
+
+    test('a registered ORS says there is no accreditation, without asking for it, and still lists the requests', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anUpdateOrsItem({ selected: false })
+      })
+      getRelatedWorkItems.mockResolvedValue(
+        aPage({
+          count: 2,
+          items: [
+            anItem(1, { typeId: 'update-overseas-site', chargePence: 0 }),
+            anItem(2)
+          ]
+        })
+      )
+
+      const { statusCode, $ } = await get()
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expect(
+        squash($('[data-testid="related-accreditation-unavailable"]').text())
+      ).toBe(
+        'This application is for a registration, which has no accreditation, so there is no accreditation summary to show.'
+      )
+      expect(accreditationRows($)).toHaveLength(0)
+      expect(getAccreditationSummary).not.toHaveBeenCalled()
+      expect(rows($).map(({ reference }) => reference)).toEqual([
+        'IYC-2026-00001',
+        'IYC-2026-00002'
+      ])
+    })
+
+    test.each([
+      ['selected', { selected: true }],
+      ['without the flag', {}]
+    ])('an approved ORS (%s) shows the accreditation', async (_, site) => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anUpdateOrsItem(site)
+      })
+      getRelatedWorkItems.mockResolvedValue(
+        aPage({ count: 1, items: [anItem(1)] })
+      )
+
+      const { $ } = await get()
+
+      expect(getAccreditationSummary).toHaveBeenCalled()
+      expect(accreditationRows($)).toHaveLength(4)
+      expect(
+        $('[data-testid="related-accreditation-unavailable"]')
+      ).toHaveLength(0)
+    })
+  })
+
   test('is not found for a re-accreditation item, without asking for related requests', async () => {
     getWorkItem.mockResolvedValue({
       ok: true,

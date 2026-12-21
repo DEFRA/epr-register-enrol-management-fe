@@ -90,7 +90,7 @@ describe('RA-527: Make determination form copy', () => {
     expect($('h1').length).toBe(1)
     expect(squash($('h1').text())).toBe('Make determination')
     expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
-      `Work item ${REF}`
+      `Application reference ${REF}`
     )
   })
 

@@ -27,6 +27,9 @@ export const STATE_APPROVED_PENDING_CONTACT = 'approved-pending-contact'
 /** The final approved state, displayed as "Granted". Terminal. */
 export const STATE_APPROVED = 'approved'
 
+/** The final refused state, displayed as "Refused". Terminal. */
+export const STATE_REJECTED = 'rejected'
+
 /**
  * RA-527. Step 1 of the two-step determination for a refusal: refused (no
  * number is minted), but the applicant not yet contacted. Not terminal.
@@ -47,16 +50,18 @@ export const STATE_QUERIED = 'queried'
  */
 export const STATE_UPDATED = 'updated'
 
-const STATE_ASSESSMENT_IN_PROGRESS = 'assessment-in-progress'
-const STATE_ASSESSMENT_STARTED = 'assessment-started'
-const STATE_AWAITING_DECISION = 'awaiting-decision'
+/** Duly made: the payment is recorded and the SLA clock started. */
+export const STATE_DULY_MADE = 'duly-made'
+export const STATE_ASSESSMENT_IN_PROGRESS = 'assessment-in-progress'
+export const STATE_ASSESSMENT_STARTED = 'assessment-started'
+export const STATE_AWAITING_DECISION = 'awaiting-decision'
 
 // Shared task display name.
 const CONTINUE_REVIEW_DISPLAY_NAME = 'Continue review'
 
 const STATES = [
   { id: 'submitted', displayName: 'Not started' },
-  { id: 'duly-made', displayName: 'Duly made' },
+  { id: STATE_DULY_MADE, displayName: 'Duly made' },
   // RA-527 follow-up (management-be v18). A Duly made case a regulator has
   // started work on ("Assessment started"). It reads "Duly made", exactly
   // like `duly-made`: starting a case is not a response to anything, so
@@ -89,7 +94,7 @@ const STATES = [
   // "Refused", the same as the final `rejected` state (user decision,
   // 2026-10-22). The label mirrors the backend's display name.
   { id: STATE_REJECTED_PENDING_CONTACT, displayName: 'Refused' },
-  { id: 'rejected', displayName: 'Refused', isTerminal: true },
+  { id: STATE_REJECTED, displayName: 'Refused', isTerminal: true },
   { id: 'withdrawn', displayName: 'Withdrawn', isTerminal: true }
 ]
 

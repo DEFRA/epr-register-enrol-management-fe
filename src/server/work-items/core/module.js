@@ -153,14 +153,9 @@ const STANDARD_LIFECYCLE_BACKEND_STEPS = [
 
 const STANDARD_LIFECYCLE_BANNER_OUTCOMES = ['approved', 'rejected']
 
-// RA-812. A mistyped `confirmContactAfterApproval: 'false'` would otherwise
-// read as true: the same for the refusal's cleared date and the request
-// presentation.
-const STANDARD_LIFECYCLE_FLAGS = [
-  'confirmContactAfterApproval',
-  'clearDateOnRefusal',
-  'requestPresentation'
-]
+// RA-812. A mistyped `clearDateOnRefusal: 'false'` would otherwise read as
+// true: the same for (RA-932) the Application approval section.
+const STANDARD_LIFECYCLE_FLAGS = ['clearDateOnRefusal', 'approvalSummary']
 
 /**
  * RA-495. A type opting into the shared Standard-lifecycle pages
@@ -182,6 +177,8 @@ function assertValidStandardLifecycle(type) {
   }
   assertNoPaymentDateFlag(type.id, lifecycle)
   assertNoRelatedWorkItemsFlag(type.id, lifecycle)
+  assertNoRequestPresentationFlag(type.id, lifecycle)
+  assertNoConfirmContactAfterApprovalFlag(type.id, lifecycle)
   assertStandardLifecycleFlags(type.id, lifecycle)
   assertPaymentDetailsReader(type.id, lifecycle)
   assertStandardLifecycleBackend(type.id, lifecycle.backend)
@@ -209,6 +206,27 @@ function assertNoRelatedWorkItemsFlag(typeId, lifecycle) {
   if (Object.hasOwn(lifecycle, 'relatedWorkItems')) {
     throw new TypeError(
       `Work item type "${typeId}" \`standardLifecycle.relatedWorkItems\` is no longer supported: the Duly make page lists no related work items`
+    )
+  }
+}
+
+// RA-932 section 4. The Application approval section is opted into by
+// `approvalSummary`; the retired `requestPresentation` would be ignored.
+function assertNoRequestPresentationFlag(typeId, lifecycle) {
+  if (Object.hasOwn(lifecycle, 'requestPresentation')) {
+    throw new TypeError(
+      `Work item type "${typeId}" \`standardLifecycle.requestPresentation\` is no longer supported: use \`approvalSummary\``
+    )
+  }
+}
+
+// RA-932 section 4. Every approval returns to the detail page, whose Confirm
+// applicant contact button is the way on; the retired
+// `confirmContactAfterApproval` would be ignored.
+function assertNoConfirmContactAfterApprovalFlag(typeId, lifecycle) {
+  if (Object.hasOwn(lifecycle, 'confirmContactAfterApproval')) {
+    throw new TypeError(
+      `Work item type "${typeId}" \`standardLifecycle.confirmContactAfterApproval\` is no longer supported: every approval returns to the detail page`
     )
   }
 }

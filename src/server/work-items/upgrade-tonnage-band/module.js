@@ -2,7 +2,6 @@ import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
-import { REQUEST_PENDING_CONTACT_BANNERS } from '../core/standard-lifecycle/lifecycle.js'
 import { buildUpgradeTonnageBandSummary } from '#/server/routes/upgrade-tonnage-band/application-summary.js'
 import { buildUpgradeTonnageBandHeader } from '#/server/routes/upgrade-tonnage-band/case-header.js'
 import {
@@ -76,19 +75,20 @@ export const upgradeTonnageBandType = {
     // The band applies from the approval: no valid from date (management-be's
     // `TakesEffectiveDate` false).
     effectiveDate: false,
-    pendingContactBanners: REQUEST_PENDING_CONTACT_BANNERS,
-    // "Request ID: …" on the banners, as the ORS withdrawal's.
-    requestPresentation: true,
-    // Titles from Figma 1:3698 (the refusal's is not in the design). The text
-    // says what happened to the band, as update-overseas-site's does:
+    // RA-932 section 4: the default "Application approved" / "Application
+    // refused" pending-contact banners, as every type's. Once granted,
+    // the Application approval section, with no date row (it takes no date).
+    approvalSummary: true,
+    // RA-932: titled "Applicant contacted", as every type's. The text says
+    // what happened to the band, as update-overseas-site's does:
     // provisional, pending content design review.
     contactConfirmedBanners: {
       approved: {
-        title: 'Request granted',
+        title: 'Applicant contacted',
         text: 'The applicant has been contacted and the tonnage band has been updated on their accreditation.'
       },
       rejected: {
-        title: 'Request refused',
+        title: 'Applicant contacted',
         text: 'The applicant has been contacted and the tonnage band stays as it was.'
       }
     }

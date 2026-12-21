@@ -14,6 +14,7 @@ import * as cheerio from 'cheerio'
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { injectWithCrumb } from '#/test-helpers/csrf.js'
+import { approvalSection } from '#/test-helpers/approval-summary.js'
 
 vi.mock(
   '#/server/common/helpers/backend-api/backend-api.js',
@@ -1062,5 +1063,49 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         ).toContain(text)
       }
     )
+
+    // RA-932 section 4. Every granted update, approved or registered ORS, on
+    // either live template, leads its Application summary with the
+    // Application approval section: no date row, as it takes no date.
+    test.each([
+      ['v1', true],
+      ['v1', false],
+      ['v2', true],
+      ['v2', false]
+    ])(
+      'granted on template %s (selected %s): the Application approval section leads the tab, with no date row',
+      async (templateVersion, selected) => {
+        const item = { ...anItemIn('approved'), templateVersion }
+        item.payload.site.selected = selected
+        item.auditLog = [
+          {
+            action: 'determination-made',
+            createdByName: 'Alice Caseworker',
+            details: { outcome: 'approved' }
+          }
+        ]
+        const $ = await detailPage(item)
+
+        expect(approvalSection($)).toEqual({
+          heading: 'Application approval',
+          rows: [
+            ['Status', 'Granted'],
+            ['Approved by', 'Alice Caseworker']
+          ],
+          atTop: true
+        })
+        expect($('[data-testid="application-details-heading"]')).toHaveLength(1)
+      }
+    )
+
+    test.each([
+      'approved-pending-contact',
+      'rejected-pending-contact',
+      'rejected'
+    ])('no Application approval section in state %s', async (stateId) => {
+      const $ = await detailPage(anItemIn(stateId))
+
+      expect(approvalSection($)).toBeNull()
+    })
   })
 })

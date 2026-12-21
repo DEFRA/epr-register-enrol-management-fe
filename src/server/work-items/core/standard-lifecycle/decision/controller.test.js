@@ -167,12 +167,14 @@ describe('makeShowDecisionController', () => {
     )
   })
 
-  test('uses distinct copy for an already-decided item', async () => {
-    mockDecidable({ stateId: 'approved' })
+  test('uses distinct copy for a withdrawn item', async () => {
+    mockDecidable({ stateId: 'withdrawn' })
     const request = makeRequest()
+    const h = makeToolkit()
 
-    await makeShowDecisionController().handler(request, makeToolkit())
+    await makeShowDecisionController().handler(request, h)
 
+    expect(h.redirect).toHaveBeenCalledWith(DETAIL_HREF)
     expect(request.yar.flash).toHaveBeenCalledWith(
       'flashBanner',
       expect.objectContaining({
@@ -180,6 +182,42 @@ describe('makeShowDecisionController', () => {
       })
     )
   })
+
+  // RA-932 section 4. Browser Back after confirming applicant contact reloads
+  // this page for an item now granted or refused. The detail page already
+  // shows the outcome, so no red "already been recorded" banner.
+  test.each(['approved', 'rejected'])(
+    'an item %s after applicant contact goes back to the detail page with no banner',
+    async (stateId) => {
+      mockDecidable({ stateId })
+      const request = makeRequest()
+      const h = makeToolkit()
+
+      await makeShowDecisionController().handler(request, h)
+
+      expect(h.view).not.toHaveBeenCalled()
+      expect(h.redirect).toHaveBeenCalledWith(DETAIL_HREF)
+      expect(request.yar.flash).not.toHaveBeenCalled()
+    }
+  )
+
+  // RA-932 section 4. Browser Back after a decision reloads this page for an item
+  // now awaiting applicant contact. The detail page's pending-contact banner
+  // already says where it is, so no red "cannot be logged" banner.
+  test.each(['approved-pending-contact', 'rejected-pending-contact'])(
+    'an item %s goes back to the detail page with no banner',
+    async (stateId) => {
+      mockDecidable({ stateId })
+      const request = makeRequest()
+      const h = makeToolkit()
+
+      await makeShowDecisionController().handler(request, h)
+
+      expect(h.view).not.toHaveBeenCalled()
+      expect(h.redirect).toHaveBeenCalledWith(DETAIL_HREF)
+      expect(request.yar.flash).not.toHaveBeenCalled()
+    }
+  )
 
   test('renders the not-found page for a missing work item', async () => {
     getWorkItem.mockResolvedValue({ ok: false, status: 404 })
@@ -741,9 +779,9 @@ describe('the effective date on add-ORS', () => {
   )
 })
 
-// RA-812: an ORS withdrawal goes straight on to Confirm applicant contact
-// after an approval (AC04), carrying the approval's banner with it, and
-// its page clears a typed date when Refused is chosen (AC09).
+// RA-812: an ORS withdrawal's page clears a typed date when Refused is
+// chosen (AC09). RA-932 section 4: its approval no longer goes straight on to
+// Confirm applicant contact (RA-812 AC04); it returns to the detail page.
 describe('an ORS withdrawal (RA-812)', () => {
   const WITHDRAWAL_DECISION_HREF =
     '/work-items/withdraw-overseas-site/wi-1/decision'
@@ -790,7 +828,10 @@ describe('an ORS withdrawal (RA-812)', () => {
     )
   })
 
-  test('an approval flashes "Request approved" with the Request ID and goes on to Confirm applicant contact', async () => {
+  // RA-932 section 4: like every other type, an approval returns to the detail
+  // page, whose pending-contact banner and Confirm applicant contact button
+  // take it on. Nothing is flashed: the banner there persists.
+  test('an approval flashes nothing and lands on the detail page (RA-932 section 4)', async () => {
     mockWithdrawal()
     const recordWorkItemDecision = vi
       .fn()
@@ -807,16 +848,8 @@ describe('an ORS withdrawal (RA-812)', () => {
       service: { recordWorkItemDecision }
     }).handler(request, h)
 
-    expect(h.redirect).toHaveBeenCalledWith(
-      '/work-items/withdraw-overseas-site/wi-1/confirm-contact'
-    )
-    expect(request.yar.flash).toHaveBeenCalledTimes(1)
-    expect(request.yar.flash).toHaveBeenCalledWith('flashBanner', {
-      type: 'success',
-      title: 'Request approved',
-      text: 'The request was approved. You now need to contact the applicant about the decision.',
-      requestId: 'IYC-ORS-2027-00005'
-    })
+    expect(h.redirect).toHaveBeenCalledWith(DETAIL_HREF)
+    expect(request.yar.flash).not.toHaveBeenCalled()
   })
 
   test('a refusal flashes nothing and lands on the detail page', async () => {

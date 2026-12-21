@@ -14,6 +14,7 @@ import * as cheerio from 'cheerio'
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { TEST_STANDARD_USER } from '#/server/common/helpers/auth/stub-auth-plugin.js'
+import { approvalSection } from '#/test-helpers/approval-summary.js'
 
 vi.mock('#/server/common/helpers/backend-api/backend-api.js', () => ({
   getReAccreditationPriorYear: vi.fn(),
@@ -123,6 +124,17 @@ describe('RA-527: detail page while an approval is pending applicant contact', (
       'The application was approved. You now need to contact the applicant about the decision.'
     )
     expect(body).toContain(`Accreditation ID: ${ACCREDITATION_ID}`)
+    // RA-932 section 4: the application reference follows the accreditation ID.
+    expect(body).toContain(
+      `Accreditation ID: ${ACCREDITATION_ID} Application reference: RA-000000527`
+    )
+    expect(
+      squash(
+        banner
+          .find('[data-testid="standard-lifecycle-application-reference"]')
+          .text()
+      )
+    ).toBe('Application reference: RA-000000527')
     expect(
       squash(
         banner
@@ -289,6 +301,31 @@ describe('RA-527: detail page while an approval is pending applicant contact', (
     expect($('[data-testid="confirm-applicant-contact-cta"]').length).toBe(0)
     expect($('[data-testid="re-accreditation-approval-panel"]').length).toBe(1)
   })
+
+  // RA-932 section 4: re-accreditation keeps its "Accreditation issued" panel and
+  // gets no Application approval section, approved and dated as it may be.
+  test('a Granted item shows no Application approval section', async () => {
+    const $ = await renderDetail({
+      workItem: aPendingContactItem({
+        stateId: 'approved',
+        payload: {
+          applicationReference: 'RA-000000527',
+          accreditationId: ACCREDITATION_ID,
+          effectiveDate: '2026-10-01'
+        },
+        auditLog: [
+          {
+            action: 'determination-made',
+            createdByName: 'Alice Caseworker',
+            details: { outcome: 'approved', effectiveDate: '2026-10-01' }
+          }
+        ]
+      })
+    })
+
+    expect($('[data-testid="re-accreditation-approval-panel"]').length).toBe(1)
+    expect(approvalSection($)).toBeNull()
+  })
 })
 
 /**
@@ -327,7 +364,7 @@ describe('RA-527: detail page while a refusal is pending applicant contact', () 
     expect(tag.hasClass('govuk-tag--red')).toBe(true)
   })
 
-  test('shows the persistent "Application refused" banner, with no accreditation ID', async () => {
+  test('shows the persistent "Application refused" banner with the Application reference and no accreditation ID', async () => {
     const $ = await renderDetail({ workItem: aRefusalItem() })
 
     const banner = $(
@@ -340,8 +377,9 @@ describe('RA-527: detail page while a refusal is pending applicant contact', () 
     const body = squash(
       banner.find('.govuk-notification-banner__content').text()
     )
+    // RA-932 section 4: the application reference shows on a refusal too.
     expect(body).toBe(
-      'The application was refused. You now need to contact the applicant about the decision.'
+      'The application was refused. You now need to contact the applicant about the decision. Application reference: RA-000000527'
     )
     expect(
       banner.find(

@@ -98,7 +98,8 @@ export function besFileViewModel(file, workItemId) {
   return {
     ...fileViewModel(file, workItemId),
     validFrom: formatDateShortGds(file?.besEvidenceValidFromDate) || NO_VALUE,
-    expiryDate: formatDateShortGds(file?.besEvidenceExpiryDate) || NO_VALUE
+    // "Valid to" is a display rename only; the backend field is unchanged.
+    validTo: formatDateShortGds(file?.besEvidenceExpiryDate) || NO_VALUE
   }
 }
 

@@ -54,8 +54,8 @@
 {# duplicate that testid and let a BES occurrence satisfy an assertion      #}
 {# about the sampling row. Only the sampling row opts in.                   #}
 {# `showDates` is opt-in too (RA-739): the add-ORS BES files show their     #}
-{# valid-from and expiry dates, from the view model's `validFrom` and       #}
-{# `expiryDate`.                                                            #}
+{# Valid from and Valid to dates, from the view model's                     #}
+{# `validFrom` and `validTo`.                                               #}
 {# `newTestId` (3bb.13) puts the "NEW: " prefix, with that testid, before    #}
 {# the file: the add-ORS summary marks the first BES file when the operator  #}
 {# uploaded the evidence on the request, and (RA-782) the ORS update        #}
@@ -80,7 +80,7 @@
       <p class="govuk-body-s govuk-!-margin-top-1 govuk-!-margin-bottom-0"
          data-testid="app-detail-document-valid-from">Valid from: {{ file.validFrom }}</p>
       <p class="govuk-body-s govuk-!-margin-bottom-0"
-         data-testid="app-detail-document-expiry-date">Expiry date: {{ file.expiryDate }}</p>
+         data-testid="app-detail-document-valid-to">Valid to: {{ file.validTo }}</p>
     {% endif %}
   </li>
 {% endmacro %}

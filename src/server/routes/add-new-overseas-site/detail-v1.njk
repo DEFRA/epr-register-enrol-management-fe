@@ -4,7 +4,8 @@
 {# The ORS detail layout, as add-ORS's and the ORS update's, with the   #}
 {# Application summary as the "Requested details" of Figma's Case      #}
 {# Management service summary frame (`applicationSummary`, built by    #}
-{# the type's own summary builder). A new site has nothing to compare, #}
+{# the type's own summary builder), headed "Application details" as    #}
+{# the other ORS types (RA-932). A new site has nothing to compare,    #}
 {# so there are no previous details. RA-667: a New approved ORS adds   #}
 {# its accreditation answers and its BES evidence files. Task 013: the #}
 {# Query and Continue review actions and the operator's response.      #}
@@ -35,7 +36,7 @@
   {# RA-667 task 013. The operator's response to a query, as add-ORS's. #}
   {% include "work-items/ors-operator-response.njk" %}
 
-  <h2 class="govuk-heading-m" data-testid="requested-details-heading">Requested details</h2>
+  <h2 class="govuk-heading-m" data-testid="application-details-heading">Application details</h2>
   {# A New approved ORS's Valid from date, as add-ORS's, once approved,  #}
   {# bordered as the requested details below it.                         #}
   {% set validFromListClass = '' %}

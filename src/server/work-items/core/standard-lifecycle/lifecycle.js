@@ -32,11 +32,6 @@
  *     // so it says "Valid to date" on the Make determination page, its
  *     // errors, the change link, the Updated banner and the history rows.
  *     effectiveDateLabel: 'Valid to date',
- *     // Optional. RA-812 AC04: when true a successful approval goes straight
- *     // to the Confirm applicant contact page rather than the detail page.
- *     // That page shows the approval's pending-contact banner once.
- *     // A refusal still lands on the detail page. Default false.
- *     confirmContactAfterApproval: true,
  *     // Optional. RA-812 AC09: when true choosing Refused clears a date
  *     // typed while Approved was selected (decision-form.js in the browser),
  *     // and a refusal re-rendered with errors shows the date boxes empty.
@@ -47,10 +42,12 @@
  *     // out keeps the default ("Application approved" / "Application
  *     // refused").
  *     pendingContactBanners: { approved, rejected },
- *     // Optional. RA-812 (the RA-795 design): when true the pending-contact
- *     // and Updated banners show "Request ID: {application reference}", and
- *     // a granted case shows the Application Approval section. Default false.
- *     requestPresentation: true
+ *     // Optional. RA-812 / RA-932 section 4: when true a granted case shows the
+ *     // Application approval section at the top of its Application summary
+ *     // (Status, Approved by and, for a type that takes an effective date,
+ *     // that date). Default false. Every in-year change opts in;
+ *     // re-accreditation keeps its "Accreditation issued" panel instead.
+ *     approvalSummary: true
  *   }
  *
  * RA-659. Whether the Duly make page asks for a payment date is not a type
@@ -129,25 +126,6 @@ export function takesEffectiveDate(typeId, workItem) {
 export const DEFAULT_EFFECTIVE_DATE_LABEL = 'Valid from date'
 
 /**
- * RA-812 (the RA-795 design): the pending-contact banners for an in-year
- * change request, which is a request rather than an application.
- */
-export const REQUEST_PENDING_CONTACT_BANNERS = Object.freeze({
-  approved: Object.freeze({
-    title: 'Request approved',
-    text: 'The request was approved. You now need to contact the applicant about the decision.'
-  }),
-  rejected: Object.freeze({
-    title: 'Request refused',
-    text: 'The request was refused. You now need to contact the applicant about the decision.'
-  })
-})
-
-/** RA-812 (the RA-795 design): the approved contact-confirmed copy for an in-year change. */
-export const CHANGE_GRANTED_CONTACT_CONFIRMED_TEXT =
-  'The applicant has been contacted and the change granted.'
-
-/**
  * RA-813: what the type calls its effective date (the title-case label, e.g.
  * "Valid from date"). Every type says "Valid from date" unless it declares
  * `standardLifecycle.effectiveDateLabel`.
@@ -163,16 +141,6 @@ export function effectiveDateLabel(typeId) {
 }
 
 /**
- * RA-812 AC04: does an approval go straight to Confirm applicant contact?
- *
- * @param {string | null | undefined} typeId
- * @returns {boolean}
- */
-export function confirmsContactAfterApproval(typeId) {
-  return getStandardLifecycle(typeId)?.confirmContactAfterApproval === true
-}
-
-/**
  * RA-812 AC09: does a refusal clear the date typed on the Make determination
  * page?
  *
@@ -184,14 +152,14 @@ export function clearsDateOnRefusal(typeId) {
 }
 
 /**
- * RA-812: does the type follow the RA-795 design's request presentation
- * (Request ID on the banners, the Application Approval section)?
+ * RA-812 / RA-932 section 4: does a granted case of the type show the
+ * Application approval section?
  *
  * @param {string | null | undefined} typeId
  * @returns {boolean}
  */
-export function usesRequestPresentation(typeId) {
-  return getStandardLifecycle(typeId)?.requestPresentation === true
+export function showsApprovalSummary(typeId) {
+  return getStandardLifecycle(typeId)?.approvalSummary === true
 }
 
 /**
