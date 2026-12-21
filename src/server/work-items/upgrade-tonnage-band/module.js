@@ -75,7 +75,7 @@ export const upgradeTonnageBandType = {
     // The band applies from the approval: no valid from date (management-be's
     // `TakesEffectiveDate` false).
     effectiveDate: false,
-    // RA-932 AC10: the default "Application approved" / "Application
+    // RA-932 section 4: the default "Application approved" / "Application
     // refused" pending-contact banners, as every type's. AC11: once granted,
     // the Application approval section, with no date row (it takes no date).
     approvalSummary: true,

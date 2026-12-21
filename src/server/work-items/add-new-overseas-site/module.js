@@ -94,7 +94,7 @@ export const addNewOverseasSiteType = {
     // approved onto the accreditation from the Valid from date the caseworker
     // enters on approval, as an add-ORS is.
     effectiveDate: (workItem) => isNewApprovedOrs(workItem?.payload),
-    // RA-932 AC11: once granted, the Application approval section.
+    // RA-932 section 4: once granted, the Application approval section.
     approvalSummary: true,
     // Provisional copy: not in the design, pending content design review.
     // RA-667: a New approved ORS is added to the accreditation too.

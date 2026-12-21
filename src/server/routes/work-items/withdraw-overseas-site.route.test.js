@@ -470,10 +470,10 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
-    // RA-932 AC12: as every other type, the approval returns to the
+    // RA-932 section 4: as every other type, the approval returns to the
     // application page, whose pending-contact banner (with the Application
     // reference) and Confirm applicant contact button take it on.
-    test('an approval returns to the application page with the "Application approved" banner and Confirm applicant contact (RA-932 AC12)', async () => {
+    test('an approval returns to the application page with the "Application approved" banner and Confirm applicant contact (RA-932 section 4)', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: anItemIn('assessment-started')
@@ -510,7 +510,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="work-item-flash-banner"]')).toHaveLength(0)
     })
 
-    // RA-932 AC12: browser Back after a decision reloads a page reached
+    // RA-932 section 4: browser Back after a decision reloads a page reached
     // before it. For an item now awaiting contact it goes back to the
     // application page with no red banner: the pending-contact banner says
     // where the application is.
@@ -621,7 +621,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       return { ...item, ...extra }
     }
 
-    test('awaiting contact: "Application approved" with the Application reference, and "Change valid to date" (AC11, RA-932 AC10)', async () => {
+    test('awaiting contact: "Application approved" with the Application reference, and "Change valid to date" (AC11, RA-932 section 4)', async () => {
       const $ = await detailPage(withEffectiveDate('approved-pending-contact'))
 
       const banner = squash(
@@ -643,7 +643,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="approval-summary"]')).toHaveLength(0)
     })
 
-    test('the Change valid to date page is captioned with the Application reference (RA-932 AC10)', async () => {
+    test('the Change valid to date page is captioned with the Application reference (RA-932 section 4)', async () => {
       getWorkItem.mockResolvedValue({
         ok: true,
         workItem: withEffectiveDate('approved-pending-contact')
@@ -661,7 +661,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
-    test('a refusal awaiting contact: "Application refused" with the Application reference, and no valid to date (AC10, RA-932 AC10)', async () => {
+    test('a refusal awaiting contact: "Application refused" with the Application reference, and no valid to date (AC10, RA-932 section 4)', async () => {
       const $ = await detailPage(withEffectiveDate('rejected-pending-contact'))
 
       const banner = squash(
@@ -681,7 +681,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="change-valid-from-link"]')).toHaveLength(0)
     })
 
-    test('granted: the Application approval section leads the tab and carries the valid to date (AC06, RA-932 AC11)', async () => {
+    test('granted: the Application approval section leads the tab and carries the valid to date (AC06, RA-932 section 4)', async () => {
       const $ = await detailPage(
         withEffectiveDate('approved', {
           // Newest first, as management-be returns the history (RA-568).
@@ -746,7 +746,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
     })
 
-    // RA-932 AC11: the one-time "Applicant contacted" banner says the site
+    // RA-932 section 4: the one-time "Applicant contacted" banner says the site
     // has left the accreditation; the refusal's copy is unchanged.
     test.each([
       [

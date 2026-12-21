@@ -259,7 +259,7 @@ export function makeShowDulyMakingController({ typeId }) {
           { workItemId: id, typeId, reason: eligibility.reason },
           'Duly making form refused'
         )
-        // RA-932 AC12: browser Back after duly making (or any later step).
+        // RA-932 section 4: browser Back after duly making (or any later step).
         // The detail page says where the item is, so no error. One never
         // duly made (withdrawn, the wrong type) still gets the banner.
         if (!hasBeenDulyMade(workItem, { typeId })) {

@@ -146,7 +146,7 @@ describe('withdraw-overseas-site module (RA-813)', () => {
     const banners =
       withdrawOverseasSiteType.standardLifecycle.contactConfirmedBanners
     expect(banners.approved.title).toBe('Applicant contacted')
-    // RA-932 AC11: says the site has left the accreditation.
+    // RA-932 section 4: says the site has left the accreditation.
     expect(banners.approved.text).toBe(
       'The applicant has been contacted and the overseas reprocessing site has been withdrawn from their accreditation.'
     )

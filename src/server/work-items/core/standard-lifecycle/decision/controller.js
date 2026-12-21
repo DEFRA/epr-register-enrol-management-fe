@@ -11,7 +11,7 @@
  *
  *  - POST: validate that a choice was made, re-check eligibility, then ask
  *    the service to record it. PRG-redirects back to the detail page in
- *    every terminating branch (RA-932 AC12: for every type, including an
+ *    every terminating branch (RA-932 section 4: for every type, including an
  *    ORS withdrawal's approval). A missing choice renders the
  *    page again in place with a GOV.UK error summary, which is the one case
  *    that does NOT redirect — the user needs the radio back with their
@@ -187,7 +187,7 @@ export function makeShowDecisionController({ typeId }) {
       // Guard the ROUTE, not just the CTA. Hiding the button is a UX
       // affordance, not a control — this URL is guessable and bookmarkable,
       // and the state may have moved on since the detail page was rendered.
-      // RA-932 AC12: browser Back after a decision reloads this page for an
+      // RA-932 section 4: browser Back after a decision reloads this page for an
       // item now awaiting applicant contact. The detail page's pending-contact
       // banner already says where it is, so it goes there with no error.
       const eligibility = evaluateLogDecisionEligibility(workItem, { typeId })
@@ -351,7 +351,7 @@ export function makeSubmitDecisionController({
         // RA-527. A determination is step 1 of two, for either outcome: the
         // detail page shows a persistent "Application approved" / "Application
         // refused" banner for as long as the item awaits applicant contact,
-        // so a one-time success flash would only repeat it. RA-932 AC12:
+        // so a one-time success flash would only repeat it. RA-932 section 4:
         // every type, an ORS withdrawal's approval included, comes back here;
         // the detail page's Confirm applicant contact button is the way on.
         return h.redirect(detailHref(id))

@@ -447,7 +447,7 @@ describe('assertValidWorkItemModule', () => {
     }
   )
 
-  // RA-932 AC11. The Application approval section is opted into by
+  // RA-932 section 4. The Application approval section is opted into by
   // `approvalSummary`, so the retired `requestPresentation` is refused
   // rather than silently ignored.
   test.each([true, false])(
@@ -470,7 +470,7 @@ describe('assertValidWorkItemModule', () => {
     }
   )
 
-  // RA-932 AC12. Every approval returns to the detail page, so the retired
+  // RA-932 section 4. Every approval returns to the detail page, so the retired
   // `confirmContactAfterApproval` is refused rather than silently ignored.
   test.each([true, false])(
     'rejects a Standard-lifecycle confirmContactAfterApproval flag of %s',

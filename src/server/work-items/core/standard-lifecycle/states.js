@@ -34,7 +34,7 @@ export const PENDING_CONTACT_STATE_IDS = new Set([
 ])
 
 /**
- * RA-932 AC12. The states an application is only ever in once it has been
+ * RA-932 section 4. The states an application is only ever in once it has been
  * duly made: duly made itself and every state after it, up to and including
  * the final Granted or Refused. Not `withdrawn`, which an application can
  * reach without being duly made, and not the query waypoints, which say
@@ -66,7 +66,7 @@ export function isPendingContact(workItem, { typeId }) {
 }
 
 /**
- * RA-932 AC12. Has the `typeId` work item already been duly made? A queried
+ * RA-932 section 4. Has the `typeId` work item already been duly made? A queried
  * or updated item answers by the state it will return to (`originStateId`),
  * which is `duly-made` or later once it has been.
  *
@@ -86,7 +86,7 @@ export function hasBeenDulyMade(workItem, { typeId }) {
 }
 
 /**
- * RA-932 AC12. Is the `typeId` work item granted: approved and the applicant
+ * RA-932 section 4. Is the `typeId` work item granted: approved and the applicant
  * contacted?
  *
  * @param {{ typeId?: string, stateId?: string } | null | undefined} workItem

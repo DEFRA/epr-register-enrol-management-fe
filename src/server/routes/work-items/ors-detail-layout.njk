@@ -17,9 +17,9 @@
 
 {% set lifecycleHidesGenericActions = true %}
 
-{# RA-932 AC11. Once granted, the Application approval section leads the  #}
-{# Application summary, above the type's own summary (and any operator    #}
-{# response to a query).                                                   #}
+{# RA-932 section 4. Once granted, the Application approval section leads #}
+{# the Application summary, above the type's own summary (and any         #}
+{# operator response to a query).                                         #}
 {% block summaryListBefore %}
   {% include "standard-lifecycle/approval-summary.njk" %}
 {% endblock %}

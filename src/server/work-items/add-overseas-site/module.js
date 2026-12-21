@@ -79,7 +79,7 @@ export const addOverseasSiteType = {
     }),
     // RA-495 AC6: an approval names the date the site is accredited from.
     effectiveDate: true,
-    // RA-932 AC11: once granted, the Application approval section.
+    // RA-932 section 4: once granted, the Application approval section.
     approvalSummary: true,
     // Confirming contact adds the site to an existing accreditation (or
     // refuses to); it grants no accreditation, so the default copy is wrong.

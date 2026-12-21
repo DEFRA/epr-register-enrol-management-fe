@@ -1064,7 +1064,7 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       }
     )
 
-    // RA-932 AC11. Every granted update, approved or registered ORS, on
+    // RA-932 section 4. Every granted update, approved or registered ORS, on
     // either live template, leads its Application summary with the
     // Application approval section: no date row, as it takes no date.
     test.each([

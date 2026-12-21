@@ -472,7 +472,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         'The application was refused. You now need to contact the applicant about the decision.'
       ]
     ])(
-      'awaiting contact (%s): "%s" with the Application reference, and no valid from date link (RA-932 AC10)',
+      'awaiting contact (%s): "%s" with the Application reference, and no valid from date link (RA-932 section 4)',
       async (stateId, title, text) => {
         const $ = await detailPage(anItemIn(stateId))
 
@@ -501,7 +501,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         'Applicant contacted',
         'The applicant has been contacted and the tonnage band has been updated on their accreditation.',
         'Granted',
-        // RA-932 AC11: granted, the Application approval section leads the
+        // RA-932 section 4: granted, the Application approval section leads the
         // tab, with no date row (it takes no date).
         {
           heading: 'Application approval',

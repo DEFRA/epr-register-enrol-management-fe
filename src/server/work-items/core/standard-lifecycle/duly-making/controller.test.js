@@ -317,7 +317,7 @@ describe('GET the duly-making page', () => {
   })
 })
 
-// RA-932 AC12. Browser Back to this page after duly making reloads it for an
+// RA-932 section 4. Browser Back to this page after duly making reloads it for an
 // item that has moved on. The detail page shows where it is, so it goes there
 // with no red "cannot be duly made" banner. An item that was never duly made
 // (withdrawn, the wrong type, a waypoint with no duly-makeable origin) still

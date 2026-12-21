@@ -113,7 +113,7 @@ describe('upgrade-tonnage-band module (RA-499 / RA-838)', () => {
     })
   })
 
-  // RA-932 AC10: the default "Application approved" / "Application
+  // RA-932 section 4: the default "Application approved" / "Application
   // refused" pending-contact banners, as every other type.
   test('takes no valid from date and keeps the default pending-contact banners', () => {
     const { standardLifecycle } = upgradeTonnageBandType

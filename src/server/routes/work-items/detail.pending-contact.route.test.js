@@ -124,7 +124,7 @@ describe('RA-527: detail page while an approval is pending applicant contact', (
       'The application was approved. You now need to contact the applicant about the decision.'
     )
     expect(body).toContain(`Accreditation ID: ${ACCREDITATION_ID}`)
-    // RA-932 AC10: the application reference follows the accreditation ID.
+    // RA-932 section 4: the application reference follows the accreditation ID.
     expect(body).toContain(
       `Accreditation ID: ${ACCREDITATION_ID} Application reference: RA-000000527`
     )
@@ -302,7 +302,7 @@ describe('RA-527: detail page while an approval is pending applicant contact', (
     expect($('[data-testid="re-accreditation-approval-panel"]').length).toBe(1)
   })
 
-  // RA-932 AC11: re-accreditation keeps its "Accreditation issued" panel and
+  // RA-932 section 4: re-accreditation keeps its "Accreditation issued" panel and
   // gets no Application approval section, approved and dated as it may be.
   test('a Granted item shows no Application approval section', async () => {
     const $ = await renderDetail({
@@ -377,7 +377,7 @@ describe('RA-527: detail page while a refusal is pending applicant contact', () 
     const body = squash(
       banner.find('.govuk-notification-banner__content').text()
     )
-    // RA-932 AC10: the application reference shows on a refusal too.
+    // RA-932 section 4: the application reference shows on a refusal too.
     expect(body).toBe(
       'The application was refused. You now need to contact the applicant about the decision. Application reference: RA-000000527'
     )

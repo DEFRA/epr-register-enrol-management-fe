@@ -38,8 +38,8 @@
 {# autoescaping inside the block capture.                                 #}
 {# The one exception: a one-time flash that says the same thing (RA-800's #}
 {# "Updated") takes its place for the render that shows it.               #}
-{# RA-932 AC10: every type shows "Application reference: …" under the   #}
-{# text (below re-accreditation's accreditation ID).                     #}
+{# RA-932 section 4: every type shows "Application reference: …" under    #}
+{# the text (below re-accreditation's accreditation ID).                  #}
 {% block typeBanners %}
   {% if workItem.pendingContactBanner and not (flashBanner and flashBanner.replacesPendingContactBanner) %}
     {% set pendingContactHtml %}

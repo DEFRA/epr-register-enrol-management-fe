@@ -1017,7 +1017,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
         expect(approvalSection($)).toBeNull()
       })
 
-      // RA-932 AC11. Once granted, the Application approval section leads
+      // RA-932 section 4. Once granted, the Application approval section leads
       // the tab, above the operator's response, and carries the date, so the
       // date row under Application details goes.
       test('granted: the Application approval section leads the tab, with the Valid from date', async () => {
@@ -1067,7 +1067,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
         }
       )
 
-      // RA-932 AC11: granted, it has the section too, with no date row.
+      // RA-932 section 4: granted, it has the section too, with no date row.
       test('a New registered ORS takes no date: granted, its Application approval section has no date row', async () => {
         const item = aNewOrsItem({ stateId: 'approved' })
         item.payload.effectiveDate = '2026-03-02'

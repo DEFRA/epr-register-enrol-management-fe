@@ -210,7 +210,7 @@ function assertNoRelatedWorkItemsFlag(typeId, lifecycle) {
   }
 }
 
-// RA-932 AC11. The Application approval section is opted into by
+// RA-932 section 4. The Application approval section is opted into by
 // `approvalSummary`; the retired `requestPresentation` would be ignored.
 function assertNoRequestPresentationFlag(typeId, lifecycle) {
   if (Object.hasOwn(lifecycle, 'requestPresentation')) {
@@ -220,7 +220,7 @@ function assertNoRequestPresentationFlag(typeId, lifecycle) {
   }
 }
 
-// RA-932 AC12. Every approval returns to the detail page, whose Confirm
+// RA-932 section 4. Every approval returns to the detail page, whose Confirm
 // applicant contact button is the way on; the retired
 // `confirmContactAfterApproval` would be ignored.
 function assertNoConfirmContactAfterApprovalFlag(typeId, lifecycle) {

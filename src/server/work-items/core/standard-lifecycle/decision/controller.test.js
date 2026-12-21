@@ -181,7 +181,7 @@ describe('makeShowDecisionController', () => {
     )
   })
 
-  // RA-932 AC12. Browser Back after a decision reloads this page for an item
+  // RA-932 section 4. Browser Back after a decision reloads this page for an item
   // now awaiting applicant contact. The detail page's pending-contact banner
   // already says where it is, so no red "cannot be logged" banner.
   test.each(['approved-pending-contact', 'rejected-pending-contact'])(
@@ -760,7 +760,7 @@ describe('the effective date on add-ORS', () => {
 })
 
 // RA-812: an ORS withdrawal's page clears a typed date when Refused is
-// chosen (AC09). RA-932 AC12: its approval no longer goes straight on to
+// chosen (AC09). RA-932 section 4: its approval no longer goes straight on to
 // Confirm applicant contact (RA-812 AC04); it returns to the detail page.
 describe('an ORS withdrawal (RA-812)', () => {
   const WITHDRAWAL_DECISION_HREF =
@@ -808,10 +808,10 @@ describe('an ORS withdrawal (RA-812)', () => {
     )
   })
 
-  // RA-932 AC12: like every other type, an approval returns to the detail
+  // RA-932 section 4: like every other type, an approval returns to the detail
   // page, whose pending-contact banner and Confirm applicant contact button
   // take it on. Nothing is flashed: the banner there persists.
-  test('an approval flashes nothing and lands on the detail page (RA-932 AC12)', async () => {
+  test('an approval flashes nothing and lands on the detail page (RA-932 section 4)', async () => {
     mockWithdrawal()
     const recordWorkItemDecision = vi
       .fn()

@@ -744,7 +744,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
         expect($('[data-testid="application-valid-from"]')).toHaveLength(0)
         expect(rowValue($, 'valid-from')).toHaveLength(0)
-        // RA-932 AC11: and no Application approval section.
+        // RA-932 section 4: and no Application approval section.
         expect(approvalSection($)).toBeNull()
       }
     )
@@ -765,11 +765,11 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         validFrom.nextAll('[data-testid="application-details"]')
       ).toHaveLength(1)
       expect(summaryRows($)[0].label).toBe('Site name')
-      // RA-932 AC11: no Application approval section until granted.
+      // RA-932 section 4: no Application approval section until granted.
       expect(approvalSection($)).toBeNull()
     })
 
-    // RA-932 AC11. Once granted, the Application approval section leads the
+    // RA-932 section 4. Once granted, the Application approval section leads the
     // tab and carries the date, so the date row under Application details
     // goes.
     test('granted: the Application approval section leads the tab, with the Valid from date', async () => {
@@ -2097,7 +2097,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(squash(banner.text())).toContain(
           'You now need to contact the applicant about the decision.'
         )
-        // RA-932 AC10: every type names its application reference.
+        // RA-932 section 4: every type names its application reference.
         expect(
           squash(
             banner
@@ -2134,7 +2134,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(statusCode).toBe(statusCodes.ok)
       const $ = cheerio.load(result)
       expect(squash($('h1').text())).toBe('Confirm applicant contact')
-      // RA-932 AC10: the caption names the application reference.
+      // RA-932 section 4: the caption names the application reference.
       expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
         'Application reference IYC-ORS-2026-00001'
       )
@@ -2512,7 +2512,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(headers.location).toBe(DETAIL_URL)
       })
 
-      // RA-932 AC12. Browser Back to this page after confirming applicant
+      // RA-932 section 4. Browser Back to this page after confirming applicant
       // contact reloads it for a granted application. The detail page shows
       // where it is, so it goes there with no red banner. A page that never
       // applied (not yet approved, refused, no date) still gets the banner.
@@ -2749,7 +2749,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(squash(banner.text())).toContain(
           'Valid from date updated to 02/04/2026. You now need to contact the applicant about the decision.'
         )
-        // RA-932 AC10: the Updated banner names the application reference.
+        // RA-932 section 4: the Updated banner names the application reference.
         expect(
           squash(
             banner

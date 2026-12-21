@@ -2,8 +2,9 @@
 {# (`applicationSummary.validFrom`), set apart from the site's rows by a #}
 {# gap, and only once there is one to show. Borderless, as the add-ORS   #}
 {# rows, unless the including template sets `validFromListClass`.       #}
-{# RA-932 AC11: once granted, the Application approval section carries  #}
-{# the date, so the row shows only until then (awaiting contact).       #}
+{# RA-932 section 4: once granted, the Application approval section      #}
+{# carries the date, so the row shows only until then (awaiting          #}
+{# contact).                                                             #}
 {% if applicationSummary.validFrom and not workItem.approvalSummary %}
   <dl class="govuk-summary-list {{ validFromListClass | default('app-summary-list--borderless') }} govuk-!-margin-bottom-6"
       data-testid="application-valid-from">

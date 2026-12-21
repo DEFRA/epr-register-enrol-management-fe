@@ -42,7 +42,7 @@
  *     // out keeps the default ("Application approved" / "Application
  *     // refused").
  *     pendingContactBanners: { approved, rejected },
- *     // Optional. RA-812 / RA-932 AC11: when true a granted case shows the
+ *     // Optional. RA-812 / RA-932 section 4: when true a granted case shows the
  *     // Application approval section at the top of its Application summary
  *     // (Status, Approved by and, for a type that takes an effective date,
  *     // that date). Default false. Every in-year change opts in;
@@ -152,7 +152,7 @@ export function clearsDateOnRefusal(typeId) {
 }
 
 /**
- * RA-812 / RA-932 AC11: does a granted case of the type show the
+ * RA-812 / RA-932 section 4: does a granted case of the type show the
  * Application approval section?
  *
  * @param {string | null | undefined} typeId

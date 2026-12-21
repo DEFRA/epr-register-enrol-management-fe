@@ -104,8 +104,8 @@ describe('makeSubmitConfirmContactController success banner', () => {
   })
 })
 
-// RA-932 AC10: every type names its case "Application reference". RA-932
-// AC12: no approval comes straight here any more, so the page shows no
+// RA-932 section 4: every type names its case "Application reference". RA-932
+// section 4: no approval comes straight here any more, so the page shows no
 // banner of its own and leaves any flashed one for the detail page.
 describe('makeShowConfirmContactController', () => {
   async function show(typeId, { stateId, reference }) {

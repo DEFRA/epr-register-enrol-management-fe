@@ -330,7 +330,7 @@ export const myType = {
     // banner by outcome, each `{ title, text }`. An outcome left out keeps
     // "Application approved" / "Application refused".
     pendingContactBanners: { approved, rejected },
-    // Optional (RA-812, RA-932 AC11): when true a granted case shows the
+    // Optional (RA-812, RA-932 section 4): when true a granted case shows the
     // Application approval section at the top of its Application summary
     // (`standard-lifecycle/approval-summary.njk`, included by
     // `work-items/ors-detail-layout.njk`: Status "Granted", Approved by,
@@ -381,7 +381,7 @@ operator's reply is not bounced, but the detail page offers Continue review
 alone there (`canOfferLogDecision` in `decision/eligibility.js`). A Duly make
 or Make determination page that refuses an item redirects to the detail page
 with a red banner saying why, and so does Change valid from date, except
-(RA-932 AC12) where browser Back after completing a step reaches it, because
+(RA-932 section 4) where browser Back after completing a step reaches it, because
 the detail page already says where the item is: Make determination for an item
 awaiting applicant contact, Duly make for an item already duly made
 (`hasBeenDulyMade` in `states.js`, which reads a queried or updated item's
@@ -424,13 +424,13 @@ no payment date (RA-813 AC4); the
 SLA clock starts when it is duly made. An approval takes the effective
 date the ORS leaves the accreditation (`effectiveDate: true`), called
 "Valid to date" throughout (`effectiveDateLabel`, RA-812). As for every
-type, the decision returns to the detail page (RA-932 AC12; RA-812's
+type, the decision returns to the detail page (RA-932 section 4; RA-812's
 straight-to-Confirm-contact approval is gone, and its retired
 `confirmContactAfterApproval` flag is refused at boot), whose Confirm applicant
 contact button is the way on and where "Change valid to date" corrects the
 date until contact is confirmed. Its pending-contact banners are the default
 "Application approved" / "Application refused" with the Application
-reference, as every type's (RA-932). Once granted, as every in-year change (RA-932 AC11,
+reference, as every type's (RA-932). Once granted, as every in-year change (RA-932 section 4,
 `approvalSummary`), the Application approval section leads its Application
 summary, here with the Valid to date. Awaiting contact, the summary shows the
 date as `valid-to` (`app-detail-row-valid-to`) instead; once granted that

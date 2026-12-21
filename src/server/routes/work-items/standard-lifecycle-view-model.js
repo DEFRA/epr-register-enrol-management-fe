@@ -38,9 +38,9 @@ import { TERMINAL_STATE_IDS } from './assignment-view-model.js'
 //    (RA-527) — step 1 of the determination is done but the applicant has
 //    not been contacted: a persistent banner says so, and "Confirm applicant
 //    contact" is the only forward action. No due-date change is offered.
-//  - RA-932 AC10: every type names the application reference on the
+//  - RA-932 section 4: every type names the application reference on the
 //    pending-contact banner (`applicationReference`).
-//  - RA-812 / RA-932 AC11: a type with `approvalSummary` (every in-year
+//  - RA-812 / RA-932 section 4: a type with `approvalSummary` (every in-year
 //    change) also gets, once granted, the Application approval section
 //    (`approvalSummary`).
 //  - `isReadOnlyState` + `stateTagClasses` — once the work item is closed
@@ -83,7 +83,7 @@ function pendingContactCopyFor(typeId, stateId) {
 }
 
 /**
- * RA-812 / RA-932 AC11: the Application approval section of a granted
+ * RA-812 / RA-932 section 4: the Application approval section of a granted
  * case: its status, who approved it (the latest approving determination in
  * the history, newest first, or "Not recorded") and, for a work item that
  * takes an effective date, the date the determination recorded (`date`

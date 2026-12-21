@@ -1,5 +1,5 @@
 /**
- * RA-932 AC11. Reads the Application approval section
+ * RA-932 section 4. Reads the Application approval section
  * (`standard-lifecycle/approval-summary.njk`) off a rendered detail page.
  */
 

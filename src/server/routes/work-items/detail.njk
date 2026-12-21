@@ -54,8 +54,8 @@
   {# Written as an inline `if/else`, not `x and '' or y`: `and ''` yields a #}
   {# FALSY value, so the `or` branch would fire on a success too and every  #}
   {# success banner would come out red.                                    #}
-  {# RA-932 AC10: a banner flashed with an `applicationReference` (RA-800's #}
-  {# "Updated") adds "Application reference: …" beneath its text.          #}
+  {# RA-932 section 4: a banner flashed with an `applicationReference`      #}
+  {# (RA-800's "Updated") adds "Application reference: …" beneath its text. #}
   {% if flashBanner %}
     {% set flashBannerHtml %}
       <p class="govuk-notification-banner__heading">{{ flashBanner.text }}</p>
