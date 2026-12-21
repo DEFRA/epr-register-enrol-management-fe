@@ -614,6 +614,24 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="approval-summary"]')).toHaveLength(0)
     })
 
+    test('the Change valid to date page is captioned with the Application reference (RA-932 AC10)', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: withEffectiveDate('approved-pending-contact')
+      })
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: `/work-items/withdraw-overseas-site/${ID}/change-valid-from`
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect(squash($('h1').text())).toBe('Change valid to date')
+      expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
+        'Application reference IYC-ORS-2026-00005'
+      )
+    })
+
     test('a refusal awaiting contact: "Application refused" with the Application reference, and no valid to date (AC10, RA-932 AC10)', async () => {
       const $ = await detailPage(withEffectiveDate('rejected-pending-contact'))
 

@@ -2370,7 +2370,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
         expect(squash($('h1').text())).toBe('Change valid from date')
         expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
-          'Application number IYC-ORS-2026-00001'
+          'Application reference IYC-ORS-2026-00001'
         )
         expect($('.govuk-breadcrumbs a').first().text()).toBe('Work items')
         expect(squash($('.govuk-breadcrumbs').text())).toBe(

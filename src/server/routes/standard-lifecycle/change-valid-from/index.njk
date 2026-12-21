@@ -24,7 +24,7 @@
 {% block content %}
   {{ appHeading({
     text: heading,
-    caption: ("Application number " + workItem.applicationRef) if workItem.applicationRef else "Application number"
+    caption: ("Application reference " + workItem.applicationRef) if workItem.applicationRef else "Application reference"
   }) }}
 
   <div class="govuk-grid-row">
