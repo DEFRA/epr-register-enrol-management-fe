@@ -47,11 +47,12 @@
  *     // out keeps the default ("Application approved" / "Application
  *     // refused").
  *     pendingContactBanners: { approved, rejected },
- *     // Optional. RA-812 (the RA-795 design): when true a granted case that
- *     // takes an effective date shows the Application Approval section.
- *     // Default false. (RA-932 AC10: every type's pending-contact and
- *     // Updated banners show "Application reference: …", whatever this says.)
- *     requestPresentation: true
+ *     // Optional. RA-812 / RA-932 AC11: when true a granted case shows the
+ *     // Application approval section at the top of its Application summary
+ *     // (Status, Approved by and, for a type that takes an effective date,
+ *     // that date). Default false. Every in-year change opts in;
+ *     // re-accreditation keeps its "Accreditation issued" panel instead.
+ *     approvalSummary: true
  *   }
  *
  * RA-659. Whether the Duly make page asks for a payment date is not a type
@@ -129,10 +130,6 @@ export function takesEffectiveDate(typeId, workItem) {
 
 export const DEFAULT_EFFECTIVE_DATE_LABEL = 'Valid from date'
 
-/** RA-812 (the RA-795 design): the approved contact-confirmed copy for an in-year change. */
-export const CHANGE_GRANTED_CONTACT_CONFIRMED_TEXT =
-  'The applicant has been contacted and the change granted.'
-
 /**
  * RA-813: what the type calls its effective date (the title-case label, e.g.
  * "Valid from date"). Every type says "Valid from date" unless it declares
@@ -170,14 +167,14 @@ export function clearsDateOnRefusal(typeId) {
 }
 
 /**
- * RA-812: does the type follow the RA-795 design's request presentation
- * (the Application Approval section)?
+ * RA-812 / RA-932 AC11: does a granted case of the type show the
+ * Application approval section?
  *
  * @param {string | null | undefined} typeId
  * @returns {boolean}
  */
-export function usesRequestPresentation(typeId) {
-  return getStandardLifecycle(typeId)?.requestPresentation === true
+export function showsApprovalSummary(typeId) {
+  return getStandardLifecycle(typeId)?.approvalSummary === true
 }
 
 /**

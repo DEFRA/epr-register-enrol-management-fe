@@ -12,6 +12,7 @@ import * as cheerio from 'cheerio'
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { injectWithCrumb } from '#/test-helpers/csrf.js'
+import { approvalSection } from '#/test-helpers/approval-summary.js'
 
 vi.mock('#/server/common/helpers/backend-api/backend-api.js', () => ({
   getReAccreditationPriorYear: vi.fn(),
@@ -743,29 +744,62 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
         expect($('[data-testid="application-valid-from"]')).toHaveLength(0)
         expect(rowValue($, 'valid-from')).toHaveLength(0)
+        // RA-932 AC11: and no Application approval section.
+        expect(approvalSection($)).toBeNull()
       }
     )
 
-    test.each(['approved-pending-contact', 'approved'])(
-      'leads with the Valid from date, set apart from the site rows, once recorded, in state %s',
-      async (stateId) => {
-        const item = { ...anAddOrsItem(), stateId }
-        item.payload.effectiveDate = '2027-03-01'
-        const $ = await summaryPage(item)
+    test('leads with the Valid from date, set apart from the site rows, once recorded, awaiting contact', async () => {
+      const item = { ...anAddOrsItem(), stateId: 'approved-pending-contact' }
+      item.payload.effectiveDate = '2027-03-01'
+      const $ = await summaryPage(item)
 
-        const validFrom = $('[data-testid="application-valid-from"]')
-        expect(squash(validFrom.find('.govuk-summary-list__key').text())).toBe(
-          'Valid from date'
-        )
-        expect(squash(rowValue($, 'valid-from').text())).toBe('01 Mar 2027')
-        // Its own list, with a gap, ahead of the site's rows.
-        expect(validFrom.hasClass('govuk-!-margin-bottom-6')).toBe(true)
-        expect(
-          validFrom.nextAll('[data-testid="application-details"]')
-        ).toHaveLength(1)
-        expect(summaryRows($)[0].label).toBe('Site name')
+      const validFrom = $('[data-testid="application-valid-from"]')
+      expect(squash(validFrom.find('.govuk-summary-list__key').text())).toBe(
+        'Valid from date'
+      )
+      expect(squash(rowValue($, 'valid-from').text())).toBe('01 Mar 2027')
+      // Its own list, with a gap, ahead of the site's rows.
+      expect(validFrom.hasClass('govuk-!-margin-bottom-6')).toBe(true)
+      expect(
+        validFrom.nextAll('[data-testid="application-details"]')
+      ).toHaveLength(1)
+      expect(summaryRows($)[0].label).toBe('Site name')
+      // RA-932 AC11: no Application approval section until granted.
+      expect(approvalSection($)).toBeNull()
+    })
+
+    // RA-932 AC11. Once granted, the Application approval section leads the
+    // tab and carries the date, so the date row under Application details
+    // goes.
+    test('granted: the Application approval section leads the tab, with the Valid from date', async () => {
+      const item = {
+        ...anAddOrsItem(),
+        stateId: 'approved',
+        auditLog: [
+          {
+            action: 'determination-made',
+            createdByName: 'Alice Caseworker',
+            details: { outcome: 'approved', effectiveDate: '2027-03-01' }
+          }
+        ]
       }
-    )
+      item.payload.effectiveDate = '2027-03-01'
+      const $ = await summaryPage(item)
+
+      expect(approvalSection($)).toEqual({
+        heading: 'Application approval',
+        rows: [
+          ['Status', 'Granted'],
+          ['Approved by', 'Alice Caseworker'],
+          ['Valid from date', '01 Mar 2027']
+        ],
+        atTop: true
+      })
+      expect($('[data-testid="application-valid-from"]')).toHaveLength(0)
+      expect(rowValue($, 'valid-from')).toHaveLength(0)
+      expect(summaryRows($)[0].label).toBe('Site name')
+    })
 
     test('shows every site row with its Figma label, in order', async () => {
       const $ = await summaryPage(anAddOrsItem())
@@ -1411,6 +1445,28 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       )
     })
 
+    // RA-932: every lifecycle page is captioned "Application reference <ref>",
+    // as the Change valid from date page.
+    test.each([
+      ['IYC-ORS-2026-00001', 'Application reference IYC-ORS-2026-00001'],
+      [null, 'Application reference']
+    ])(
+      'the page caption for application reference %s reads "%s"',
+      async (applicationReference, caption) => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: anAddOrsItem({ applicationReference })
+        })
+        getDulyMakeDetails.mockResolvedValue(details())
+
+        const $ = await dulyMakePage()
+
+        expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
+          caption
+        )
+      }
+    )
+
     // RA-893: the other change requests from the same submission are on the
     // Related change applications tab, not the Duly make page.
     test('the page does not list the other change requests from the same submission', async () => {
@@ -1702,6 +1758,38 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         headers: { 'content-type': 'application/x-www-form-urlencoded' }
       })
     }
+
+    // RA-932: every lifecycle page is captioned "Application reference <ref>",
+    // as the Change valid from date page.
+    test.each([
+      ['IYC-ORS-2026-00001', 'Application reference IYC-ORS-2026-00001'],
+      [null, 'Application reference']
+    ])(
+      'the Make determination page caption for application reference %s reads "%s"',
+      async (applicationReference, caption) => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: {
+            ...anAddOrsItem({
+              assignedToName: 'Test Standard User',
+              applicationReference
+            }),
+            assignedToId: 'test-standard-id',
+            stateId: 'assessment-started'
+          }
+        })
+        const { result, statusCode } = await server.inject({
+          method: 'GET',
+          url: DECISION_URL
+        })
+
+        expect(statusCode).toBe(statusCodes.ok)
+        const $ = cheerio.load(result)
+        expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
+          caption
+        )
+      }
+    )
 
     test.each(['duly-made', 'assessment-started'])(
       'a %s application offers Make Determination and nothing else',
@@ -2048,7 +2136,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(squash($('h1').text())).toBe('Confirm applicant contact')
       // RA-932 AC10: the caption names the application reference.
       expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
-        'Application reference: IYC-ORS-2026-00001'
+        'Application reference IYC-ORS-2026-00001'
       )
       expect($('[data-testid="confirm-contact-form"]').attr('action')).toBe(
         CONFIRM_URL

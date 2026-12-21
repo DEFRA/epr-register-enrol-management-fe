@@ -14,6 +14,7 @@ import * as cheerio from 'cheerio'
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { TEST_STANDARD_USER } from '#/server/common/helpers/auth/stub-auth-plugin.js'
+import { approvalSection } from '#/test-helpers/approval-summary.js'
 
 vi.mock('#/server/common/helpers/backend-api/backend-api.js', () => ({
   getReAccreditationPriorYear: vi.fn(),
@@ -299,6 +300,31 @@ describe('RA-527: detail page while an approval is pending applicant contact', (
     ).toBe(0)
     expect($('[data-testid="confirm-applicant-contact-cta"]').length).toBe(0)
     expect($('[data-testid="re-accreditation-approval-panel"]').length).toBe(1)
+  })
+
+  // RA-932 AC11: re-accreditation keeps its "Accreditation issued" panel and
+  // gets no Application approval section, approved and dated as it may be.
+  test('a Granted item shows no Application approval section', async () => {
+    const $ = await renderDetail({
+      workItem: aPendingContactItem({
+        stateId: 'approved',
+        payload: {
+          applicationReference: 'RA-000000527',
+          accreditationId: ACCREDITATION_ID,
+          effectiveDate: '2026-10-01'
+        },
+        auditLog: [
+          {
+            action: 'determination-made',
+            createdByName: 'Alice Caseworker',
+            details: { outcome: 'approved', effectiveDate: '2026-10-01' }
+          }
+        ]
+      })
+    })
+
+    expect($('[data-testid="re-accreditation-approval-panel"]').length).toBe(1)
+    expect(approvalSection($)).toBeNull()
   })
 })
 

@@ -13,6 +13,7 @@ import * as cheerio from 'cheerio'
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { injectWithCrumb } from '#/test-helpers/csrf.js'
+import { approvalSection } from '#/test-helpers/approval-summary.js'
 import { ACCREDITATION_SUMMARY_REGISTRATION_ONLY } from '#/server/routes/work-items/accreditation-summary.js'
 
 vi.mock(
@@ -998,23 +999,60 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       })
 
       // As add-ORS's: the Valid from date the determination recorded leads
-      // the Application summary once the case is Approved or Granted.
-      test.each(['approved-pending-contact', 'approved'])(
-        'the Application summary shows the Valid from date in state %s',
-        async (stateId) => {
-          const $ = await detailPage(
-            anApprovedItemIn(stateId, { effectiveDate: '2026-03-02' })
-          )
+      // the Application summary once the case is Approved.
+      test('the Application summary shows the Valid from date awaiting contact, with no Application approval section', async () => {
+        const $ = await detailPage(
+          anApprovedItemIn('approved-pending-contact', {
+            effectiveDate: '2026-03-02'
+          })
+        )
 
-          const validFrom = $('[data-testid="application-valid-from"]')
-          expect(
-            squash(validFrom.find('.govuk-summary-list__key').text())
-          ).toBe('Valid from date')
-          expect(
-            squash($('[data-testid="app-detail-value-valid-from"]').text())
-          ).toBe('02 Mar 2026')
-        }
-      )
+        const validFrom = $('[data-testid="application-valid-from"]')
+        expect(squash(validFrom.find('.govuk-summary-list__key').text())).toBe(
+          'Valid from date'
+        )
+        expect(
+          squash($('[data-testid="app-detail-value-valid-from"]').text())
+        ).toBe('02 Mar 2026')
+        expect(approvalSection($)).toBeNull()
+      })
+
+      // RA-932 AC11. Once granted, the Application approval section leads
+      // the tab, above the operator's response, and carries the date, so the
+      // date row under Application details goes.
+      test('granted: the Application approval section leads the tab, with the Valid from date', async () => {
+        const item = anApprovedItemIn('approved', {
+          effectiveDate: '2026-03-02',
+          latestQueryResponse: {
+            submittedAt: '2026-02-03T10:00:00Z',
+            responderContactDetails: { fullName: 'Ada Operator' },
+            siteChanges: {
+              siteName: { from: 'Old name', to: 'Lisbon Plastics' }
+            },
+            interimSiteChanges: []
+          }
+        })
+        item.auditLog = [
+          {
+            action: 'determination-made',
+            createdByName: 'Alice Caseworker',
+            details: { outcome: 'approved', effectiveDate: '2026-03-02' }
+          }
+        ]
+        const $ = await detailPage(item)
+
+        expect(approvalSection($)).toEqual({
+          heading: 'Application approval',
+          rows: [
+            ['Status', 'Granted'],
+            ['Approved by', 'Alice Caseworker'],
+            ['Valid from date', '02 Mar 2026']
+          ],
+          atTop: true
+        })
+        expect($('[data-testid="operator-response-heading"]')).toHaveLength(1)
+        expect($('[data-testid="application-valid-from"]')).toHaveLength(0)
+      })
 
       // A refusal records the submission date as its effective date.
       test.each(['duly-made', 'rejected-pending-contact', 'rejected'])(
@@ -1025,15 +1063,31 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
           )
 
           expect($('[data-testid="application-valid-from"]')).toHaveLength(0)
+          expect(approvalSection($)).toBeNull()
         }
       )
 
-      test('a New registered ORS takes no date, so shows no Valid from date', async () => {
+      // RA-932 AC11: granted, it has the section too, with no date row.
+      test('a New registered ORS takes no date: granted, its Application approval section has no date row', async () => {
         const item = aNewOrsItem({ stateId: 'approved' })
         item.payload.effectiveDate = '2026-03-02'
         const $ = await detailPage(item)
 
         expect($('[data-testid="application-valid-from"]')).toHaveLength(0)
+        expect(approvalSection($)).toEqual({
+          heading: 'Application approval',
+          rows: [
+            ['Status', 'Granted'],
+            ['Approved by', 'Not recorded']
+          ],
+          atTop: true
+        })
+      })
+
+      test('a refused New registered ORS has no Application approval section', async () => {
+        const $ = await detailPage(aNewOrsItem({ stateId: 'rejected' }))
+
+        expect(approvalSection($)).toBeNull()
       })
 
       // RA-667 review (po9.22): its grant adds it to the accreditation too.

@@ -308,7 +308,8 @@ export const myType = {
     backend: { dulyMake, recordDecision, confirmContact, changeValidFrom },
     // Optional: the "Applicant contacted" success banner by outcome, each
     // `{ title, text }`. An outcome left out keeps the default copy
-    // ("…accreditation is granted." / "…accreditation is refused.").
+    // ("…and their accreditation is granted." / "…and their accreditation
+    // is refused.", RA-932). Every in-year change type supplies its own.
     contactConfirmedBanners: { approved, rejected },
     // Optional: when true, an approval must name a valid from date within the
     // work item's accreditation year (`payload.accreditationYear`, 1 January
@@ -335,14 +336,20 @@ export const myType = {
     // banner by outcome, each `{ title, text }`. An outcome left out keeps
     // "Application approved" / "Application refused".
     pendingContactBanners: { approved, rejected },
-    // Optional (RA-812, the RA-795 design): when true a granted case of a
-    // type with `effectiveDate` shows the Application Approval section
-    // (`standard-lifecycle/approval-summary.njk`: Status "Granted",
-    // Approved by, and the date). Default false. (RA-932: whatever it says,
-    // every type's pending-contact and "Updated" banners show
-    // "Application reference: {applicationReference}", as does the Confirm
-    // applicant contact caption.)
-    requestPresentation: true
+    // Optional (RA-812, RA-932 AC11): when true a granted case shows the
+    // Application approval section at the top of its Application summary
+    // (`standard-lifecycle/approval-summary.njk`, included by
+    // `work-items/ors-detail-layout.njk`: Status "Granted", Approved by,
+    // and, only for a work item with `effectiveDate`, the date under its
+    // `effectiveDateLabel`). A type that shows that date under Application
+    // details hides it once the section shows. Default false; every in-year
+    // change sets it, re-accreditation does not (it has its "Accreditation
+    // issued" panel). The retired `requestPresentation` is refused.
+    // (RA-932: every type's pending-contact and "Updated" banners show
+    // "Application reference: {applicationReference}"; the Duly make, Make
+    // determination, Confirm applicant contact and Change valid from date
+    // pages are captioned "Application reference {applicationReference}".)
+    approvalSummary: true
     // No payment-date setting (RA-659 / RA-893): management-be's
     // `takesPaymentDate` on `GET /work-items/{id}/duly-make` decides, true
     // only when the work item itself has a charge above 0. Otherwise the Duly
@@ -421,10 +428,12 @@ confirm page's
 Cancel returns to the detail page, where "Change valid to date" corrects the
 date until contact is confirmed. Its pending-contact banners are the default
 "Application approved" / "Application refused" with the Application
-reference, as every type's (RA-932). RA-812 also gives it, once granted, the
-Application Approval section above the Application details
-(`requestPresentation`). Awaiting contact, the summary shows the date as
-`valid-to` (`app-detail-row-valid-to`). Its Application
+reference, as every type's (RA-932). Once granted, as every in-year change (RA-932 AC11,
+`approvalSummary`), the Application approval section leads its Application
+summary, here with the Valid to date. Awaiting contact, the summary shows the
+date as `valid-to` (`app-detail-row-valid-to`) instead; once granted that
+row goes. The one-time "Applicant contacted" banner says the site "has been
+withdrawn from their accreditation" (RA-932). Its Application
 summary (`routes/withdraw-overseas-site/application-summary.js` and
 `detail-v1.njk`) shows the ORS and its interim sites read-only, with an inset
 saying approval removes them all (shown only when the ORS has interim sites),
@@ -496,8 +505,9 @@ from the top of the payload, so Duly make asks for a payment date when
 management-be says it is charged; no valid from date (`effectiveDate:
 false`); no Query (it is not in `ORS_QUERY_TYPE_IDS`); the default
 "Application approved/refused" pending-contact banners with the Application
-reference (RA-932), and "Request granted" / "Request refused" once the
-applicant is contacted.
+reference (RA-932), and "Applicant contacted" once the applicant is
+contacted (RA-932). Once granted, the Application approval section has no
+date row.
 
 ## Cross-type list
 

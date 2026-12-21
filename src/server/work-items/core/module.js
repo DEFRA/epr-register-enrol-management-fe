@@ -154,12 +154,12 @@ const STANDARD_LIFECYCLE_BACKEND_STEPS = [
 const STANDARD_LIFECYCLE_BANNER_OUTCOMES = ['approved', 'rejected']
 
 // RA-812. A mistyped `confirmContactAfterApproval: 'false'` would otherwise
-// read as true: the same for the refusal's cleared date and the request
-// presentation.
+// read as true: the same for the refusal's cleared date and (RA-932) the
+// Application approval section.
 const STANDARD_LIFECYCLE_FLAGS = [
   'confirmContactAfterApproval',
   'clearDateOnRefusal',
-  'requestPresentation'
+  'approvalSummary'
 ]
 
 /**
@@ -182,6 +182,7 @@ function assertValidStandardLifecycle(type) {
   }
   assertNoPaymentDateFlag(type.id, lifecycle)
   assertNoRelatedWorkItemsFlag(type.id, lifecycle)
+  assertNoRequestPresentationFlag(type.id, lifecycle)
   assertStandardLifecycleFlags(type.id, lifecycle)
   assertPaymentDetailsReader(type.id, lifecycle)
   assertStandardLifecycleBackend(type.id, lifecycle.backend)
@@ -209,6 +210,16 @@ function assertNoRelatedWorkItemsFlag(typeId, lifecycle) {
   if (Object.hasOwn(lifecycle, 'relatedWorkItems')) {
     throw new TypeError(
       `Work item type "${typeId}" \`standardLifecycle.relatedWorkItems\` is no longer supported: the Duly make page lists no related work items`
+    )
+  }
+}
+
+// RA-932 AC11. The Application approval section is opted into by
+// `approvalSummary`; the retired `requestPresentation` would be ignored.
+function assertNoRequestPresentationFlag(typeId, lifecycle) {
+  if (Object.hasOwn(lifecycle, 'requestPresentation')) {
+    throw new TypeError(
+      `Work item type "${typeId}" \`standardLifecycle.requestPresentation\` is no longer supported: use \`approvalSummary\``
     )
   }
 }

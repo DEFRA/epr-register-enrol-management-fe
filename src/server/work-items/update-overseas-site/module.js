@@ -71,6 +71,8 @@ export const updateOverseasSiteType = {
   standardLifecycle: {
     // No valid from date: the ORS keeps the date it was accredited from.
     effectiveDate: false,
+    // RA-932 AC11: once granted, the Application approval section.
+    approvalSummary: true,
     // RA-782 AC4 / RA-682 AC05: nothing is paid, so there are no payment
     // details to read (no `readPaymentDetails`). Duly make asks for no
     // payment date and shows the charge and payment reference as "-" because

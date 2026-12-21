@@ -16,6 +16,7 @@ import * as cheerio from 'cheerio'
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { injectWithCrumb } from '#/test-helpers/csrf.js'
+import { approvalSection } from '#/test-helpers/approval-summary.js'
 
 vi.mock(
   '#/server/common/helpers/backend-api/backend-api.js',
@@ -497,20 +498,31 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
       [
         'approved-pending-contact',
         'approved',
-        'Request granted',
+        'Applicant contacted',
         'The applicant has been contacted and the tonnage band has been updated on their accreditation.',
-        'Granted'
+        'Granted',
+        // RA-932 AC11: granted, the Application approval section leads the
+        // tab, with no date row (it takes no date).
+        {
+          heading: 'Application approval',
+          rows: [
+            ['Status', 'Granted'],
+            ['Approved by', 'Not recorded']
+          ],
+          atTop: true
+        }
       ],
       [
         'rejected-pending-contact',
         'rejected',
-        'Request refused',
+        'Applicant contacted',
         'The applicant has been contacted and the tonnage band stays as it was.',
-        'Refused'
+        'Refused',
+        null
       ]
     ])(
       'confirming contact on a %s request says it is %s',
-      async (stateId, closedStateId, title, text, status) => {
+      async (stateId, closedStateId, title, text, status, section) => {
         getWorkItem.mockResolvedValue({ ok: true, workItem: anItemIn(stateId) })
         confirmWorkItemApplicantContact.mockResolvedValue({
           ok: true,
@@ -532,7 +544,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         expect(squash($('[data-testid="case-header-status"]').text())).toBe(
           status
         )
-        expect($('[data-testid="approval-summary"]')).toHaveLength(0)
+        expect(approvalSection($)).toEqual(section)
       }
     )
   })

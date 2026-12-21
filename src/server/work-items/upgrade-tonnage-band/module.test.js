@@ -118,21 +118,21 @@ describe('upgrade-tonnage-band module (RA-499 / RA-838)', () => {
   test('takes no valid from date and keeps the default pending-contact banners', () => {
     const { standardLifecycle } = upgradeTonnageBandType
     expect(standardLifecycle.effectiveDate).toBe(false)
-    expect(standardLifecycle.requestPresentation).toBe(true)
+    expect(standardLifecycle.approvalSummary).toBe(true)
     expect(standardLifecycle.pendingContactBanners).toBeUndefined()
     expect(standardLifecycle.backend).toBeUndefined()
   })
 
-  test('supplies the "Request granted" confirm-contact banners', () => {
+  test('supplies the "Applicant contacted" confirm-contact banners', () => {
     expect(
       upgradeTonnageBandType.standardLifecycle.contactConfirmedBanners
     ).toEqual({
       approved: {
-        title: 'Request granted',
+        title: 'Applicant contacted',
         text: 'The applicant has been contacted and the tonnage band has been updated on their accreditation.'
       },
       rejected: {
-        title: 'Request refused',
+        title: 'Applicant contacted',
         text: 'The applicant has been contacted and the tonnage band stays as it was.'
       }
     })

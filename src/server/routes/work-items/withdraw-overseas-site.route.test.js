@@ -14,6 +14,7 @@ import * as cheerio from 'cheerio'
 import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { injectWithCrumb } from '#/test-helpers/csrf.js'
+import { approvalSection } from '#/test-helpers/approval-summary.js'
 
 vi.mock(
   '#/server/common/helpers/backend-api/backend-api.js',
@@ -39,7 +40,8 @@ const {
   dulyMakeWorkItem,
   getDulyMakeDetails,
   addWorkItemNote,
-  recordWorkItemDecision
+  recordWorkItemDecision,
+  confirmWorkItemApplicantContact
 } = await import('#/server/common/helpers/backend-api/backend-api.js')
 
 const ID = '81300001-0000-4000-8000-000000000001'
@@ -520,7 +522,7 @@ describe('RA-813: ORS withdrawal applications', () => {
         )
       ).toBe('Application reference: IYC-ORS-2026-00005')
       expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
-        'Application reference: IYC-ORS-2026-00005'
+        'Application reference IYC-ORS-2026-00005'
       )
     })
 
@@ -652,7 +654,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="change-valid-from-link"]')).toHaveLength(0)
     })
 
-    test('granted: the Application Approval section, above the Application details, carries the valid to date (AC06)', async () => {
+    test('granted: the Application approval section leads the tab and carries the valid to date (AC06, RA-932 AC11)', async () => {
       const $ = await detailPage(
         withEffectiveDate('approved', {
           // Newest first, as management-be returns the history (RA-568).
@@ -679,24 +681,17 @@ describe('RA-813: ORS withdrawal applications', () => {
         })
       )
 
-      expect(squash($('[data-testid="approval-status"]').text())).toBe(
-        'Granted'
-      )
-      expect(squash($('[data-testid="approval-approved-by"]').text())).toBe(
-        'Alice Caseworker'
-      )
-      expect(squash($('[data-testid="approval-date"]').text())).toBe(
-        '01 Dec 2026'
-      )
+      expect(approvalSection($)).toEqual({
+        heading: 'Application approval',
+        rows: [
+          ['Status', 'Granted'],
+          ['Approved by', 'Alice Caseworker'],
+          ['Valid to date', '01 Dec 2026']
+        ],
+        atTop: true
+      })
       // The section carries the date, so the separate row is not repeated.
       expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
-      const headings = $('h2')
-        .map((_, el) => $(el).attr('data-testid'))
-        .get()
-      expect(headings.indexOf('approval-summary-heading')).toBeLessThan(
-        headings.indexOf('application-details-heading')
-      )
-      expect(headings.indexOf('approval-summary-heading')).not.toBe(-1)
     })
 
     test('granted with no named approver: "Not recorded"', async () => {
@@ -717,11 +712,66 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
     })
 
-    test('a refused case shows no Application Approval section', async () => {
+    test('a refused case shows no Application approval section', async () => {
       const $ = await detailPage(withEffectiveDate('rejected'))
 
-      expect($('[data-testid="approval-summary"]')).toHaveLength(0)
+      expect(approvalSection($)).toBeNull()
       expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
     })
+
+    // RA-932 AC11: the one-time "Applicant contacted" banner says the site
+    // has left the accreditation; the refusal's copy is unchanged.
+    test.each([
+      [
+        'approved-pending-contact',
+        'approved',
+        'The applicant has been contacted and the overseas reprocessing site has been withdrawn from their accreditation.'
+      ],
+      [
+        'rejected-pending-contact',
+        'rejected',
+        'The applicant has been contacted and the overseas reprocessing site stays on their accreditation.'
+      ]
+    ])(
+      'confirming contact on a %s withdrawal says what happened to the ORS',
+      async (stateId, closedStateId, text) => {
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: withEffectiveDate(stateId)
+        })
+        confirmWorkItemApplicantContact.mockResolvedValue({
+          ok: true,
+          workItem: withEffectiveDate(closedStateId)
+        })
+
+        const posted = await postForm(
+          `/work-items/withdraw-overseas-site/${ID}/confirm-contact`,
+          'applicantContacted=yes'
+        )
+        expect(posted.statusCode).toBe(statusCodes.redirect)
+        expect(posted.headers.location).toBe(DETAIL_URL)
+        const cookie = []
+          .concat(posted.headers['set-cookie'] ?? [])
+          .map((header) => header.split(';')[0])
+          .join('; ')
+        getWorkItem.mockResolvedValue({
+          ok: true,
+          workItem: withEffectiveDate(closedStateId)
+        })
+        const followed = await server.inject({
+          method: 'GET',
+          url: DETAIL_URL,
+          headers: { cookie }
+        })
+        const banner = squash(
+          cheerio
+            .load(followed.result)('[data-testid="work-item-flash-banner"]')
+            .text()
+        )
+
+        expect(banner).toContain('Applicant contacted')
+        expect(banner).toContain(text)
+      }
+    )
   })
 })

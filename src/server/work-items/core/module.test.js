@@ -386,7 +386,7 @@ describe('assertValidWorkItemModule', () => {
   test.each([
     'confirmContactAfterApproval',
     'clearDateOnRefusal',
-    'requestPresentation'
+    'approvalSummary'
   ])('rejects a Standard-lifecycle %s that is not a boolean', (flag) => {
     expect(() =>
       assertValidWorkItemModule(
@@ -445,6 +445,29 @@ describe('assertValidWorkItemModule', () => {
           })
         )
       ).toThrow(/`standardLifecycle.relatedWorkItems` is no longer supported/)
+    }
+  )
+
+  // RA-932 AC11. The Application approval section is opted into by
+  // `approvalSummary`, so the retired `requestPresentation` is refused
+  // rather than silently ignored.
+  test.each([true, false])(
+    'rejects a Standard-lifecycle requestPresentation flag of %s',
+    (requestPresentation) => {
+      expect(() =>
+        assertValidWorkItemModule(
+          validModule({
+            type: {
+              standardLifecycle: {
+                readPaymentDetails: () => ({}),
+                requestPresentation
+              }
+            }
+          })
+        )
+      ).toThrow(
+        /`standardLifecycle.requestPresentation` is no longer supported/
+      )
     }
   )
 

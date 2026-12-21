@@ -75,12 +75,12 @@ describe('makeSubmitConfirmContactController success banner', () => {
     [
       're-accreditation',
       'approved-pending-contact',
-      'The applicant has been contacted and accreditation is granted.'
+      'The applicant has been contacted and their accreditation is granted.'
     ],
     [
       're-accreditation',
       'rejected-pending-contact',
-      'The applicant has been contacted and accreditation is refused.'
+      'The applicant has been contacted and their accreditation is refused.'
     ],
     [
       'add-overseas-site',
@@ -145,7 +145,7 @@ describe('makeShowConfirmContactController', () => {
     expect(h.view).toHaveBeenCalledWith(
       'standard-lifecycle/confirm-contact/index',
       expect.objectContaining({
-        caption: 'Application reference: IYC-ORS-2027-00005',
+        caption: 'Application reference IYC-ORS-2027-00005',
         flashBanner: APPROVED_BANNER
       })
     )
@@ -160,9 +160,22 @@ describe('makeShowConfirmContactController', () => {
     expect(h.view).toHaveBeenCalledWith(
       'standard-lifecycle/confirm-contact/index',
       expect.objectContaining({
-        caption: 'Application reference: RA-REF-001',
+        caption: 'Application reference RA-REF-001',
         flashBanner: null
       })
+    )
+  })
+
+  // RA-932: as the Change valid from date page's caption, with no reference.
+  test('with no application reference the caption says just "Application reference"', async () => {
+    const { h } = await show('re-accreditation', {
+      stateId: 'approved-pending-contact',
+      reference: undefined
+    })
+
+    expect(h.view).toHaveBeenCalledWith(
+      'standard-lifecycle/confirm-contact/index',
+      expect.objectContaining({ caption: 'Application reference' })
     )
   })
 

@@ -14,7 +14,7 @@ import {
   DULY_MAKE_PAGE,
   getStandardLifecycle,
   lifecyclePageHref,
-  usesRequestPresentation,
+  showsApprovalSummary,
   takesEffectiveDate,
   usesStandardLifecycle
 } from '#/server/work-items/core/standard-lifecycle/lifecycle.js'
@@ -40,8 +40,9 @@ import { TERMINAL_STATE_IDS } from './assignment-view-model.js'
 //    contact" is the only forward action. No due-date change is offered.
 //  - RA-932 AC10: every type names the application reference on the
 //    pending-contact banner (`applicationReference`).
-//  - RA-812: a type with `requestPresentation` (the RA-795 design) also gets,
-//    once granted, the Application Approval section (`approvalSummary`).
+//  - RA-812 / RA-932 AC11: a type with `approvalSummary` (every in-year
+//    change) also gets, once granted, the Application approval section
+//    (`approvalSummary`).
 //  - `isReadOnlyState` + `stateTagClasses` — once the work item is closed
 //    the template shows the Outcome panel, coloured from the shared state
 //    badge map, instead of any action.
@@ -82,21 +83,19 @@ function pendingContactCopyFor(typeId, stateId) {
 }
 
 /**
- * RA-812 (the RA-795 design): the Application Approval section of
- * a granted case: its status, who approved it (the latest approving
- * determination in the history, newest first, or "Not recorded") and the
- * date the determination recorded.
+ * RA-812 / RA-932 AC11: the Application approval section of a granted
+ * case: its status, who approved it (the latest approving determination in
+ * the history, newest first, or "Not recorded") and, for a work item that
+ * takes an effective date, the date the determination recorded (`date`
+ * null otherwise, and the row left out).
  * Null unless the type shows it and the case is granted.
  */
 function buildApprovalSummary(workItem, source) {
   const typeId = workItem.typeId
-  if (
-    !usesRequestPresentation(typeId) ||
-    !takesEffectiveDate(typeId, workItem) ||
-    workItem.stateId !== STATE_APPROVED
-  ) {
+  if (!showsApprovalSummary(typeId) || workItem.stateId !== STATE_APPROVED) {
     return null
   }
+  const takesDate = takesEffectiveDate(typeId, source)
   const approval = (source?.auditLog ?? workItem.auditLog ?? []).find(
     (entry) =>
       entry?.action === DETERMINATION_MADE_ACTION &&
@@ -105,8 +104,8 @@ function buildApprovalSummary(workItem, source) {
   return {
     status: 'Granted',
     approvedBy: approval?.createdByName ?? null,
-    dateLabel: effectiveDateLabel(typeId),
-    date: formatHeaderDate(source?.payload?.effectiveDate)
+    dateLabel: takesDate ? effectiveDateLabel(typeId) : null,
+    date: takesDate ? formatHeaderDate(source?.payload?.effectiveDate) : null
   }
 }
 

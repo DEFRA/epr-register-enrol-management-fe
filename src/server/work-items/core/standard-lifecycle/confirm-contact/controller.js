@@ -61,12 +61,12 @@ const MISSING_CONFIRMATION_MESSAGE =
 const DEFAULT_CONTACT_CONFIRMED_BANNERS = Object.freeze({
   approved: Object.freeze({
     title: 'Applicant contacted',
-    text: 'The applicant has been contacted and accreditation is granted.'
+    text: 'The applicant has been contacted and their accreditation is granted.'
   }),
   // Provisional refusal copy (extrapolated from Design 3's approval screens).
   rejected: Object.freeze({
     title: 'Applicant contacted',
-    text: 'The applicant has been contacted and accreditation is refused.'
+    text: 'The applicant has been contacted and their accreditation is refused.'
   })
 })
 
@@ -137,10 +137,12 @@ function renderUnavailable(h, id, result) {
     .code(statusCodes.badGateway)
 }
 
-// RA-932 AC10: every type names its case "Application reference", as its
-// pending-contact banner does.
+// RA-932: every type names its case "Application reference", captioned as
+// every lifecycle page (no colon; just the words with no reference).
 function captionFor(applicationRef) {
-  return applicationRef ? `Application reference: ${applicationRef}` : null
+  return applicationRef
+    ? `Application reference ${applicationRef}`
+    : 'Application reference'
 }
 
 /**
