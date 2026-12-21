@@ -277,7 +277,7 @@ the charge and payment date
 (a New approved ORS has the Accreditation number and its own charge and
 payment date). Its tabs are the four ORS tabs (RA-797): the Application summary
 lists the requested details only (`routes/add-new-overseas-site/application-summary.js`,
-"Requested details", no previous details), and the Accreditation summary shows
+headed "Application details" (RA-932), no previous details), and the Accreditation summary shows
 only the registration-only text (`hasAccreditation` false, so management-be is
 not asked). It is never charged and belongs to no accreditation, so Duly make
 asks for no payment date; a grant takes effect from the grant date
@@ -485,7 +485,8 @@ Its tabs are the ORS types' (Application summary, Accreditation
 summary, Related change applications, Application history): the design's
 "Request summary" and "Related request" keep the existing names. Its
 Application summary (`application-summary.js`, `detail-v1.njk`) is the
-design's "Requested" table: one Detail | Previous | Requested row, "Tonnage
+design's "Requested" table, headed "Application details" (RA-932): one
+Detail | Previous | Requested row, "Tonnage
 band", from `payload.tonnageBand.fromBand` / `toBand` (labelled by the shared
 `tonnageBandLabel`), with no "Changed" tag (RA-497). The Related tab lists the request
 itself, with no site line (RA-497). Its lifecycle reads the charge and payment reference

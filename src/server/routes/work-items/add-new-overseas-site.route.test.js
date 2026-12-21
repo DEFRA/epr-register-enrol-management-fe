@@ -307,9 +307,9 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
   test('the Application summary lists the requested ORS details only', async () => {
     const $ = await detailPage()
 
-    expect(squash($('[data-testid="requested-details-heading"]').text())).toBe(
-      'Requested details'
-    )
+    expect(
+      squash($('[data-testid="application-details-heading"]').text())
+    ).toBe('Application details')
     const rows = $('[data-testid="requested-details"] .govuk-summary-list__row')
       .map((_, el) => [
         [

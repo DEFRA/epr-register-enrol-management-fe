@@ -278,8 +278,8 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
       const $ = await detailPage()
 
       expect(
-        squash($('[data-testid="upgrade-tonnage-band-heading"]').text())
-      ).toBe('Requested')
+        squash($('[data-testid="application-details-heading"]').text())
+      ).toBe('Application details')
       const table = $('[data-testid="upgrade-tonnage-band-table"]')
       expect(
         table
