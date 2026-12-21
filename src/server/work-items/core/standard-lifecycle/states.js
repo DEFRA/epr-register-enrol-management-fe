@@ -96,3 +96,19 @@ export function hasBeenDulyMade(workItem, { typeId }) {
 export function isGranted(workItem, { typeId }) {
   return workItem?.typeId === typeId && workItem.stateId === STATE_APPROVED
 }
+
+/**
+ * RA-932 section 4. Has the `typeId` work item's determination been applied:
+ * granted or refused, the applicant contacted? Not `withdrawn`, which is
+ * final without a determination.
+ *
+ * @param {{ typeId?: string, stateId?: string } | null | undefined} workItem
+ * @param {{ typeId: string }} scope the type whose page is asking
+ * @returns {boolean}
+ */
+export function isContacted(workItem, { typeId }) {
+  return (
+    workItem?.typeId === typeId &&
+    (workItem.stateId === STATE_APPROVED || workItem.stateId === STATE_REJECTED)
+  )
+}

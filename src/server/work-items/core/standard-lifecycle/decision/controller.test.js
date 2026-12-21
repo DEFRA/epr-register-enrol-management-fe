@@ -167,12 +167,14 @@ describe('makeShowDecisionController', () => {
     )
   })
 
-  test('uses distinct copy for an already-decided item', async () => {
-    mockDecidable({ stateId: 'approved' })
+  test('uses distinct copy for a withdrawn item', async () => {
+    mockDecidable({ stateId: 'withdrawn' })
     const request = makeRequest()
+    const h = makeToolkit()
 
-    await makeShowDecisionController().handler(request, makeToolkit())
+    await makeShowDecisionController().handler(request, h)
 
+    expect(h.redirect).toHaveBeenCalledWith(DETAIL_HREF)
     expect(request.yar.flash).toHaveBeenCalledWith(
       'flashBanner',
       expect.objectContaining({
@@ -180,6 +182,24 @@ describe('makeShowDecisionController', () => {
       })
     )
   })
+
+  // RA-932 section 4. Browser Back after confirming applicant contact reloads
+  // this page for an item now granted or refused. The detail page already
+  // shows the outcome, so no red "already been recorded" banner.
+  test.each(['approved', 'rejected'])(
+    'an item %s after applicant contact goes back to the detail page with no banner',
+    async (stateId) => {
+      mockDecidable({ stateId })
+      const request = makeRequest()
+      const h = makeToolkit()
+
+      await makeShowDecisionController().handler(request, h)
+
+      expect(h.view).not.toHaveBeenCalled()
+      expect(h.redirect).toHaveBeenCalledWith(DETAIL_HREF)
+      expect(request.yar.flash).not.toHaveBeenCalled()
+    }
+  )
 
   // RA-932 section 4. Browser Back after a decision reloads this page for an item
   // now awaiting applicant contact. The detail page's pending-contact banner

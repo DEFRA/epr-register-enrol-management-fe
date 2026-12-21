@@ -37,7 +37,7 @@ import {
   hasOpenQuery,
   isValidDecisionOutcome
 } from './eligibility.js'
-import { isPendingContact } from '../states.js'
+import { isContacted, isPendingContact } from '../states.js'
 import {
   DECISION_PAGE,
   clearsDateOnRefusal,
@@ -188,11 +188,15 @@ export function makeShowDecisionController({ typeId }) {
       // affordance, not a control — this URL is guessable and bookmarkable,
       // and the state may have moved on since the detail page was rendered.
       // RA-932 section 4: browser Back after a decision reloads this page for an
-      // item now awaiting applicant contact. The detail page's pending-contact
-      // banner already says where it is, so it goes there with no error.
+      // item now awaiting applicant contact, or after confirming contact for
+      // one now granted or refused. The detail page already says where it
+      // is, so it goes there with no error. A withdrawn item keeps its banner.
       const eligibility = evaluateLogDecisionEligibility(workItem, { typeId })
       if (!eligibility.allowed) {
-        if (!isPendingContact(workItem, { typeId })) {
+        const backAfterDecision =
+          isPendingContact(workItem, { typeId }) ||
+          isContacted(workItem, { typeId })
+        if (!backAfterDecision) {
           flashBanner(request, ineligibleBanner(eligibility.reason))
         }
         return h.redirect(detailHref(id))
