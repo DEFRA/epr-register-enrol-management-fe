@@ -16,7 +16,7 @@
       <dl class="govuk-summary-list" data-testid="operator-response-changes">
         {% for change in response.changes %}
           <div class="govuk-summary-list__row" data-testid="operator-response-change-{{ change.key }}">
-            <dt class="govuk-summary-list__key">{{ change.label }}</dt>
+            <dt class="govuk-summary-list__key" data-testid="operator-response-label-{{ change.key }}">{{ change.label }}</dt>
             <dd class="govuk-summary-list__value">
               {% if change.oldValue %}<span class="govuk-visually-hidden">Previous: </span><span data-testid="operator-response-old-{{ change.key }}">{{ change.oldValue }}</span> <span aria-hidden="true">&rarr;</span> {% endif %}<span class="govuk-visually-hidden">New: </span><strong data-testid="operator-response-new-{{ change.key }}">{{ change.newValue }}</strong>
             </dd>

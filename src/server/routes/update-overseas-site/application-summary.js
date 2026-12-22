@@ -195,23 +195,22 @@ function siteGroups(site, details, editableKeys, registered) {
       .filter((fieldKey) => !(registered && fieldKey === REPATRIATED_LOADS))
       .map((fieldKey) => {
         const { label, read } = SITE_FIELDS_BY_KEY.get(fieldKey)
-        if (isAdded(site.proposed, fieldKey)) {
-          return compareRow(
-            fieldKey,
-            label,
-            read(detailsOf(site.previous)),
-            read(site.proposed)
-          )
-        }
-        const editable = editableKeys.has(fieldKey)
-        return compareRow(
-          fieldKey,
-          label,
-          read(editable ? current : site),
-          read(editable ? requested : site)
-        )
+        const [before, after] = sourcesFor(fieldKey)
+        return compareRow(fieldKey, label, read(before), read(after))
       })
   }))
+
+  /**
+   * RA-935: a value an update adds to an approved ORS compares `previous`
+   * against `proposed`. Not on a registered ORS, whose `proposed` always
+   * holds its recycling operations as an editable detail.
+   */
+  function sourcesFor(fieldKey) {
+    if (!registered && isAdded(site.proposed, fieldKey)) {
+      return [detailsOf(site.previous), site.proposed]
+    }
+    return editableKeys.has(fieldKey) ? [current, requested] : [site, site]
+  }
 }
 
 /** RA-935: whether `proposed` adds a value for the row. */

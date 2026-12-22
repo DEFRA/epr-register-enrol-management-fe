@@ -6,10 +6,15 @@ import {
 } from '#/server/routes/work-items/application-summary.js'
 
 /**
- * RA-698. The operator's response to an add-ORS query, as management-be
- * records it on the work item's payload (`payload.latestQueryResponse`) when
- * the operator resubmits (`resume-from-query`):
- *  - `siteChanges`: ORS field -> `{ from, to }`;
+ * RA-698. The operator's response to an add-ORS or (RA-856) update-ORS query,
+ * as management-be records it on the work item's payload
+ * (`payload.latestQueryResponse`) when the operator resubmits
+ * (`resume-from-query`):
+ *  - `siteChanges`: ORS field -> `{ from, to }`. RA-935: an approved ORS
+ *    update's response may add `baselCodes`, `operationCodes` and
+ *    `conditionsOfExport` to an ORS that held none; management-be records
+ *    the codes comma-joined ("B1010,B1020") and conditions of export as
+ *    "true" / "false";
  *  - `interimSiteChanges[]`: `{ siteId, siteNumber, changes }`, changes as above
  *    (RA-667: an interim site the request adds has no id or number yet, and is
  *    `{ changeId, changes }`, its add's id in `site.interimSiteChanges`);
@@ -69,8 +74,12 @@ const text = (value) => {
 const codes = (value) =>
   text(typeof value === 'string' ? value.split(',') : value)
 
-const yesNo = (value) =>
-  text(value === 'true' ? true : value === 'false' ? false : value)
+const BOOLEAN_STRINGS = new Map([
+  ['true', true],
+  ['false', false]
+])
+
+const yesNo = (value) => text(BOOLEAN_STRINGS.get(value) ?? value)
 
 const SITE_FIELD_FORMATS = {
   baselCodes: codes,

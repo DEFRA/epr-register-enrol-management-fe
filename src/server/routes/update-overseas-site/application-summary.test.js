@@ -712,6 +712,16 @@ describe('buildUpdateOverseasSiteSummary: a registered ORS (RA-683)', () => {
     expect(summary.interimSites).toEqual([])
   })
 
+  test("with no previous, shows the site's recycling operations as the current version (RA-935)", () => {
+    const rows = rowsByKey(summaryFor(registered({ previous: null })))
+
+    expect(rows['recycling-operation']).toMatchObject({
+      current: ['R5, R13'],
+      requested: ['R3'],
+      changed: true
+    })
+  })
+
   test('an approved ORS still keeps its country and coordinates locked', () => {
     const rows = rowsByKey(summaryFor(aSite({ selected: true })))
 

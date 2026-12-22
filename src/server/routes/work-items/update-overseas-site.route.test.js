@@ -798,6 +798,9 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       expect(change('conditionsOfExport')).toBe(
         'Conditions of export Previous: - → New: No'
       )
+      expect(
+        squash($('[data-testid="operator-response-label-baselCodes"]').text())
+      ).toBe('Basel/OECD codes')
     })
   })
 
