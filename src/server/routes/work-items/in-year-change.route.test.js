@@ -203,11 +203,12 @@ function squash(text) {
 }
 
 // RA-936 (B1): an action page shows the submission reference as its own
-// caption line, directly under the "Application reference" caption.
+// caption line, directly under the "Application reference" caption, with a
+// small gap between the two lines (B2).
 function expectSubmissionCaption($, text) {
   const line = $('[data-testid="app-heading-secondary-caption"]')
   expect(squash(line.text())).toBe(text)
-  expect(line.attr('class')).toBe('govuk-caption-m')
+  expect(line.attr('class')).toBe('govuk-caption-m govuk-!-margin-top-1')
   expect(line.prev().attr('data-testid')).toBe('app-heading-caption')
 }
 

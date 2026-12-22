@@ -52,8 +52,23 @@ describe('Heading Component', () => {
       expect($secondary.text().trim()).toBe(
         'Submission reference SUB-2026-0001'
       )
-      expect($secondary.attr('class')).toBe('govuk-caption-m')
+      expect($secondary.hasClass('govuk-caption-m')).toBe(true)
       expect($secondary.prev().attr('data-testid')).toBe('app-heading-caption')
+    })
+
+    // RA-936 (B2): a small gap so the two reference lines don't look cramped.
+    test('Should sit a small gap below the first caption line', () => {
+      expect(
+        $heading('[data-testid="app-heading-secondary-caption"]').hasClass(
+          'govuk-!-margin-top-1'
+        )
+      ).toBe(true)
+    })
+
+    test('Should leave the first caption line unspaced', () => {
+      expect(
+        $heading('[data-testid="app-heading-caption"]').attr('class')
+      ).toBe('govuk-caption-m')
     })
   })
 })
