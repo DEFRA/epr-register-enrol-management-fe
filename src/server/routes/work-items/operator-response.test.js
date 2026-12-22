@@ -218,6 +218,49 @@ describe('buildOperatorResponse change shapes', () => {
       })
     ])
   })
+
+  test('labels the values added to an approved ORS, codes as a list and conditions of export as Yes or No (RA-935)', () => {
+    const view = buildOperatorResponse({
+      workItem: workItem({
+        siteChanges: {
+          baselCodes: { from: null, to: 'B1010,B1020' },
+          operationCodes: { from: null, to: 'R3,R4' },
+          conditionsOfExport: { from: null, to: 'true' }
+        }
+      })
+    })
+    expect(view.changes).toEqual([
+      {
+        key: 'baselCodes',
+        label: 'Basel/OECD codes',
+        oldValue: '-',
+        newValue: 'B1010, B1020'
+      },
+      {
+        key: 'operationCodes',
+        label: 'Recycling operations',
+        oldValue: '-',
+        newValue: 'R3, R4'
+      },
+      {
+        key: 'conditionsOfExport',
+        label: 'Conditions of export',
+        oldValue: '-',
+        newValue: 'Yes'
+      }
+    ])
+  })
+
+  test('shows conditions of export of "false" as No', () => {
+    const view = buildOperatorResponse({
+      workItem: workItem({
+        siteChanges: { conditionsOfExport: { from: 'true', to: 'false' } }
+      })
+    })
+    expect(view.changes).toEqual([
+      expect.objectContaining({ oldValue: 'Yes', newValue: 'No' })
+    ])
+  })
 })
 
 describe('operatorResponseBesFiles', () => {

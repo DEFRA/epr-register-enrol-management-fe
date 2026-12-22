@@ -212,6 +212,86 @@ describe('buildUpdateOverseasSiteSummary (RA-782)', () => {
     })
   })
 
+  describe('values the update adds to an ORS that held none (RA-935)', () => {
+    // As the operator backend sends it: the site holds none, `proposed`
+    // carries the added values, `previous` has no key for them.
+    const blankSite = (proposedExtra = {}) => {
+      const site = aSite({
+        operationCodes: [],
+        code1: null,
+        code2: null,
+        code3: null,
+        conditionsOfExport: null
+      })
+      return { ...site, proposed: { ...site.proposed, ...proposedExtra } }
+    }
+
+    test('marks added Basel/OECD codes as changed, from blank', () => {
+      const rows = rowsByKey(
+        summaryFor(blankSite({ code1: 'B1010', code2: 'B1020' }))
+      )
+
+      expect(rows['basel-codes']).toEqual({
+        key: 'basel-codes',
+        label: 'Basel/OECD codes',
+        current: [NO_VALUE],
+        requested: ['B1010, B1020'],
+        changed: true
+      })
+    })
+
+    test('marks added recycling operations and conditions of export as changed, from blank', () => {
+      const rows = rowsByKey(
+        summaryFor(
+          blankSite({ operationCodes: ['R3', 'R4'], conditionsOfExport: false })
+        )
+      )
+
+      expect(rows['recycling-operation']).toMatchObject({
+        current: [NO_VALUE],
+        requested: ['R3, R4'],
+        changed: true
+      })
+      expect(rows['conditions-of-export']).toMatchObject({
+        current: [NO_VALUE],
+        requested: ['No'],
+        changed: true
+      })
+    })
+
+    test('leaves a value the update does not add as the site has it, unchanged', () => {
+      const site = aSite({ code1: null, code2: null, code3: null })
+      const rows = rowsByKey(
+        summaryFor({
+          ...site,
+          proposed: { ...site.proposed, code1: 'B1010' }
+        })
+      )
+
+      expect(rows['basel-codes'].changed).toBe(true)
+      expect(rows['recycling-operation']).toMatchObject({
+        current: ['R5, R13'],
+        requested: ['R5, R13'],
+        changed: false
+      })
+      expect(rows['conditions-of-export']).toMatchObject({
+        current: ['Yes'],
+        requested: ['Yes'],
+        changed: false
+      })
+    })
+
+    test('shows a value still missing as the dash on both sides, unchanged', () => {
+      const rows = rowsByKey(summaryFor(blankSite()))
+
+      expect(rows['basel-codes']).toMatchObject({
+        current: [NO_VALUE],
+        requested: [NO_VALUE],
+        changed: false
+      })
+    })
+  })
+
   test('falls back to the site when there is no previous or proposed, and shows the dash for a gap', () => {
     const rows = rowsByKey(
       summaryFor(

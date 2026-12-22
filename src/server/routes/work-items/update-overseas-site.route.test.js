@@ -727,6 +727,78 @@ describe('RA-767 / RA-782: ORS update applications', () => {
         $('[data-testid="update-ors-row-contact-phone"]').attr('data-changed')
       ).toBe('true')
     })
+
+    // RA-935: an approved ORS that held no Basel codes, R-codes or
+    // conditions of export, and an update that adds them.
+    test('marks values the update adds to an ORS that held none as changed, from blank', async () => {
+      const item = anUpdateItem()
+      Object.assign(item.payload.site, {
+        operationCodes: [],
+        code1: null,
+        code2: null,
+        code3: null,
+        conditionsOfExport: null
+      })
+      Object.assign(item.payload.site.proposed, {
+        code1: 'B1010',
+        code2: 'B1020',
+        operationCodes: ['R3'],
+        conditionsOfExport: true
+      })
+      const $ = await detailPage(item)
+
+      const row = (key) => ({
+        current: squash($(`[data-testid="update-ors-current-${key}"]`).text()),
+        requested: squash(
+          $(`[data-testid="update-ors-requested-${key}"]`).text()
+        ),
+        tag: squash($(`[data-testid="update-ors-changed-${key}"]`).text())
+      })
+      expect(row('basel-codes')).toEqual({
+        current: NO_VALUE,
+        requested: 'B1010, B1020',
+        tag: 'Changed'
+      })
+      expect(row('recycling-operation')).toEqual({
+        current: NO_VALUE,
+        requested: 'R3',
+        tag: 'Changed'
+      })
+      expect(row('conditions-of-export')).toEqual({
+        current: NO_VALUE,
+        requested: 'Yes',
+        tag: 'Changed'
+      })
+    })
+
+    test("shows the values a query response adds in the operator's response", async () => {
+      const item = anUpdateItem()
+      item.payload.latestQueryResponse = {
+        submittedAt: '2027-03-02T10:29:00Z',
+        responderContactDetails: {
+          fullName: 'Olly Operator',
+          role: 'Director'
+        },
+        siteChanges: {
+          baselCodes: { from: null, to: 'B1010,B1020' },
+          operationCodes: { from: null, to: 'R3' },
+          conditionsOfExport: { from: null, to: 'false' }
+        }
+      }
+      const $ = await detailPage(item)
+
+      const change = (key) =>
+        squash($(`[data-testid="operator-response-change-${key}"]`).text())
+      expect(change('baselCodes')).toBe(
+        'Basel/OECD codes Previous: - → New: B1010, B1020'
+      )
+      expect(change('operationCodes')).toBe(
+        'Recycling operations Previous: - → New: R3'
+      )
+      expect(change('conditionsOfExport')).toBe(
+        'Conditions of export Previous: - → New: No'
+      )
+    })
   })
 
   // RA-782 AC4.

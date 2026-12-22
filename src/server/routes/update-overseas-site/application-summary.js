@@ -24,7 +24,9 @@ import {
  * site shape) with `previous` and `proposed`: the details the operator may
  * change, as they were and as requested. The other details (country,
  * coordinates, recycling operations, Basel codes, conditions of export) are
- * locked, so they show the same on both sides, from `payload.site`.
+ * locked, so they show the same on both sides, from `payload.site`; RA-935:
+ * except recycling operations, Basel codes and conditions of export that the
+ * update adds to an ORS that held none, which `proposed` then carries.
  * `interimSiteChanges` lists what the update does to the interim sites
  * (`change`, `add`, `remove`), and `addedBesEvidence` the BES evidence files
  * it adds to the ORS's own (`besEvidence`).
@@ -126,6 +128,18 @@ const EDITABLE_KEYS = new Set([
   REPATRIATED_LOADS
 ])
 
+/**
+ * RA-935: the locked details an approved ORS may hold none of, which an
+ * update may then add, each with its keys in `proposed` (Basel/OECD codes
+ * in the slots they fill). The operator backend sends a key only when the
+ * update adds that value, and never in `previous`.
+ */
+const ADDABLE_KEYS = new Map([
+  ['recycling-operation', ['operationCodes']],
+  ['basel-codes', ['code1', 'code2', 'code3']],
+  ['conditions-of-export', ['conditionsOfExport']]
+])
+
 /** RA-683: a registered ORS's update holds these as well. */
 const REGISTERED_DETAILS = [
   ...EDITABLE_DETAILS,
@@ -181,6 +195,14 @@ function siteGroups(site, details, editableKeys, registered) {
       .filter((fieldKey) => !(registered && fieldKey === REPATRIATED_LOADS))
       .map((fieldKey) => {
         const { label, read } = SITE_FIELDS_BY_KEY.get(fieldKey)
+        if (isAdded(site.proposed, fieldKey)) {
+          return compareRow(
+            fieldKey,
+            label,
+            read(detailsOf(site.previous)),
+            read(site.proposed)
+          )
+        }
         const editable = editableKeys.has(fieldKey)
         return compareRow(
           fieldKey,
@@ -190,6 +212,16 @@ function siteGroups(site, details, editableKeys, registered) {
         )
       })
   }))
+}
+
+/** RA-935: whether `proposed` adds a value for the row. */
+function isAdded(proposed, fieldKey) {
+  const keys = ADDABLE_KEYS.get(fieldKey)
+  return (
+    keys != null &&
+    isDetails(proposed) &&
+    keys.some((key) => Object.hasOwn(proposed, key))
+  )
 }
 
 /**
