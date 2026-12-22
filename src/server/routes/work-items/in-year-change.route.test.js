@@ -583,7 +583,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect($('[data-testid="case-header"]').text()).not.toContain('123001')
     })
 
-    // RA-936 AC4: a work item stored before RA-739 has no submission
+    // RA-936: a work item stored before RA-739 has no submission
     // reference, so it has no caption; the breadcrumb is unchanged.
     test('has no caption when the work item has no submission reference', async () => {
       const item = anAddOrsItem()
@@ -2826,7 +2826,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(applyWorkItemAction).not.toHaveBeenCalled()
       })
 
-      // RA-936 AC4: a work item stored before RA-739 has no submission
+      // RA-936: a work item stored before RA-739 has no submission
       // reference, so the Updated banner has no line for it.
       test('the Updated banner has no submission reference line when the work item has none', async () => {
         const item = anApprovedItem()

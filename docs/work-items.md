@@ -341,9 +341,11 @@ export const myType = {
     // change sets it, re-accreditation does not (it has its "Accreditation
     // issued" panel). The retired `requestPresentation` is refused.
     // (RA-932: every type's pending-contact and "Updated" banners show
-    // "Application reference: {applicationReference}"; the Duly make, Make
-    // determination, Confirm applicant contact and Change valid from date
-    // pages are captioned "Application reference {applicationReference}".)
+    // "Application reference: {applicationReference}", then (RA-936)
+    // "Submission reference: {submissionReference}" when the work item has
+    // one; the Duly make, Make determination, Confirm applicant contact and
+    // Change valid from date pages are captioned "Application reference
+    // {applicationReference}" only, with no submission reference.)
     approvalSummary: true
     // No payment-date setting (RA-659 / RA-893): management-be's
     // `takesPaymentDate` on `GET /work-items/{id}/duly-make` decides, true

@@ -17,9 +17,8 @@ import { NO_VALUE } from './application-summary.js'
  * meta items. Shared here rather than in either type's folder, as no type
  * depends on another's.
  *
- * The caption above the title is the submission reference, from the shared
- * `header` (RA-936); the breadcrumb shows the application reference. No
- * header shows the location:
+ * The caption above the title comes from the shared `header`. No header
+ * shows the location:
  * every ORS Application summary does (user, 2026-12-09). The ORS update, as it
  * is never paid for, has the "no payment" marker for its charge and payment
  * date (AC4). RA-813: the ORS withdrawal's is the update's layout, never

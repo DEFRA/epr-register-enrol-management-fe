@@ -3,13 +3,15 @@
 {#                                                                     #}
 {# Full-bleed, light-green panel that sits directly beneath the service #}
 {# navigation on every individual work item page. Carries the back link #}
-{# to the Applications list, the accreditation reference, the           #}
-{# organisation name + ID and a meta grid of bold labels stacked above  #}
-{# their values (material, status, assigned to, due date, registration #}
-{# number, and (RA-493) payment date and payment amount).               #}
-{#                                                                     #}
-{# RA-739. A case type can supply a `caption` (shown above the title)  #}
-{# and its own `title`, which replaces the organisation name and ID.   #}
+{# to the Applications list, the accreditation reference, a caption,    #}
+{# the organisation name + ID and a meta grid of bold labels stacked    #}
+{# above their values (material, status, assigned to, due date,         #}
+{# registration number, and (RA-493) payment date and payment amount).  #}
+{#                                                                      #}
+{# RA-739. A case type can supply its own `title`, which replaces the   #}
+{# organisation name and ID. RA-936. The `caption` (shown above the     #}
+{# title) is the submission reference, set by the shared                #}
+{# `buildCaseHeader()` for every type; none when the item has none.     #}
 {#                                                                     #}
 {# All values arrive pre-formatted from `buildCaseHeader()`; this       #}
 {# template does no data access and no formatting, so it stays safe to  #}
