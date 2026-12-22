@@ -26,6 +26,7 @@ import {
   notificationDetailRows,
   statusPushDetailRows
 } from './audit-log-delivery.js'
+import { formatIsoDate } from './format-iso-date.js'
 import * as orsIds from './audit-log-ors-ids.js'
 
 /**
@@ -143,6 +144,9 @@ const ACTION_NOTIFICATION_FAILED = 'notification-failed'
 const ACTION_STATUS_PUSH_SENT = 'status-push-sent'
 const ACTION_STATUS_PUSH_SKIPPED = 'status-push-skipped'
 const ACTION_STATUS_PUSH_FAILED = 'status-push-failed'
+// RA-840: the "Contact applicant" step. Its entry carries the approval date
+// when the type sets one itself (tonnage band upgrade, ORS update).
+const ACTION_APPLICANT_CONTACTED = 'applicant-contacted'
 const ACTION_ROUTED_TO_NATION = 'routed-to-nation'
 const ACTION_NATION_CORRECTED = 'nation-corrected'
 // RA-291: the query-detail entry ReAccreditationQueryService appends after a
@@ -583,6 +587,12 @@ export function detailRowsForAuditEntry(entry, { payload } = {}) {
       return determinationMadeRows(entry)
     case VALID_FROM_CHANGED_ACTION:
       return validFromChangedRows(entry)
+    case ACTION_APPLICANT_CONTACTED: {
+      const approvalDate = formatIsoDate(details.approvalDate)
+      return approvalDate === null
+        ? []
+        : [{ key: 'Approval date', value: approvalDate }]
+    }
     case ACTION_ASSIGNED: {
       const rows = []
       const previous =
