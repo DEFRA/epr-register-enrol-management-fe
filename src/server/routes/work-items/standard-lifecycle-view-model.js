@@ -39,7 +39,9 @@ import { TERMINAL_STATE_IDS } from './assignment-view-model.js'
 //    not been contacted: a persistent banner says so, and "Confirm applicant
 //    contact" is the only forward action. No due-date change is offered.
 //  - RA-932 section 4: every type names the application reference on the
-//    pending-contact banner (`applicationReference`).
+//    pending-contact banner (`applicationReference`); RA-936 / RA-937: then
+//    its submission reference (`submissionReference`), left out when the
+//    work item has none.
 //  - RA-812 / RA-932 section 4: a type with `approvalSummary` (every in-year
 //    change) also gets, once granted, the Application approval section
 //    (`approvalSummary`).
@@ -131,6 +133,8 @@ export function buildStandardLifecycleFields({
   const isPendingContact = PENDING_CONTACT_STATE_IDS.has(workItem.stateId)
   const pendingContactCopy = pendingContactCopyFor(typeId, workItem.stateId)
   const applicationReference = source?.payload?.applicationReference ?? null
+  // RA-936 / RA-937. A work item stored before RA-739 has none.
+  const submissionReference = source?.payload?.submissionReference ?? null
 
   return {
     isPendingContact,
@@ -139,7 +143,8 @@ export function buildStandardLifecycleFields({
       ? {
           ...pendingContactCopy,
           accreditationId,
-          ...(applicationReference ? { applicationReference } : {})
+          ...(applicationReference ? { applicationReference } : {}),
+          ...(submissionReference ? { submissionReference } : {})
         }
       : null,
     approvalSummary: buildApprovalSummary(workItem, source),

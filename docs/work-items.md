@@ -176,9 +176,11 @@ never from a check on its category:
   from the fields every header shares. The ORS cases' (add-ORS and ORS
   update) build theirs with the shared `routes/work-items/ors-case-header.js`:
   the site name and ORS id as the title and two rows of four meta items
-  (RA-495). No ORS header has a caption: the breadcrumb has the reference
-  (user, 2026-11-19 for add-ORS, 2026-12-09 for the rest, in place of RA-782
-  AC1's caption). No case header shows the
+  (RA-495). Every type's header, whoever builds it, has the submission
+  reference (`payload.submissionReference`) as its caption under the
+  breadcrumb, labelled `Submission reference SUB-…` as on the action pages,
+  from the shared fields (RA-936); a work item stored before
+  RA-739 has none, so no caption. No case header shows the
   site's location, which every ORS Application summary has, or Submitted by
   and Submitted on, so every header keeps to two rows (user, 2026-12-09).
   Every work item page builds its header from a work item passed
@@ -271,8 +273,8 @@ always "Add registered ORS to accreditation".
 RA-659. The New registered ORS type (`add-new-overseas-site/module.js`,
 management-be's `add-new-overseas-site`) labels each item "New registered
 ORS", or "New approved ORS" when its site's `selected` is true (RA-667).
-Its card is the ORS card; its header is the ORS case header (no caption, as
-the breadcrumb has the reference) with the Registration number and "-" for
+Its card is the ORS card; its header is the ORS case header (the submission
+reference caption, RA-936) with the Registration number and "-" for
 the charge and payment date
 (a New approved ORS has the Accreditation number and its own charge and
 payment date). Its tabs are the four ORS tabs (RA-797): the Application summary
@@ -340,9 +342,12 @@ export const myType = {
     // change sets it, re-accreditation does not (it has its "Accreditation
     // issued" panel). The retired `requestPresentation` is refused.
     // (RA-932: every type's pending-contact and "Updated" banners show
-    // "Application reference: {applicationReference}"; the Duly make, Make
-    // determination, Confirm applicant contact and Change valid from date
-    // pages are captioned "Application reference {applicationReference}".)
+    // "Application reference: {applicationReference}", then (RA-936)
+    // "Submission reference: {submissionReference}" when the work item has
+    // one; the Duly make, Make determination, Confirm applicant contact and
+    // Change valid from date pages are captioned "Application reference
+    // {applicationReference}", then (RA-936 B1) "Submission reference
+    // {submissionReference}" on the line under it when the work item has one.)
     approvalSummary: true
     // No payment-date setting (RA-659 / RA-893): management-be's
     // `takesPaymentDate` on `GET /work-items/{id}/duly-make` decides, true

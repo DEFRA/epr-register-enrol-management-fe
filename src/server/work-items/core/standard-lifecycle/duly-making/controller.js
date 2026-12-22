@@ -152,6 +152,7 @@ function renderForm(
     typeId,
     id,
     applicationRef,
+    submissionRef = null,
     paymentDetails,
     dulyMakeDetails,
     values = { day: '', month: '', year: '' },
@@ -167,7 +168,7 @@ function renderForm(
         errorMessage || documentsError ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
       heading: HEADING,
       breadcrumbs: breadcrumbs(id, applicationRef),
-      workItem: { id, applicationRef },
+      workItem: { id, applicationRef, submissionRef },
       paymentDetails,
       takesPaymentDate: dulyMakeDetails.takesPaymentDate,
       dateInputId: PAYMENT_DATE_ID,
@@ -283,6 +284,7 @@ export function makeShowDulyMakingController({ typeId }) {
         typeId,
         id,
         applicationRef: applicationRefOf(workItem),
+        submissionRef: workItem.payload?.submissionReference,
         paymentDetails:
           cardPaymentDetails(dulyMakeDetails) ??
           buildPaymentDetails(
@@ -446,6 +448,7 @@ async function renderInvalid(
     typeId,
     id,
     applicationRef: item.ok ? applicationRefOf(item.workItem) : null,
+    submissionRef: item.ok ? item.workItem.payload?.submissionReference : null,
     paymentDetails:
       cardPaymentDetails(dulyMakeDetails) ??
       (item.ok

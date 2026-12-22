@@ -32,10 +32,12 @@
 {# ------------------------------------------------------------------- #}
 
 {% block content %}
-  {# RA-932: captioned as every lifecycle page. #}
+  {# RA-932: captioned as every lifecycle page; RA-936 (B1): the #}
+  {# submission reference on the line under it, when there is one. #}
   {{ appHeading({
     text: heading,
-    caption: ("Application reference " + workItem.applicationRef) if workItem.applicationRef else "Application reference"
+    caption: ("Application reference " + workItem.applicationRef) if workItem.applicationRef else "Application reference",
+    secondaryCaption: ("Submission reference " + workItem.submissionRef) if workItem.submissionRef
   }) }}
 
   <div class="govuk-grid-row">
