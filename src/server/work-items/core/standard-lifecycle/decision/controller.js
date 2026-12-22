@@ -206,7 +206,11 @@ export function makeShowDecisionController({ typeId }) {
         pageTitle: PAGE_TITLE,
         heading: PAGE_HEADING,
         breadcrumbs: breadcrumbs(id, applicationRef),
-        workItem: { ...workItem, applicationRef },
+        workItem: {
+          ...workItem,
+          applicationRef,
+          submissionRef: workItem.payload?.submissionReference
+        },
         formAction: decisionHref(typeId, id),
         cancelHref: detailHref(id),
         values: {
@@ -495,7 +499,11 @@ function renderWithErrors(
       pageTitle: `Error: ${PAGE_TITLE}`,
       heading: PAGE_HEADING,
       breadcrumbs: breadcrumbs(id, applicationRef),
-      workItem: { ...workItem, applicationRef },
+      workItem: {
+        ...workItem,
+        applicationRef,
+        submissionRef: workItem.payload?.submissionReference
+      },
       formAction: decisionHref(typeId, id),
       cancelHref: detailHref(id),
       decisionNoteMaxLength: DECISION_NOTE_MAX_LENGTH,

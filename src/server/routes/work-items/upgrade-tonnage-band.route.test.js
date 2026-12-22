@@ -203,7 +203,10 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
       const $ = await detailPage(item)
 
       expect($('[data-testid="upgrade-tonnage-band-detail"]')).toHaveLength(1)
-      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      // RA-936: the submission reference is captioned under the breadcrumb.
+      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
+        'Submission reference SUB-2026-0101'
+      )
       expect(
         squash($('[data-testid="case-header-accreditation-ref"]').text())
       ).toBe('IYC-TON-2026-0021')
@@ -487,6 +490,12 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
             $('[data-testid="standard-lifecycle-application-reference"]').text()
           )
         ).toBe('Application reference: IYC-TON-2026-0021')
+        // RA-936 / RA-937: then the submission reference, refusals included.
+        expect(
+          squash(
+            $('[data-testid="standard-lifecycle-submission-reference"]').text()
+          )
+        ).toBe('Submission reference: SUB-2026-0101')
         expect(
           $('[data-testid="confirm-applicant-contact-cta"]').attr('href')
         ).toBe(CONFIRM_URL)

@@ -202,6 +202,15 @@ function squash(text) {
   return text.replace(/\s+/g, ' ').trim()
 }
 
+// RA-936 (B1): an action page shows the submission reference as its own
+// caption line, directly under the "Application reference" caption. The gap
+// between the two lines (B2) is the heading component's, tested there.
+function expectSubmissionCaption($, text) {
+  const line = $('[data-testid="app-heading-secondary-caption"]')
+  expect(squash(line.text())).toBe(text)
+  expect(line.prev().attr('data-testid')).toBe('app-heading-caption')
+}
+
 const NO_VALUE = '-'
 
 /** The case tabs as rendered; the active tab has no link. */
@@ -556,11 +565,14 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       return cheerio.load(result)
     }
 
-    test('titles the header with the site and ORS id, with no reference caption', async () => {
+    test('titles the header with the site and ORS id, under the submission reference caption', async () => {
       const $ = await detailPage(anAddOrsItem())
 
       expect($('[data-testid="add-overseas-site-detail"]')).toHaveLength(1)
-      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      // RA-936: the submission reference is captioned under the breadcrumb.
+      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
+        'Submission reference SUB-2026-0001'
+      )
       expect(squash($('[data-testid="case-header-title"]').text())).toBe(
         'Denmark PR (007)'
       )
@@ -578,6 +590,19 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         'GreenLoop Recovery'
       )
       expect($('[data-testid="case-header"]').text()).not.toContain('123001')
+    })
+
+    // RA-936: a work item stored before RA-739 has no submission
+    // reference, so it has no caption; the breadcrumb is unchanged.
+    test('has no caption when the work item has no submission reference', async () => {
+      const item = anAddOrsItem()
+      delete item.payload.submissionReference
+      const $ = await detailPage(item)
+
+      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      expect($('[data-testid="case-header-accreditation-ref"]').text()).toBe(
+        'IYC-ORS-2026-00001'
+      )
     })
 
     test('shows the eight meta items, in the order re-accreditation shares, with the site charge', async () => {
@@ -666,6 +691,27 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(tabs($)).toEqual(addOrsTabs('application-summary'))
       expect($('[data-testid="re-accreditation-detail"]')).toHaveLength(0)
       expect($('[data-testid="work-item-actions"]')).toHaveLength(0)
+    })
+
+    test('RA-936: captions a re-accreditation with its submission reference', async () => {
+      const item = aReAccreditationItem()
+      item.payload.submissionReference = 'SUB-2026-0009'
+      getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/work-items/${RE_ACCREDITATION_ID}`
+      })
+      const $ = cheerio.load(result)
+
+      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
+        'Submission reference SUB-2026-0009'
+      )
+      expect($('[data-testid="case-header-accreditation-ref"]').text()).toBe(
+        'RA-000000001'
+      )
+      expect($('[data-testid="case-header-org-name"]').text()).toBe(
+        'Acme Recycling'
+      )
     })
 
     test('keeps the re-accreditation header and tabs unchanged', async () => {
@@ -1467,6 +1513,17 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       }
     )
 
+    // RA-936 (B1): the submission reference is the next line under the
+    // Application reference, in the same caption style.
+    test('the page shows the submission reference under the application reference', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+      getDulyMakeDetails.mockResolvedValue(details())
+
+      const $ = await dulyMakePage()
+
+      expectSubmissionCaption($, 'Submission reference SUB-2026-0001')
+    })
+
     // RA-893: the other change requests from the same submission are on the
     // Related change applications tab, not the Duly make page.
     test('the page does not list the other change requests from the same submission', async () => {
@@ -1563,6 +1620,24 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect($('[data-testid="duly-making-error-summary"]')).toHaveLength(1)
       expect($('[data-testid="duly-making-related"]')).toHaveLength(0)
       expect(dulyMakeWorkItem).not.toHaveBeenCalled()
+    })
+
+    test('the page re-rendered with an error still shows the submission reference', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+      getDulyMakeDetails.mockResolvedValue(details())
+
+      const { statusCode, result } = await injectWithCrumb(server, {
+        method: 'POST',
+        url: DULY_MAKE_URL,
+        payload: 'payment-date-day=&payment-date-month=&payment-date-year=',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' }
+      })
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expectSubmissionCaption(
+        cheerio.load(result),
+        'Submission reference SUB-2026-0001'
+      )
     })
 
     // RA-600 (RA-720): once GOV.UK Pay has confirmed a card payment,
@@ -1790,6 +1865,25 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         )
       }
     )
+
+    // RA-936 (B1): the submission reference is the next line under the
+    // Application reference, in the same caption style.
+    test('the Make determination page shows the submission reference under the application reference', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: DECISION_URL
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expectSubmissionCaption(
+        cheerio.load(result),
+        'Submission reference SUB-2026-0001'
+      )
+    })
 
     test.each(['duly-made', 'assessment-started'])(
       'a %s application offers Make Determination and nothing else',
@@ -2082,6 +2176,21 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(recordWorkItemDecision).not.toHaveBeenCalled()
     })
 
+    test('the Make determination page re-rendered with an error still shows the submission reference', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+
+      const { statusCode, result } = await postForm(DECISION_URL, '')
+
+      expect(statusCode).toBe(statusCodes.badRequest)
+      expectSubmissionCaption(
+        cheerio.load(result),
+        'Submission reference SUB-2026-0001'
+      )
+    })
+
     test.each([
       ['approved-pending-contact', 'Application approved'],
       ['rejected-pending-contact', 'Application refused']
@@ -2105,6 +2214,14 @@ describe('RA-739 / RA-495: in-year change applications', () => {
               .text()
           )
         ).toBe('Application reference: IYC-ORS-2026-00001')
+        // RA-936 / RA-937: then the submission reference, refusals included.
+        expect(
+          squash(
+            banner
+              .find('[data-testid="standard-lifecycle-submission-reference"]')
+              .text()
+          )
+        ).toBe('Submission reference: SUB-2026-0001')
         // No accreditation number is minted for an add-ORS approval.
         expect(
           $(
@@ -2138,6 +2255,8 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
         'Application reference IYC-ORS-2026-00001'
       )
+      // RA-936 (B1): then the submission reference, same caption style.
+      expectSubmissionCaption($, 'Submission reference SUB-2026-0001')
       expect($('[data-testid="confirm-contact-form"]').attr('action')).toBe(
         CONFIRM_URL
       )
@@ -2206,6 +2325,29 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       ).toContain('Nothing has been changed. Try again.')
       expect($('[data-testid="confirm-contact-form"]').attr('action')).toBe(
         CONFIRM_URL
+      )
+    })
+
+    test('the Confirm applicant contact page re-rendered after a failed confirmation still shows the submission reference', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('approved-pending-contact')
+      })
+      confirmWorkItemApplicantContact.mockResolvedValue({
+        ok: false,
+        reason: 'server',
+        status: 500
+      })
+
+      const { statusCode, result } = await postForm(
+        CONFIRM_URL,
+        'applicantContacted=yes'
+      )
+
+      expect(statusCode).toBe(statusCodes.badGateway)
+      expectSubmissionCaption(
+        cheerio.load(result),
+        'Submission reference SUB-2026-0001'
       )
     })
 
@@ -2460,6 +2602,8 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
           'Application reference IYC-ORS-2026-00001'
         )
+        // RA-936 (B1): then the submission reference, same caption style.
+        expectSubmissionCaption($, 'Submission reference SUB-2026-0001')
         expect($('.govuk-breadcrumbs a').first().text()).toBe('Work items')
         expect(squash($('.govuk-breadcrumbs').text())).toBe(
           'Work items IYC-ORS-2026-00001 Change valid from date'
@@ -2664,6 +2808,20 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(changeValidFromWorkItem).not.toHaveBeenCalled()
       })
 
+      test('the page re-rendered with an error still shows the submission reference', async () => {
+        getWorkItem.mockResolvedValue({ ok: true, workItem: anApprovedItem() })
+
+        const { statusCode, result } = await post(
+          dateBody('1', '4', '2026', '  ')
+        )
+
+        expect(statusCode).toBe(statusCodes.badRequest)
+        expectSubmissionCaption(
+          cheerio.load(result),
+          'Submission reference SUB-2026-0001'
+        )
+      })
+
       test('a reason over 200 words shows an error and keeps the reason', async () => {
         getWorkItem.mockResolvedValue({ ok: true, workItem: anApprovedItem() })
         const reason = Array.from({ length: 201 }, () => 'word').join(' ')
@@ -2759,11 +2917,54 @@ describe('RA-739 / RA-495: in-year change applications', () => {
               .text()
           )
         ).toBe('Application reference: IYC-ORS-2026-00001')
+        // RA-936: then the submission reference.
+        expect(
+          squash(banner.find('.govuk-notification-banner__content').text())
+        ).toContain(
+          'Application reference: IYC-ORS-2026-00001 Submission reference: SUB-2026-0001'
+        )
+        expect(
+          squash(
+            banner
+              .find(
+                '[data-testid="work-item-flash-banner-submission-reference"]'
+              )
+              .text()
+          )
+        ).toBe('Submission reference: SUB-2026-0001')
         // Status unchanged and the next step is still Confirm applicant contact.
         expect($('[data-testid="confirm-applicant-contact-cta"]')).toHaveLength(
           1
         )
         expect(applyWorkItemAction).not.toHaveBeenCalled()
+      })
+
+      // RA-936: a work item stored before RA-739 has no submission
+      // reference, so the Updated banner has no line for it.
+      test('the Updated banner has no submission reference line when the work item has none', async () => {
+        const item = anApprovedItem()
+        delete item.payload.submissionReference
+        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+        changeValidFromWorkItem.mockResolvedValue({ ok: true, workItem: item })
+
+        const $ = await followRedirect(await post(dateBody('2', '4', '2026')))
+
+        const banner = $('[data-testid="work-item-flash-banner"]')
+        expect(
+          squash(
+            banner
+              .find(
+                '[data-testid="work-item-flash-banner-application-reference"]'
+              )
+              .text()
+          )
+        ).toBe('Application reference: IYC-ORS-2026-00001')
+        expect(
+          banner.find(
+            '[data-testid="work-item-flash-banner-submission-reference"]'
+          )
+        ).toHaveLength(0)
+        expect(banner.text()).not.toContain('Submission reference')
       })
 
       // Figma: the Updated banner is the only one on the summary after a save.
@@ -2917,6 +3118,69 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(changeValidFromWorkItem).not.toHaveBeenCalled()
       })
     })
+  })
+
+  // RA-936 (B1): a work item stored before RA-739 has no submission
+  // reference, so no action page shows a line for it.
+  describe('action pages for a work item with no submission reference', () => {
+    function anAssignedItemIn(stateId, payload = {}) {
+      const base = anAddOrsItem({ assignedToName: 'Test Standard User' })
+      return {
+        ...base,
+        assignedToId: 'test-standard-id',
+        stateId,
+        payload: { ...base.payload, ...payload }
+      }
+    }
+
+    test.each([
+      ['Duly make', 'duly-make', () => anAddOrsItem()],
+      [
+        'Make determination',
+        'decision',
+        () => anAssignedItemIn('assessment-started')
+      ],
+      [
+        'Confirm applicant contact',
+        'confirm-contact',
+        () => anAssignedItemIn('approved-pending-contact')
+      ],
+      [
+        'Change valid from date',
+        'change-valid-from',
+        () =>
+          anAssignedItemIn('approved-pending-contact', {
+            effectiveDate: '2026-03-27'
+          })
+      ]
+    ])(
+      'the %s page has no submission reference line',
+      async (_page, path, anItem) => {
+        const item = anItem()
+        delete item.payload.submissionReference
+        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+        getDulyMakeDetails.mockResolvedValue({
+          ok: true,
+          details: {
+            workItemId: ADD_ORS_ID,
+            chargePence: 32800,
+            takesPaymentDate: true
+          }
+        })
+
+        const { result, statusCode } = await server.inject({
+          method: 'GET',
+          url: `/work-items/add-overseas-site/${ADD_ORS_ID}/${path}`
+        })
+
+        expect(statusCode).toBe(statusCodes.ok)
+        const $ = cheerio.load(result)
+        expect($('[data-testid="app-heading-caption"]')).toHaveLength(1)
+        expect($('[data-testid="app-heading-secondary-caption"]')).toHaveLength(
+          0
+        )
+      }
+    )
   })
 
   describe('Application history page', () => {
@@ -3246,7 +3510,10 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       const $ = cheerio.load(result)
-      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      // RA-936: every tab captions the submission reference.
+      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
+        'Submission reference SUB-2026-0001'
+      )
       expect($('[data-testid="case-header-accreditation-ref"]').text()).toBe(
         'IYC-ORS-2026-00001'
       )

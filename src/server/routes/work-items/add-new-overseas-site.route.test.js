@@ -188,7 +188,10 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     expect(statusCode).toBe(statusCodes.ok)
     const $ = cheerio.load(result)
     expect($('[data-testid="add-new-overseas-site-detail"]')).toHaveLength(1)
-    expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+    // RA-936: the submission reference is captioned under the breadcrumb.
+    expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
+      'Submission reference SUB-2026-0009'
+    )
     expect(
       squash($('[data-testid="case-header-accreditation-ref"]').text())
     ).toBe('IYC-ORS-2026-00016')

@@ -225,6 +225,18 @@ describe('RA-770: the Related change requests tab', () => {
     )
   })
 
+  test('RA-936: the case header is captioned with the submission reference, as on every case tab', async () => {
+    getRelatedWorkItems.mockResolvedValue(
+      aPage({ count: 1, items: [anItem(1)] })
+    )
+
+    const { $ } = await get()
+
+    expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
+      'Submission reference SUB-2026-0001'
+    )
+  })
+
   test("the tab label's count is the work item's submission size, the heading's is the related read's", async () => {
     // Different numbers, so each can only have come from its own source.
     getWorkItem.mockResolvedValue({

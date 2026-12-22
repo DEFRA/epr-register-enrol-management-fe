@@ -2,8 +2,8 @@ import { buildOrsCaseHeader } from '#/server/routes/work-items/ors-case-header.j
 
 /**
  * RA-813. The ORS withdrawal's case header: the update-ORS layout (the
- * "Site name (ORS ID)" title; AC1, Q7, with no reference caption as the
- * breadcrumb shows it) with the charge "-", as a withdrawal is never charged.
+ * "Site name (ORS ID)" title; AC1, Q7) with the charge "-", as a withdrawal
+ * is never charged.
  * As for an update, no payment date is taken when duly making it (AC4), so
  * the payment date is "-" too.
  *

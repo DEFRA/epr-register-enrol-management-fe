@@ -27,6 +27,7 @@ import { NO_VALUE } from './application-summary.js'
  * add-ORS) application type.
  *
  * (1)-(4) are the breadcrumb + title lines; the rest are the meta grid.
+ * (RA-936) The submission reference is the caption between them.
  *
  * RA-739. A type with a header of its own supplies
  * `buildCaseHeader({ header, workItem, assignment })`, given the fields every
@@ -136,7 +137,14 @@ export function buildCaseHeader({ workItem, assignment = null }) {
     backText: BACK_TEXT,
     // RA-249. The header's reference line is navigational, so it may fall
     // back to the work item id when the human RA-* reference is absent.
-    applicationRef: payload.applicationReference ?? workItem?.id ?? NO_VALUE
+    applicationRef: payload.applicationReference ?? workItem?.id ?? NO_VALUE,
+    // RA-936. The submission reference (the one the operator quotes) is
+    // captioned under the breadcrumb, for every type, labelled as on the
+    // action pages: `Submission reference SUB-…`. A work item stored before
+    // RA-739 has none, so it has no caption.
+    ...(payload.submissionReference
+      ? { caption: `Submission reference ${payload.submissionReference}` }
+      : {})
   }
 
   const type = getWorkItemType(workItem?.typeId)

@@ -7,5 +7,13 @@
       <span class="govuk-caption-m"
             data-testid="app-heading-caption">{{ params.caption }}</span>
     {% endif %}
+
+    {# RA-936 (B1): an optional second caption line in the same style, e.g. #}
+    {# the submission reference under the application reference, with a     #}
+    {# small gap (B2) so the two lines don't look cramped.                 #}
+    {% if params.secondaryCaption %}
+      <span class="govuk-caption-m govuk-!-margin-top-1"
+            data-testid="app-heading-secondary-caption">{{ params.secondaryCaption }}</span>
+    {% endif %}
   </div>
 </div>

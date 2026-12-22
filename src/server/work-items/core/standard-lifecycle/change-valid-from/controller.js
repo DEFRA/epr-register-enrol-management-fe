@@ -170,7 +170,11 @@ function renderForm(
       dateLabel: label,
       dateLabelLower: lower,
       breadcrumbs: breadcrumbs(id, applicationRef, pageTitle),
-      workItem: { id, applicationRef },
+      workItem: {
+        id,
+        applicationRef,
+        submissionRef: workItem?.payload?.submissionReference
+      },
       currentValidFromDate: readValidFromDate(workItem)?.display ?? null,
       dateInputId: EFFECTIVE_DATE_ID,
       reasonId: REASON_ID,
@@ -203,6 +207,9 @@ function successBanner(typeId, isoDate, workItem) {
     text: `${effectiveDateLabel(typeId)} updated to ${formatIsoDate(isoDate)}. You now need to contact the applicant about the decision.`,
     // RA-932 section 4: every type names the application under the banner's text.
     applicationReference: applicationRefOf(workItem),
+    // RA-936: and its submission reference, when it has one (none before
+    // RA-739); the banner leaves out a null one.
+    submissionReference: workItem?.payload?.submissionReference ?? null,
     // It already says the applicant needs contacting, so it stands in for
     // the pending-contact banner on the render that shows it.
     replacesPendingContactBanner: true

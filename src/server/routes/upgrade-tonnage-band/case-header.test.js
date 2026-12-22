@@ -7,7 +7,8 @@ const NO_VALUE = '-'
 const SHARED_HEADER = {
   backHref: '/work-items',
   backText: 'Applications',
-  applicationRef: 'IYC-TON-2026-0021'
+  applicationRef: 'IYC-TON-2026-0021',
+  caption: 'Submission reference SUB-2026-0021'
 }
 
 function headerFor(payload, workItem = {}) {
@@ -35,13 +36,13 @@ function metaValue(header, key) {
 }
 
 describe('RA-838: tonnage band upgrade case header', () => {
-  test('titles with the organisation and its number, with no caption (the breadcrumb has the reference)', () => {
+  test('titles with the organisation and its number, under the shared submission reference caption (RA-936)', () => {
     const header = headerFor({
       organisationName: 'Berlin steel GmbH',
       operatorOrgNumber: 500511
     })
 
-    expect(header.caption).toBeUndefined()
+    expect(header.caption).toBe('Submission reference SUB-2026-0021')
     expect(header.title).toBeUndefined()
     expect(header.applicationRef).toBe('IYC-TON-2026-0021')
     expect(header.organisationName).toBe('Berlin steel GmbH')

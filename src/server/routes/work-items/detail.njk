@@ -56,10 +56,14 @@
   {# success banner would come out red.                                    #}
   {# RA-932 section 4: a banner flashed with an `applicationReference`      #}
   {# (RA-800's "Updated") adds "Application reference: …" beneath its text. #}
+  {# RA-936: then "Submission reference: …", when the banner carries one.  #}
   {% if flashBanner %}
     {% set flashBannerHtml %}
       <p class="govuk-notification-banner__heading">{{ flashBanner.text }}</p>
       <p class="govuk-body" data-testid="work-item-flash-banner-application-reference">Application reference: <strong>{{ flashBanner.applicationReference }}</strong></p>
+      {% if flashBanner.submissionReference %}
+        <p class="govuk-body" data-testid="work-item-flash-banner-submission-reference">Submission reference: <strong>{{ flashBanner.submissionReference }}</strong></p>
+      {% endif %}
     {% endset %}
     {{ govukNotificationBanner({
       type: flashBanner.type,
