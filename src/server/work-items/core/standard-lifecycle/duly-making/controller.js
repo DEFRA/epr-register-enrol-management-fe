@@ -45,7 +45,6 @@ import {
 } from '#/server/common/helpers/format/charge-amount.js'
 
 import { hasBeenDulyMade } from '../states.js'
-import { submissionReferenceCaption } from '../submission-caption.js'
 import {
   DULY_MAKE_PAGE,
   getStandardLifecycle,
@@ -153,7 +152,7 @@ function renderForm(
     typeId,
     id,
     applicationRef,
-    submissionCaption = null,
+    submissionRef = null,
     paymentDetails,
     dulyMakeDetails,
     values = { day: '', month: '', year: '' },
@@ -169,8 +168,7 @@ function renderForm(
         errorMessage || documentsError ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
       heading: HEADING,
       breadcrumbs: breadcrumbs(id, applicationRef),
-      workItem: { id, applicationRef },
-      submissionCaption,
+      workItem: { id, applicationRef, submissionRef },
       paymentDetails,
       takesPaymentDate: dulyMakeDetails.takesPaymentDate,
       dateInputId: PAYMENT_DATE_ID,
@@ -286,7 +284,7 @@ export function makeShowDulyMakingController({ typeId }) {
         typeId,
         id,
         applicationRef: applicationRefOf(workItem),
-        submissionCaption: submissionReferenceCaption(workItem),
+        submissionRef: workItem.payload?.submissionReference,
         paymentDetails:
           cardPaymentDetails(dulyMakeDetails) ??
           buildPaymentDetails(
@@ -450,9 +448,7 @@ async function renderInvalid(
     typeId,
     id,
     applicationRef: item.ok ? applicationRefOf(item.workItem) : null,
-    submissionCaption: item.ok
-      ? submissionReferenceCaption(item.workItem)
-      : null,
+    submissionRef: item.ok ? item.workItem.payload?.submissionReference : null,
     paymentDetails:
       cardPaymentDetails(dulyMakeDetails) ??
       (item.ok

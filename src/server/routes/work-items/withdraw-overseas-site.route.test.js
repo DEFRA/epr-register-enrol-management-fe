@@ -192,7 +192,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="withdraw-overseas-site-detail"]')).toHaveLength(1)
       // RA-936: the submission reference is captioned under the breadcrumb.
       expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-        'SUB-2026-0003'
+        'Submission reference SUB-2026-0003'
       )
       expect(
         squash($('[data-testid="case-header-accreditation-ref"]').text())

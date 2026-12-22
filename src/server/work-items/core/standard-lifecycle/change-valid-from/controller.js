@@ -46,10 +46,6 @@ import {
 import { formatIsoDate } from '../../format-iso-date.js'
 import { isGranted } from '../states.js'
 import {
-  submissionReferenceCaption,
-  submissionReferenceOf
-} from '../submission-caption.js'
-import {
   REASON_ANCHOR,
   REASON_ID,
   isReasonErrorCode,
@@ -174,8 +170,11 @@ function renderForm(
       dateLabel: label,
       dateLabelLower: lower,
       breadcrumbs: breadcrumbs(id, applicationRef, pageTitle),
-      workItem: { id, applicationRef },
-      submissionCaption: submissionReferenceCaption(workItem),
+      workItem: {
+        id,
+        applicationRef,
+        submissionRef: workItem?.payload?.submissionReference
+      },
       currentValidFromDate: readValidFromDate(workItem)?.display ?? null,
       dateInputId: EFFECTIVE_DATE_ID,
       reasonId: REASON_ID,
@@ -210,7 +209,7 @@ function successBanner(typeId, isoDate, workItem) {
     applicationReference: applicationRefOf(workItem),
     // RA-936: and its submission reference, when it has one (none before
     // RA-739); the banner leaves out a null one.
-    submissionReference: submissionReferenceOf(workItem),
+    submissionReference: workItem?.payload?.submissionReference ?? null,
     // It already says the applicant needs contacting, so it stands in for
     // the pending-contact banner on the render that shows it.
     replacesPendingContactBanner: true

@@ -141,7 +141,7 @@ describe('#buildCaseHeader (RA-295 AC01)', () => {
         payload: { ...workItem.payload, submissionReference: 'SUB-2026-0001' }
       }
     })
-    expect(header.caption).toBe('SUB-2026-0001')
+    expect(header.caption).toBe('Submission reference SUB-2026-0001')
     expect(header.applicationRef).toBe('RA-2026-00001')
   })
 
@@ -445,7 +445,7 @@ describe("RA-739: a type's own header and tabs", () => {
       backHref: '/work-items',
       backText: 'Applications',
       applicationRef: 'w-1',
-      caption: 'SUB-2026-0001',
+      caption: 'Submission reference SUB-2026-0001',
       title: 'Denmark PR'
     })
   })

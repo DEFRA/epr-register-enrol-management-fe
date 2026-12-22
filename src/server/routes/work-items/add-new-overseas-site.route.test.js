@@ -190,7 +190,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
     expect($('[data-testid="add-new-overseas-site-detail"]')).toHaveLength(1)
     // RA-936: the submission reference is captioned under the breadcrumb.
     expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-      'SUB-2026-0009'
+      'Submission reference SUB-2026-0009'
     )
     expect(
       squash($('[data-testid="case-header-accreditation-ref"]').text())

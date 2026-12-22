@@ -139,10 +139,11 @@ export function buildCaseHeader({ workItem, assignment = null }) {
     // back to the work item id when the human RA-* reference is absent.
     applicationRef: payload.applicationReference ?? workItem?.id ?? NO_VALUE,
     // RA-936. The submission reference (the one the operator quotes) is
-    // captioned under the breadcrumb, for every type. A work item stored
-    // before RA-739 has none, so it has no caption.
+    // captioned under the breadcrumb, for every type, labelled as on the
+    // action pages: `Submission reference SUB-…`. A work item stored before
+    // RA-739 has none, so it has no caption.
     ...(payload.submissionReference
-      ? { caption: payload.submissionReference }
+      ? { caption: `Submission reference ${payload.submissionReference}` }
       : {})
   }
 

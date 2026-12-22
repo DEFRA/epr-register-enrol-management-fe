@@ -205,7 +205,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
       expect($('[data-testid="upgrade-tonnage-band-detail"]')).toHaveLength(1)
       // RA-936: the submission reference is captioned under the breadcrumb.
       expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-        'SUB-2026-0101'
+        'Submission reference SUB-2026-0101'
       )
       expect(
         squash($('[data-testid="case-header-accreditation-ref"]').text())

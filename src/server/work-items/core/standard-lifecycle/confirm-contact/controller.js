@@ -37,7 +37,6 @@ import {
   getStandardLifecycle,
   lifecyclePageHref
 } from '../lifecycle.js'
-import { submissionReferenceCaption } from '../submission-caption.js'
 import { createConfirmContactService } from './service.js'
 
 const VIEW_PATH = 'standard-lifecycle/confirm-contact/index'
@@ -146,6 +145,12 @@ function captionFor(applicationRef) {
     : 'Application reference'
 }
 
+// RA-936 (B1): the submission reference on the line under it, in the same
+// style; none for a work item stored before RA-739, which has none.
+function submissionCaptionFor(submissionRef) {
+  return submissionRef ? `Submission reference ${submissionRef}` : null
+}
+
 /**
  * The confirm page's view model. `errorSummary` / `fieldError` for an
  * unticked box, `failureBanner` for a backend failure.
@@ -157,12 +162,13 @@ function pageView(
 ) {
   const id = workItem.id
   const applicationRef = workItem.payload?.applicationReference ?? null
+  const submissionRef = workItem.payload?.submissionReference ?? null
   const hasError = errorSummary !== null || failureBanner !== null
   return {
     pageTitle: hasError ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
     heading: PAGE_TITLE,
     caption: captionFor(applicationRef),
-    submissionCaption: submissionReferenceCaption(workItem),
+    submissionCaption: submissionCaptionFor(submissionRef),
     breadcrumbs: [
       { text: 'Work items', href: WORK_ITEMS_HREF },
       { text: applicationRef ?? 'Work item', href: detailHref(id) },

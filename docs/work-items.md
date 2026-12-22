@@ -178,7 +178,8 @@ never from a check on its category:
   the site name and ORS id as the title and two rows of four meta items
   (RA-495). Every type's header, whoever builds it, has the submission
   reference (`payload.submissionReference`) as its caption under the
-  breadcrumb, from the shared fields (RA-936); a work item stored before
+  breadcrumb, labelled `Submission reference SUB-…` as on the action pages,
+  from the shared fields (RA-936); a work item stored before
   RA-739 has none, so no caption. No case header shows the
   site's location, which every ORS Application summary has, or Submitted by
   and Submitted on, so every header keeps to two rows (user, 2026-12-09).

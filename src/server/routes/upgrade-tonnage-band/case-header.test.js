@@ -8,7 +8,7 @@ const SHARED_HEADER = {
   backHref: '/work-items',
   backText: 'Applications',
   applicationRef: 'IYC-TON-2026-0021',
-  caption: 'SUB-2026-0021'
+  caption: 'Submission reference SUB-2026-0021'
 }
 
 function headerFor(payload, workItem = {}) {
@@ -42,7 +42,7 @@ describe('RA-838: tonnage band upgrade case header', () => {
       operatorOrgNumber: 500511
     })
 
-    expect(header.caption).toBe('SUB-2026-0021')
+    expect(header.caption).toBe('Submission reference SUB-2026-0021')
     expect(header.title).toBeUndefined()
     expect(header.applicationRef).toBe('IYC-TON-2026-0021')
     expect(header.organisationName).toBe('Berlin steel GmbH')

@@ -25,7 +25,7 @@
   {{ appHeading({
     text: heading,
     caption: ("Application reference " + workItem.applicationRef) if workItem.applicationRef else "Application reference",
-    secondaryCaption: submissionCaption
+    secondaryCaption: ("Submission reference " + workItem.submissionRef) if workItem.submissionRef
   }) }}
 
   <div class="govuk-grid-row">

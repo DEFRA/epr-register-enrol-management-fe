@@ -18,7 +18,7 @@ const SHARED_HEADER = {
   backHref: '/work-items',
   backText: 'Applications',
   applicationRef: 'IYC-ORS-2026-00001',
-  caption: 'SUB-2026-0001'
+  caption: 'Submission reference SUB-2026-0001'
 }
 
 function metaValue(header, key) {
@@ -76,7 +76,7 @@ describe('RA-739 / RA-495: add-ORS case header', () => {
   test('titles with the site, under the shared submission reference caption (RA-936), with no organisation', () => {
     const header = headerFor(addOrs())
     expect(header).toMatchObject(SHARED_HEADER)
-    expect(header.caption).toBe('SUB-2026-0001')
+    expect(header.caption).toBe('Submission reference SUB-2026-0001')
     expect(header.title).toBe('Denmark PR (007)')
     expect(header.organisationName).toBeUndefined()
     expect(header.organisationId).toBeUndefined()

@@ -571,7 +571,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect($('[data-testid="add-overseas-site-detail"]')).toHaveLength(1)
       // RA-936: the submission reference is captioned under the breadcrumb.
       expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-        'SUB-2026-0001'
+        'Submission reference SUB-2026-0001'
       )
       expect(squash($('[data-testid="case-header-title"]').text())).toBe(
         'Denmark PR (007)'
@@ -704,7 +704,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       const $ = cheerio.load(result)
 
       expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-        'SUB-2026-0009'
+        'Submission reference SUB-2026-0009'
       )
       expect($('[data-testid="case-header-accreditation-ref"]').text()).toBe(
         'RA-000000001'
@@ -3512,7 +3512,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       const $ = cheerio.load(result)
       // RA-936: every tab captions the submission reference.
       expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-        'SUB-2026-0001'
+        'Submission reference SUB-2026-0001'
       )
       expect($('[data-testid="case-header-accreditation-ref"]').text()).toBe(
         'IYC-ORS-2026-00001'

@@ -233,7 +233,7 @@ describe('RA-770: the Related change requests tab', () => {
     const { $ } = await get()
 
     expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
-      'SUB-2026-0001'
+      'Submission reference SUB-2026-0001'
     )
   })
 
