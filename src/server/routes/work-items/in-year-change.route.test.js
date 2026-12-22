@@ -556,11 +556,14 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       return cheerio.load(result)
     }
 
-    test('titles the header with the site and ORS id, with no reference caption', async () => {
+    test('titles the header with the site and ORS id, under the submission reference caption', async () => {
       const $ = await detailPage(anAddOrsItem())
 
       expect($('[data-testid="add-overseas-site-detail"]')).toHaveLength(1)
-      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      // RA-936: the submission reference is captioned under the breadcrumb.
+      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
+        'SUB-2026-0001'
+      )
       expect(squash($('[data-testid="case-header-title"]').text())).toBe(
         'Denmark PR (007)'
       )
@@ -578,6 +581,19 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         'GreenLoop Recovery'
       )
       expect($('[data-testid="case-header"]').text()).not.toContain('123001')
+    })
+
+    // RA-936 AC4: a work item stored before RA-739 has no submission
+    // reference, so it has no caption; the breadcrumb is unchanged.
+    test('has no caption when the work item has no submission reference', async () => {
+      const item = anAddOrsItem()
+      delete item.payload.submissionReference
+      const $ = await detailPage(item)
+
+      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      expect($('[data-testid="case-header-accreditation-ref"]').text()).toBe(
+        'IYC-ORS-2026-00001'
+      )
     })
 
     test('shows the eight meta items, in the order re-accreditation shares, with the site charge', async () => {
@@ -666,6 +682,27 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(tabs($)).toEqual(addOrsTabs('application-summary'))
       expect($('[data-testid="re-accreditation-detail"]')).toHaveLength(0)
       expect($('[data-testid="work-item-actions"]')).toHaveLength(0)
+    })
+
+    test('RA-936: captions a re-accreditation with its submission reference', async () => {
+      const item = aReAccreditationItem()
+      item.payload.submissionReference = 'SUB-2026-0009'
+      getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+      const { result } = await server.inject({
+        method: 'GET',
+        url: `/work-items/${RE_ACCREDITATION_ID}`
+      })
+      const $ = cheerio.load(result)
+
+      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
+        'SUB-2026-0009'
+      )
+      expect($('[data-testid="case-header-accreditation-ref"]').text()).toBe(
+        'RA-000000001'
+      )
+      expect($('[data-testid="case-header-org-name"]').text()).toBe(
+        'Acme Recycling'
+      )
     })
 
     test('keeps the re-accreditation header and tabs unchanged', async () => {
@@ -2105,6 +2142,14 @@ describe('RA-739 / RA-495: in-year change applications', () => {
               .text()
           )
         ).toBe('Application reference: IYC-ORS-2026-00001')
+        // RA-936 / RA-937: then the submission reference, refusals included.
+        expect(
+          squash(
+            banner
+              .find('[data-testid="standard-lifecycle-submission-reference"]')
+              .text()
+          )
+        ).toBe('Submission reference: SUB-2026-0001')
         // No accreditation number is minted for an add-ORS approval.
         expect(
           $(
@@ -2759,11 +2804,54 @@ describe('RA-739 / RA-495: in-year change applications', () => {
               .text()
           )
         ).toBe('Application reference: IYC-ORS-2026-00001')
+        // RA-936: then the submission reference.
+        expect(
+          squash(banner.find('.govuk-notification-banner__content').text())
+        ).toContain(
+          'Application reference: IYC-ORS-2026-00001 Submission reference: SUB-2026-0001'
+        )
+        expect(
+          squash(
+            banner
+              .find(
+                '[data-testid="work-item-flash-banner-submission-reference"]'
+              )
+              .text()
+          )
+        ).toBe('Submission reference: SUB-2026-0001')
         // Status unchanged and the next step is still Confirm applicant contact.
         expect($('[data-testid="confirm-applicant-contact-cta"]')).toHaveLength(
           1
         )
         expect(applyWorkItemAction).not.toHaveBeenCalled()
+      })
+
+      // RA-936 AC4: a work item stored before RA-739 has no submission
+      // reference, so the Updated banner has no line for it.
+      test('the Updated banner has no submission reference line when the work item has none', async () => {
+        const item = anApprovedItem()
+        delete item.payload.submissionReference
+        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+        changeValidFromWorkItem.mockResolvedValue({ ok: true, workItem: item })
+
+        const $ = await followRedirect(await post(dateBody('2', '4', '2026')))
+
+        const banner = $('[data-testid="work-item-flash-banner"]')
+        expect(
+          squash(
+            banner
+              .find(
+                '[data-testid="work-item-flash-banner-application-reference"]'
+              )
+              .text()
+          )
+        ).toBe('Application reference: IYC-ORS-2026-00001')
+        expect(
+          banner.find(
+            '[data-testid="work-item-flash-banner-submission-reference"]'
+          )
+        ).toHaveLength(0)
+        expect(banner.text()).not.toContain('Submission reference')
       })
 
       // Figma: the Updated banner is the only one on the summary after a save.
@@ -3246,7 +3334,10 @@ describe('RA-739 / RA-495: in-year change applications', () => {
 
       expect(statusCode).toBe(statusCodes.ok)
       const $ = cheerio.load(result)
-      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      // RA-936: every tab captions the submission reference.
+      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
+        'SUB-2026-0001'
+      )
       expect($('[data-testid="case-header-accreditation-ref"]').text()).toBe(
         'IYC-ORS-2026-00001'
       )

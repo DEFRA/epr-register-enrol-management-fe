@@ -186,11 +186,14 @@ describe('RA-813: ORS withdrawal applications', () => {
   })
 
   describe('detail page (AC1, AC2)', () => {
-    test('has the reference in the breadcrumb only and "-" for the charge, with no location or submission date', async () => {
+    test('has the submission reference caption and "-" for the charge, with no location or submission date', async () => {
       const $ = await detailPage()
 
       expect($('[data-testid="withdraw-overseas-site-detail"]')).toHaveLength(1)
-      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      // RA-936: the submission reference is captioned under the breadcrumb.
+      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
+        'SUB-2026-0003'
+      )
       expect(
         squash($('[data-testid="case-header-accreditation-ref"]').text())
       ).toBe('IYC-ORS-2026-00005')
@@ -637,6 +640,12 @@ describe('RA-813: ORS withdrawal applications', () => {
           $('[data-testid="standard-lifecycle-application-reference"]').text()
         )
       ).toBe('Application reference: IYC-ORS-2026-00005')
+      // RA-936: then the submission reference.
+      expect(
+        squash(
+          $('[data-testid="standard-lifecycle-submission-reference"]').text()
+        )
+      ).toBe('Submission reference: SUB-2026-0003')
       expect(squash($('[data-testid="change-valid-from-link"]').text())).toBe(
         'Change valid to date'
       )
@@ -677,6 +686,12 @@ describe('RA-813: ORS withdrawal applications', () => {
           $('[data-testid="standard-lifecycle-application-reference"]').text()
         )
       ).toBe('Application reference: IYC-ORS-2026-00005')
+      // RA-937: a refusal shows both references.
+      expect(
+        squash(
+          $('[data-testid="standard-lifecycle-submission-reference"]').text()
+        )
+      ).toBe('Submission reference: SUB-2026-0003')
       expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
       expect($('[data-testid="change-valid-from-link"]')).toHaveLength(0)
     })

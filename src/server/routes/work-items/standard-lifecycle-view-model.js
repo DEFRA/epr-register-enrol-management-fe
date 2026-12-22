@@ -131,6 +131,8 @@ export function buildStandardLifecycleFields({
   const isPendingContact = PENDING_CONTACT_STATE_IDS.has(workItem.stateId)
   const pendingContactCopy = pendingContactCopyFor(typeId, workItem.stateId)
   const applicationReference = source?.payload?.applicationReference ?? null
+  // RA-936 / RA-937. A work item stored before RA-739 has none.
+  const submissionReference = source?.payload?.submissionReference ?? null
 
   return {
     isPendingContact,
@@ -139,7 +141,8 @@ export function buildStandardLifecycleFields({
       ? {
           ...pendingContactCopy,
           accreditationId,
-          ...(applicationReference ? { applicationReference } : {})
+          ...(applicationReference ? { applicationReference } : {}),
+          ...(submissionReference ? { submissionReference } : {})
         }
       : null,
     approvalSummary: buildApprovalSummary(workItem, source),

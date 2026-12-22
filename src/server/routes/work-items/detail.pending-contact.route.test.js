@@ -146,6 +146,38 @@ describe('RA-527: detail page while an approval is pending applicant contact', (
     ).toBe(ACCREDITATION_ID)
   })
 
+  test('RA-936: the banner shows the submission reference after the application reference', async () => {
+    const item = aPendingContactItem()
+    item.payload.submissionReference = 'SUB-2026-0527'
+    const $ = await renderDetail({ workItem: item })
+
+    const banner = $(
+      '[data-testid="standard-lifecycle-pending-contact-banner"]'
+    )
+    expect(
+      squash(banner.find('.govuk-notification-banner__content').text())
+    ).toContain(
+      'Application reference: RA-000000527 Submission reference: SUB-2026-0527'
+    )
+    const line = banner.find(
+      '[data-testid="standard-lifecycle-submission-reference"]'
+    )
+    expect(squash(line.text())).toBe('Submission reference: SUB-2026-0527')
+    expect(line.find('strong').text()).toBe('SUB-2026-0527')
+  })
+
+  test('RA-936: the banner has no submission reference line when the work item has none', async () => {
+    const $ = await renderDetail()
+
+    const banner = $(
+      '[data-testid="standard-lifecycle-pending-contact-banner"]'
+    )
+    expect(
+      banner.find('[data-testid="standard-lifecycle-submission-reference"]')
+    ).toHaveLength(0)
+    expect(banner.text()).not.toContain('Submission reference')
+  })
+
   test('the banner is persistent: it shows on every visit, not from a flash', async () => {
     await renderDetail()
     const $ = await renderDetail()

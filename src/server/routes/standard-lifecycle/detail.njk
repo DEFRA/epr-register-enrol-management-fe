@@ -40,6 +40,7 @@
 {# "Updated") takes its place for the render that shows it.               #}
 {# RA-932 section 4: every type shows "Application reference: …" under    #}
 {# the text (below re-accreditation's accreditation ID).                  #}
+{# RA-936 / RA-937: then "Submission reference: …", when it has one.      #}
 {% block typeBanners %}
   {% if workItem.pendingContactBanner and not (flashBanner and flashBanner.replacesPendingContactBanner) %}
     {% set pendingContactHtml %}
@@ -49,6 +50,9 @@
       {% endif %}
       {% if workItem.pendingContactBanner.applicationReference %}
         <p class="govuk-body" data-testid="standard-lifecycle-application-reference">Application reference: <strong>{{ workItem.pendingContactBanner.applicationReference }}</strong></p>
+      {% endif %}
+      {% if workItem.pendingContactBanner.submissionReference %}
+        <p class="govuk-body" data-testid="standard-lifecycle-submission-reference">Submission reference: <strong>{{ workItem.pendingContactBanner.submissionReference }}</strong></p>
       {% endif %}
     {% endset %}
     {{ govukNotificationBanner({

@@ -176,9 +176,10 @@ never from a check on its category:
   from the fields every header shares. The ORS cases' (add-ORS and ORS
   update) build theirs with the shared `routes/work-items/ors-case-header.js`:
   the site name and ORS id as the title and two rows of four meta items
-  (RA-495). No ORS header has a caption: the breadcrumb has the reference
-  (user, 2026-11-19 for add-ORS, 2026-12-09 for the rest, in place of RA-782
-  AC1's caption). No case header shows the
+  (RA-495). Every type's header, whoever builds it, has the submission
+  reference (`payload.submissionReference`) as its caption under the
+  breadcrumb, from the shared fields (RA-936); a work item stored before
+  RA-739 has none, so no caption. No case header shows the
   site's location, which every ORS Application summary has, or Submitted by
   and Submitted on, so every header keeps to two rows (user, 2026-12-09).
   Every work item page builds its header from a work item passed
@@ -271,8 +272,8 @@ always "Add registered ORS to accreditation".
 RA-659. The New registered ORS type (`add-new-overseas-site/module.js`,
 management-be's `add-new-overseas-site`) labels each item "New registered
 ORS", or "New approved ORS" when its site's `selected` is true (RA-667).
-Its card is the ORS card; its header is the ORS case header (no caption, as
-the breadcrumb has the reference) with the Registration number and "-" for
+Its card is the ORS card; its header is the ORS case header (the submission
+reference caption, RA-936) with the Registration number and "-" for
 the charge and payment date
 (a New approved ORS has the Accreditation number and its own charge and
 payment date). Its tabs are the four ORS tabs (RA-797): the Application summary

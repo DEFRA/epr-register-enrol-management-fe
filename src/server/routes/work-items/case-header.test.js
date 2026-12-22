@@ -133,6 +133,22 @@ describe('#buildCaseHeader (RA-295 AC01)', () => {
     expect(metaValue(header, 'payment-date')).toBe('Not received')
   })
 
+  // RA-936. The submission reference the operator quotes is the caption.
+  test('captions the submission reference', () => {
+    const header = buildCaseHeader({
+      workItem: {
+        ...workItem,
+        payload: { ...workItem.payload, submissionReference: 'SUB-2026-0001' }
+      }
+    })
+    expect(header.caption).toBe('SUB-2026-0001')
+    expect(header.applicationRef).toBe('RA-2026-00001')
+  })
+
+  test('has no caption when the work item has no submission reference (stored before RA-739)', () => {
+    expect(buildCaseHeader({ workItem })).not.toHaveProperty('caption')
+  })
+
   // Duly making records no amount paid, so the charge shows from submission
   // and the payment date alone says whether it has been paid.
   test('shows the charge before the item is paid', () => {
@@ -419,13 +435,17 @@ describe("RA-739: a type's own header and tabs", () => {
         id: 'w-1',
         typeId: 'add-overseas-site',
         stateId: 'submitted',
-        payload: { site: { siteName: 'Denmark PR' } }
+        payload: {
+          submissionReference: 'SUB-2026-0001',
+          site: { siteName: 'Denmark PR' }
+        }
       })
     })
     expect(header).toMatchObject({
       backHref: '/work-items',
       backText: 'Applications',
       applicationRef: 'w-1',
+      caption: 'SUB-2026-0001',
       title: 'Denmark PR'
     })
   })

@@ -5,7 +5,8 @@ import { buildWithdrawOverseasSiteHeader } from './case-header.js'
 const SHARED_HEADER = {
   backHref: '/work-items',
   backText: 'Applications',
-  applicationRef: 'IYC-ORS-2026-00004'
+  applicationRef: 'IYC-ORS-2026-00004',
+  caption: 'SUB-2026-0004'
 }
 
 function headerFor(payload, workItem = {}) {
@@ -28,10 +29,10 @@ function metaValue(header, key) {
 }
 
 describe('RA-813: ORS withdrawal case header', () => {
-  test('AC1: titles with "Site name (ORS ID)", with no caption (the breadcrumb has the reference)', () => {
+  test('AC1: titles with "Site name (ORS ID)", under the shared submission reference caption (RA-936)', () => {
     const header = headerFor({ site: { siteName: 'Denmark PR', orsId: '7' } })
 
-    expect(header.caption).toBeUndefined()
+    expect(header.caption).toBe('SUB-2026-0004')
     expect(header.applicationRef).toBe('IYC-ORS-2026-00004')
     expect(header.title).toBe('Denmark PR (7)')
   })

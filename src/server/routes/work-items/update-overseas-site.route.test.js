@@ -401,11 +401,14 @@ describe('RA-767 / RA-782: ORS update applications', () => {
   })
 
   describe('detail page', () => {
-    test('has the add-ORS header, the reference in the breadcrumb only, "-" for the charge and payment date, and no location', async () => {
+    test('has the add-ORS header, the submission reference caption, "-" for the charge and payment date, and no location', async () => {
       const $ = await detailPage()
 
       expect($('[data-testid="update-overseas-site-detail"]')).toHaveLength(1)
-      expect($('[data-testid="case-header-caption"]')).toHaveLength(0)
+      // RA-936: the submission reference is captioned under the breadcrumb.
+      expect(squash($('[data-testid="case-header-caption"]').text())).toBe(
+        'SUB-2026-0002'
+      )
       expect(
         squash($('[data-testid="case-header-accreditation-ref"]').text())
       ).toBe('IYC-ORS-2026-00004')
