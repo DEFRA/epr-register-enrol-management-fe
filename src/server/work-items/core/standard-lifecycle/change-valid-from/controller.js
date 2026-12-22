@@ -45,7 +45,10 @@ import {
 } from './eligibility.js'
 import { formatIsoDate } from '../../format-iso-date.js'
 import { isGranted } from '../states.js'
-import { submissionReferenceCaption } from '../submission-caption.js'
+import {
+  submissionReferenceCaption,
+  submissionReferenceOf
+} from '../submission-caption.js'
 import {
   REASON_ANCHOR,
   REASON_ID,
@@ -108,10 +111,6 @@ function flashBanner(request, banner) {
 
 function applicationRefOf(workItem) {
   return workItem?.payload?.applicationReference ?? null
-}
-
-function submissionRefOf(workItem) {
-  return workItem?.payload?.submissionReference ?? null
 }
 
 function renderNotFound(h, id) {
@@ -211,7 +210,7 @@ function successBanner(typeId, isoDate, workItem) {
     applicationReference: applicationRefOf(workItem),
     // RA-936: and its submission reference, when it has one (none before
     // RA-739); the banner leaves out a null one.
-    submissionReference: submissionRefOf(workItem),
+    submissionReference: submissionReferenceOf(workItem),
     // It already says the applicant needs contacting, so it stands in for
     // the pending-contact banner on the render that shows it.
     replacesPendingContactBanner: true
