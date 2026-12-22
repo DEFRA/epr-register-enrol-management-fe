@@ -202,6 +202,15 @@ function squash(text) {
   return text.replace(/\s+/g, ' ').trim()
 }
 
+// RA-936 (B1): an action page shows the submission reference as its own
+// caption line, directly under the "Application reference" caption.
+function expectSubmissionCaption($, text) {
+  const line = $('[data-testid="app-heading-secondary-caption"]')
+  expect(squash(line.text())).toBe(text)
+  expect(line.attr('class')).toBe('govuk-caption-m')
+  expect(line.prev().attr('data-testid')).toBe('app-heading-caption')
+}
+
 const NO_VALUE = '-'
 
 /** The case tabs as rendered; the active tab has no link. */
@@ -1504,6 +1513,29 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       }
     )
 
+    // RA-936 (B1): the submission reference is the next line under the
+    // Application reference, in the same caption style.
+    test('the page shows the submission reference under the application reference', async () => {
+      getWorkItem.mockResolvedValue({ ok: true, workItem: anAddOrsItem() })
+      getDulyMakeDetails.mockResolvedValue(details())
+
+      const $ = await dulyMakePage()
+
+      expectSubmissionCaption($, 'Submission reference SUB-2026-0001')
+    })
+
+    test('the page has no submission reference line when the work item has none', async () => {
+      const item = anAddOrsItem()
+      delete item.payload.submissionReference
+      getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+      getDulyMakeDetails.mockResolvedValue(details())
+
+      const $ = await dulyMakePage()
+
+      expect($('[data-testid="app-heading-caption"]')).toHaveLength(1)
+      expect($('[data-testid="app-heading-secondary-caption"]')).toHaveLength(0)
+    })
+
     // RA-893: the other change requests from the same submission are on the
     // Related change applications tab, not the Duly make page.
     test('the page does not list the other change requests from the same submission', async () => {
@@ -1599,6 +1631,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       const $ = cheerio.load(result)
       expect($('[data-testid="duly-making-error-summary"]')).toHaveLength(1)
       expect($('[data-testid="duly-making-related"]')).toHaveLength(0)
+      expectSubmissionCaption($, 'Submission reference SUB-2026-0001')
       expect(dulyMakeWorkItem).not.toHaveBeenCalled()
     })
 
@@ -1827,6 +1860,40 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         )
       }
     )
+
+    // RA-936 (B1): the submission reference is the next line under the
+    // Application reference, in the same caption style.
+    test('the Make determination page shows the submission reference under the application reference', async () => {
+      getWorkItem.mockResolvedValue({
+        ok: true,
+        workItem: anItemIn('assessment-started')
+      })
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: DECISION_URL
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      expectSubmissionCaption(
+        cheerio.load(result),
+        'Submission reference SUB-2026-0001'
+      )
+    })
+
+    test('the Make determination page has no submission reference line when the work item has none', async () => {
+      const item = anItemIn('assessment-started')
+      delete item.payload.submissionReference
+      getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+      const { result, statusCode } = await server.inject({
+        method: 'GET',
+        url: DECISION_URL
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="app-heading-caption"]')).toHaveLength(1)
+      expect($('[data-testid="app-heading-secondary-caption"]')).toHaveLength(0)
+    })
 
     test.each(['duly-made', 'assessment-started'])(
       'a %s application offers Make Determination and nothing else',
@@ -2116,6 +2183,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       const $ = cheerio.load(result)
       expect($('[data-testid="log-decision-error-summary"]')).toHaveLength(1)
       expect($('[data-testid="decision-error"]')).toHaveLength(1)
+      expectSubmissionCaption($, 'Submission reference SUB-2026-0001')
       expect(recordWorkItemDecision).not.toHaveBeenCalled()
     })
 
@@ -2183,9 +2251,27 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
         'Application reference IYC-ORS-2026-00001'
       )
+      // RA-936 (B1): then the submission reference, same caption style.
+      expectSubmissionCaption($, 'Submission reference SUB-2026-0001')
       expect($('[data-testid="confirm-contact-form"]').attr('action')).toBe(
         CONFIRM_URL
       )
+    })
+
+    test('the Confirm applicant contact page has no submission reference line when the work item has none', async () => {
+      const item = anItemIn('approved-pending-contact')
+      delete item.payload.submissionReference
+      getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+
+      const { statusCode, result } = await server.inject({
+        method: 'GET',
+        url: CONFIRM_URL
+      })
+
+      expect(statusCode).toBe(statusCodes.ok)
+      const $ = cheerio.load(result)
+      expect($('[data-testid="app-heading-caption"]')).toHaveLength(1)
+      expect($('[data-testid="app-heading-secondary-caption"]')).toHaveLength(0)
     })
 
     test('the Confirm applicant contact page is refused before a determination', async () => {
@@ -2252,6 +2338,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect($('[data-testid="confirm-contact-form"]').attr('action')).toBe(
         CONFIRM_URL
       )
+      expectSubmissionCaption($, 'Submission reference SUB-2026-0001')
     })
 
     test.each([
@@ -2505,6 +2592,8 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         expect(squash($('[data-testid="app-heading-caption"]').text())).toBe(
           'Application reference IYC-ORS-2026-00001'
         )
+        // RA-936 (B1): then the submission reference, same caption style.
+        expectSubmissionCaption($, 'Submission reference SUB-2026-0001')
         expect($('.govuk-breadcrumbs a').first().text()).toBe('Work items')
         expect(squash($('.govuk-breadcrumbs').text())).toBe(
           'Work items IYC-ORS-2026-00001 Change valid from date'
@@ -2530,6 +2619,23 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         // No client-side JavaScript of its own: Cancel is a link, Save a
         // plain form post.
         expect($('[data-testid="change-valid-from-form"] script')).toHaveLength(
+          0
+        )
+      })
+
+      test('has no submission reference line when the work item has none', async () => {
+        const item = anApprovedItem()
+        delete item.payload.submissionReference
+        getWorkItem.mockResolvedValue({ ok: true, workItem: item })
+        const { result, statusCode } = await server.inject({
+          method: 'GET',
+          url: CHANGE_URL
+        })
+
+        expect(statusCode).toBe(statusCodes.ok)
+        const $ = cheerio.load(result)
+        expect($('[data-testid="app-heading-caption"]')).toHaveLength(1)
+        expect($('[data-testid="app-heading-secondary-caption"]')).toHaveLength(
           0
         )
       })
@@ -2705,6 +2811,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
           squash($('[data-testid="change-valid-from-error-summary"]').text())
         ).toContain('Enter a reason for the valid from date change')
         expect($('#effective-date-day').val()).toBe('1')
+        expectSubmissionCaption($, 'Submission reference SUB-2026-0001')
         expect($('#effective-date-year').val()).toBe('2026')
         expect(changeValidFromWorkItem).not.toHaveBeenCalled()
       })

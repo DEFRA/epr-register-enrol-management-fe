@@ -45,6 +45,7 @@ import {
 } from './eligibility.js'
 import { formatIsoDate } from '../../format-iso-date.js'
 import { isGranted } from '../states.js'
+import { submissionReferenceCaption } from '../submission-caption.js'
 import {
   REASON_ANCHOR,
   REASON_ID,
@@ -175,6 +176,7 @@ function renderForm(
       dateLabelLower: lower,
       breadcrumbs: breadcrumbs(id, applicationRef, pageTitle),
       workItem: { id, applicationRef },
+      submissionCaption: submissionReferenceCaption(workItem),
       currentValidFromDate: readValidFromDate(workItem)?.display ?? null,
       dateInputId: EFFECTIVE_DATE_ID,
       reasonId: REASON_ID,

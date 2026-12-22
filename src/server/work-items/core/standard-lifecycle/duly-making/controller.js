@@ -45,6 +45,7 @@ import {
 } from '#/server/common/helpers/format/charge-amount.js'
 
 import { hasBeenDulyMade } from '../states.js'
+import { submissionReferenceCaption } from '../submission-caption.js'
 import {
   DULY_MAKE_PAGE,
   getStandardLifecycle,
@@ -152,6 +153,7 @@ function renderForm(
     typeId,
     id,
     applicationRef,
+    submissionCaption = null,
     paymentDetails,
     dulyMakeDetails,
     values = { day: '', month: '', year: '' },
@@ -168,6 +170,7 @@ function renderForm(
       heading: HEADING,
       breadcrumbs: breadcrumbs(id, applicationRef),
       workItem: { id, applicationRef },
+      submissionCaption,
       paymentDetails,
       takesPaymentDate: dulyMakeDetails.takesPaymentDate,
       dateInputId: PAYMENT_DATE_ID,
@@ -283,6 +286,7 @@ export function makeShowDulyMakingController({ typeId }) {
         typeId,
         id,
         applicationRef: applicationRefOf(workItem),
+        submissionCaption: submissionReferenceCaption(workItem),
         paymentDetails:
           cardPaymentDetails(dulyMakeDetails) ??
           buildPaymentDetails(
@@ -446,6 +450,9 @@ async function renderInvalid(
     typeId,
     id,
     applicationRef: item.ok ? applicationRefOf(item.workItem) : null,
+    submissionCaption: item.ok
+      ? submissionReferenceCaption(item.workItem)
+      : null,
     paymentDetails:
       cardPaymentDetails(dulyMakeDetails) ??
       (item.ok

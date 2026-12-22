@@ -345,7 +345,8 @@ export const myType = {
     // "Submission reference: {submissionReference}" when the work item has
     // one; the Duly make, Make determination, Confirm applicant contact and
     // Change valid from date pages are captioned "Application reference
-    // {applicationReference}" only, with no submission reference.)
+    // {applicationReference}", then (RA-936 B1) "Submission reference
+    // {submissionReference}" on the line under it when the work item has one.)
     approvalSummary: true
     // No payment-date setting (RA-659 / RA-893): management-be's
     // `takesPaymentDate` on `GET /work-items/{id}/duly-make` decides, true

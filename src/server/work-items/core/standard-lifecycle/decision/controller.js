@@ -38,6 +38,7 @@ import {
   isValidDecisionOutcome
 } from './eligibility.js'
 import { isContacted, isPendingContact } from '../states.js'
+import { submissionReferenceCaption } from '../submission-caption.js'
 import {
   DECISION_PAGE,
   clearsDateOnRefusal,
@@ -207,6 +208,7 @@ export function makeShowDecisionController({ typeId }) {
         heading: PAGE_HEADING,
         breadcrumbs: breadcrumbs(id, applicationRef),
         workItem: { ...workItem, applicationRef },
+        submissionCaption: submissionReferenceCaption(workItem),
         formAction: decisionHref(typeId, id),
         cancelHref: detailHref(id),
         values: {
@@ -496,6 +498,7 @@ function renderWithErrors(
       heading: PAGE_HEADING,
       breadcrumbs: breadcrumbs(id, applicationRef),
       workItem: { ...workItem, applicationRef },
+      submissionCaption: submissionReferenceCaption(workItem),
       formAction: decisionHref(typeId, id),
       cancelHref: detailHref(id),
       decisionNoteMaxLength: DECISION_NOTE_MAX_LENGTH,

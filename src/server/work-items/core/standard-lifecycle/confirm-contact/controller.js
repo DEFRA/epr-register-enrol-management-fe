@@ -37,6 +37,7 @@ import {
   getStandardLifecycle,
   lifecyclePageHref
 } from '../lifecycle.js'
+import { submissionReferenceCaption } from '../submission-caption.js'
 import { createConfirmContactService } from './service.js'
 
 const VIEW_PATH = 'standard-lifecycle/confirm-contact/index'
@@ -161,6 +162,7 @@ function pageView(
     pageTitle: hasError ? `Error: ${PAGE_TITLE}` : PAGE_TITLE,
     heading: PAGE_TITLE,
     caption: captionFor(applicationRef),
+    submissionCaption: submissionReferenceCaption(workItem),
     breadcrumbs: [
       { text: 'Work items', href: WORK_ITEMS_HREF },
       { text: applicationRef ?? 'Work item', href: detailHref(id) },
