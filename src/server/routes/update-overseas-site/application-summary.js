@@ -114,6 +114,8 @@ const EDITABLE_DETAILS = [
 
 const REPATRIATED_LOADS = 'repatriated-loads'
 
+const RECYCLING_OPERATION = 'recycling-operation'
+
 /**
  * The same details by `SITE_FIELDS` key. The location row is the address,
  * which is editable, plus the country, which is not: its country comes from
@@ -135,7 +137,7 @@ const EDITABLE_KEYS = new Set([
  * update adds that value, and never in `previous`.
  */
 const ADDABLE_KEYS = new Map([
-  ['recycling-operation', ['operationCodes']],
+  [RECYCLING_OPERATION, ['operationCodes']],
   ['basel-codes', ['code1', 'code2', 'code3']],
   ['conditions-of-export', ['conditionsOfExport']]
 ])
@@ -153,7 +155,7 @@ const REGISTERED_DETAILS = [
 const REGISTERED_KEYS = new Set([
   ...EDITABLE_KEYS,
   'coordinates',
-  'recycling-operation'
+  RECYCLING_OPERATION
 ])
 
 /** The design's groups, as the operator's journey has them. */
@@ -172,7 +174,7 @@ const GROUPS = [
     key: 'operations',
     title: 'Operations',
     keys: [
-      'recycling-operation',
+      RECYCLING_OPERATION,
       'basel-codes',
       REPATRIATED_LOADS,
       'conditions-of-export'
