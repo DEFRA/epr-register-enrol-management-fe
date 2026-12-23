@@ -10,7 +10,7 @@ on:
       - synchronize
       - ready_for_review
 
-# A new push cancels this PR's run for the outdated commit.
+# Cancel runs for outdated commits to free runners and CI minutes.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
