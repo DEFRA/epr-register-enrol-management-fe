@@ -761,18 +761,18 @@ describe('RA-813: ORS withdrawal applications', () => {
       expect($('[data-testid="application-valid-to"]')).toHaveLength(0)
     })
 
-    // RA-932 section 4: the one-time "Applicant contacted" banner says the site
-    // has left the accreditation; the refusal's copy is unchanged.
+    // RA-948 AC8: the one-time "Applicant contacted" banner says whether the
+    // site has left the accreditation.
     test.each([
       [
         'approved-pending-contact',
         'approved',
-        'The applicant has been contacted and the overseas reprocessing site has been withdrawn from their accreditation.'
+        'The applicant has been contacted. The overseas reprocessing site has been withdrawn from their accreditation.'
       ],
       [
         'rejected-pending-contact',
         'rejected',
-        'The applicant has been contacted and the overseas reprocessing site stays on their accreditation.'
+        'The applicant has been contacted. The overseas reprocessing site has not been withdrawn from their accreditation.'
       ]
     ])(
       'confirming contact on a %s withdrawal says what happened to the ORS',

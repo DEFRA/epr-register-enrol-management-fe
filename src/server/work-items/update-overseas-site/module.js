@@ -6,7 +6,10 @@ import { buildOrsContinueReviewRoutes } from '../core/continue-review/ors-routes
 import { buildUpdateOverseasSiteSummary } from '#/server/routes/update-overseas-site/application-summary.js'
 import { buildUpdateOverseasSiteHeader } from '#/server/routes/update-overseas-site/case-header.js'
 import { describeCardSite } from '../core/ors-card-site.js'
-import { describeOrsRequestType } from '../core/ors-request-type.js'
+import {
+  describeOrsRequestType,
+  isApprovedOrs
+} from '../core/ors-request-type.js'
 import {
   ACCREDITATION_SUMMARY_TAB_KEY,
   APPLICATION_HISTORY_TAB_KEY,
@@ -64,7 +67,7 @@ export const updateOverseasSiteType = {
   // there is one to summarise. A registered ORS's update is of the
   // registration, whether or not the operator is accredited, so there is
   // none: the same rule as the case header's registration number (RA-683).
-  hasAccreditation: (payload) => payload?.site?.selected !== false,
+  hasAccreditation: (payload) => isUpdateOfApprovedOrs(payload),
   buildApplicationSummary: buildUpdateOverseasSiteSummary,
   describeCardSite,
   cardAlwaysShowsSubmittedOn: true,
@@ -77,18 +80,52 @@ export const updateOverseasSiteType = {
     // details to read (no `readPaymentDetails`). Duly make asks for no
     // payment date and shows the charge and payment reference as "-" because
     // the charge is 0 (RA-659: management-be's `takesPaymentDate`).
-    // Provisional copy: not in the design, pending content design review.
-    contactConfirmedBanners: {
-      approved: {
-        title: 'Applicant contacted',
-        text: "The applicant has been contacted and the overseas reprocessing site's details have been updated on their accreditation."
-      },
-      rejected: {
-        title: 'Applicant contacted',
-        text: "The applicant has been contacted and the overseas reprocessing site's details stay as they were."
-      }
-    }
+    // RA-948 AC8: an approved ORS's update is to the accreditation, a
+    // registered ORS's to the registration, as the request type label reads.
+    contactConfirmedBanners: (workItem) =>
+      isUpdateOfApprovedOrs(workItem?.payload)
+        ? UPDATE_APPROVED_ORS_BANNERS
+        : UPDATE_REGISTERED_ORS_BANNERS
   }
+}
+
+const APPLICANT_CONTACTED = 'Applicant contacted'
+
+const UPDATE_REGISTERED_ORS_BANNERS = Object.freeze({
+  approved: {
+    title: APPLICANT_CONTACTED,
+    text: 'The applicant has been contacted. The overseas reprocessing site details have been updated on their registration.'
+  },
+  rejected: {
+    title: APPLICANT_CONTACTED,
+    text: 'The applicant has been contacted. The overseas reprocessing site details have not been updated on their registration.'
+  }
+})
+
+const UPDATE_APPROVED_ORS_BANNERS = Object.freeze({
+  approved: {
+    title: APPLICANT_CONTACTED,
+    text: 'The applicant has been contacted. The overseas reprocessing site details have been updated on their accreditation.'
+  },
+  rejected: {
+    title: APPLICANT_CONTACTED,
+    text: 'The applicant has been contacted. The overseas reprocessing site details have not been updated on their accreditation.'
+  }
+})
+
+// RA-683: only an approved ORS could be updated before registered ones, and
+// management-be fills a missing flag as approved, as the summary reads it.
+const UPDATE_ORS_OPTIONS = Object.freeze({ approvedWhenUnknown: true })
+
+/**
+ * Whether the update is of an approved ORS (on the accreditation) rather than
+ * a registered one; with no `selected` flag, approved.
+ *
+ * @param {object} payload work item payload
+ * @returns {boolean}
+ */
+function isUpdateOfApprovedOrs(payload) {
+  return isApprovedOrs(payload, UPDATE_ORS_OPTIONS)
 }
 
 /**
@@ -98,11 +135,7 @@ export const updateOverseasSiteType = {
  * @returns {string}
  */
 function describeRequestType(payload) {
-  // RA-683: only an approved ORS could be updated before registered ones, and
-  // management-be fills a missing flag as approved, as the summary reads it.
-  return describeOrsRequestType('Update', payload, {
-    approvedWhenUnknown: true
-  })
+  return describeOrsRequestType('Update', payload, UPDATE_ORS_OPTIONS)
 }
 
 export const updateOverseasSiteModule = {

@@ -600,12 +600,12 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
       [
         'approved-pending-contact',
         'approved',
-        'The applicant has been contacted and the overseas reprocessing site has been added to their registration.'
+        'The applicant has been contacted. The overseas reprocessing site has been added to their registration.'
       ],
       [
         'rejected-pending-contact',
         'rejected',
-        'The applicant has been contacted and the overseas reprocessing site has not been added to their registration.'
+        'The applicant has been contacted. The overseas reprocessing site has not been added to their registration.'
       ]
     ])(
       'confirming contact on a %s new ORS says what happened to the site',
@@ -1099,12 +1099,12 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
         [
           'approved-pending-contact',
           'approved',
-          'The applicant has been contacted and the overseas reprocessing site has been added to their registration and accreditation.'
+          'The applicant has been contacted. The overseas reprocessing site has been added to their registration and accreditation.'
         ],
         [
           'rejected-pending-contact',
           'rejected',
-          'The applicant has been contacted and the overseas reprocessing site has not been added to their registration or accreditation.'
+          'The applicant has been contacted. The overseas reprocessing site has not been added to their registration or accreditation.'
         ]
       ])(
         'confirming contact on a %s New approved ORS names the accreditation too',

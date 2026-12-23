@@ -129,19 +129,4 @@ describe('update-overseas-site module (RA-767 / RA-782)', () => {
     expect(standardLifecycle).not.toHaveProperty('paymentDate')
     expect(standardLifecycle.backend).toBeUndefined()
   })
-
-  test('supplies its own confirm-contact success banners', () => {
-    expect(
-      updateOverseasSiteType.standardLifecycle.contactConfirmedBanners
-    ).toEqual({
-      approved: {
-        title: 'Applicant contacted',
-        text: "The applicant has been contacted and the overseas reprocessing site's details have been updated on their accreditation."
-      },
-      rejected: {
-        title: 'Applicant contacted',
-        text: "The applicant has been contacted and the overseas reprocessing site's details stay as they were."
-      }
-    })
-  })
 })

@@ -70,17 +70,15 @@ export const withdrawOverseasSiteType = {
     // the default "Application approved" / "Application refused", as every
     // type's.
     approvalSummary: true,
-    // RA-932 section 4: the approval's copy says the site has left the
-    // accreditation. The refusal's is provisional: not in the design,
-    // pending content design review.
+    // RA-948 AC8: the copy says whether the site has left the accreditation.
     contactConfirmedBanners: {
       approved: {
         title: 'Applicant contacted',
-        text: 'The applicant has been contacted and the overseas reprocessing site has been withdrawn from their accreditation.'
+        text: 'The applicant has been contacted. The overseas reprocessing site has been withdrawn from their accreditation.'
       },
       rejected: {
         title: 'Applicant contacted',
-        text: 'The applicant has been contacted and the overseas reprocessing site stays on their accreditation.'
+        text: 'The applicant has been contacted. The overseas reprocessing site has not been withdrawn from their accreditation.'
       }
     }
   }

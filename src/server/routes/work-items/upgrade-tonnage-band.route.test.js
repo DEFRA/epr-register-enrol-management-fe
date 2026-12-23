@@ -508,7 +508,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         'approved-pending-contact',
         'approved',
         'Applicant contacted',
-        'The applicant has been contacted and the tonnage band has been updated on their accreditation.',
+        'The applicant has been contacted. The tonnage band has been updated on their accreditation.',
         'Granted',
         // RA-932 section 4: granted, the Application approval section leads the
         // tab, with no date row (it takes no date).
@@ -525,7 +525,7 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
         'rejected-pending-contact',
         'rejected',
         'Applicant contacted',
-        'The applicant has been contacted and the tonnage band stays as it was.',
+        'The applicant has been contacted. The tonnage band has not been updated on their accreditation.',
         'Refused',
         null
       ]

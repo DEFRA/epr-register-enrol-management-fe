@@ -96,8 +96,8 @@ export const addNewOverseasSiteType = {
     effectiveDate: (workItem) => isNewApprovedOrs(workItem?.payload),
     // RA-932 section 4: once granted, the Application approval section.
     approvalSummary: true,
-    // Provisional copy: not in the design, pending content design review.
-    // RA-667: a New approved ORS is added to the accreditation too.
+    // RA-948 AC8 wording. RA-667: a New approved ORS is added to the
+    // accreditation too.
     contactConfirmedBanners: (workItem) =>
       isNewApprovedOrs(workItem?.payload)
         ? NEW_APPROVED_ORS_BANNERS
@@ -110,22 +110,22 @@ const APPLICANT_CONTACTED = 'Applicant contacted'
 const NEW_REGISTERED_ORS_BANNERS = Object.freeze({
   approved: {
     title: APPLICANT_CONTACTED,
-    text: 'The applicant has been contacted and the overseas reprocessing site has been added to their registration.'
+    text: 'The applicant has been contacted. The overseas reprocessing site has been added to their registration.'
   },
   rejected: {
     title: APPLICANT_CONTACTED,
-    text: 'The applicant has been contacted and the overseas reprocessing site has not been added to their registration.'
+    text: 'The applicant has been contacted. The overseas reprocessing site has not been added to their registration.'
   }
 })
 
 const NEW_APPROVED_ORS_BANNERS = Object.freeze({
   approved: {
     title: APPLICANT_CONTACTED,
-    text: 'The applicant has been contacted and the overseas reprocessing site has been added to their registration and accreditation.'
+    text: 'The applicant has been contacted. The overseas reprocessing site has been added to their registration and accreditation.'
   },
   rejected: {
     title: APPLICANT_CONTACTED,
-    text: 'The applicant has been contacted and the overseas reprocessing site has not been added to their registration or accreditation.'
+    text: 'The applicant has been contacted. The overseas reprocessing site has not been added to their registration or accreditation.'
   }
 })
 
