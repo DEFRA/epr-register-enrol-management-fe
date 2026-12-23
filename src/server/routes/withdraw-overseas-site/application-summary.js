@@ -1,4 +1,4 @@
-import { formatFullDate } from '#/server/routes/work-items/case-header.js'
+import { formatFullDate } from '#/server/common/helpers/format/date-or-hyphen.js'
 import { effectiveDateLabel } from '#/server/work-items/core/standard-lifecycle/lifecycle.js'
 import {
   STATE_APPROVED,

@@ -1,5 +1,5 @@
 import { stateTagClass } from '#/server/work-items/core/state-badge.js'
-import { formatFullDate } from './case-header.js'
+import { formatFullDate } from '#/server/common/helpers/format/date-or-hyphen.js'
 import { DETERMINATION_MADE_ACTION } from '#/server/work-items/core/audit-log-valid-from.js'
 import { STATE_APPROVED } from '#/server/work-items/core/standard-workflow.js'
 import { evaluateChangeValidFromEligibility } from '#/server/work-items/core/standard-lifecycle/change-valid-from/eligibility.js'
@@ -9,8 +9,8 @@ import {
   CHANGE_VALID_FROM_PAGE,
   effectiveDateLabel,
   lowerCaseLabel,
-  CONFIRM_CONTACT_LINK_TEXT,
   CONFIRM_CONTACT_PAGE,
+  confirmContactBanner,
   DECISION_PAGE,
   DULY_MAKE_PAGE,
   getStandardLifecycle,
@@ -52,17 +52,16 @@ import { TERMINAL_STATE_IDS } from './assignment-view-model.js'
 // -----------------------------------------------------------------------
 
 // RA-527. The persistent banner on a determination awaiting applicant
-// contact, keyed by pending state. RA-948: the text runs into a link to the
-// Confirm applicant contact page (`linkText`, `linkHref`), which the
-// template ends with a full stop.
+// contact, keyed by pending state. RA-948: `text` is the opening clause of
+// `confirmContactBanner`'s sentence.
 const PENDING_CONTACT_BANNERS = Object.freeze({
   [STATE_APPROVED_PENDING_CONTACT]: Object.freeze({
     title: 'Application approved',
-    text: 'Contact the applicant to tell them that their application has been approved and then'
+    text: 'Contact the applicant to tell them that their application has been approved'
   }),
   [STATE_REJECTED_PENDING_CONTACT]: Object.freeze({
     title: 'Application refused',
-    text: 'Contact the applicant to tell them that their application has been refused and then'
+    text: 'Contact the applicant to tell them that their application has been refused'
   })
 })
 
@@ -148,9 +147,8 @@ export function buildStandardLifecycleFields({
     // Only an approval has an accreditation ID to show.
     pendingContactBanner: pendingContactCopy
       ? {
-          ...pendingContactCopy,
-          linkText: CONFIRM_CONTACT_LINK_TEXT,
-          linkHref: confirmContactHref,
+          title: pendingContactCopy.title,
+          ...confirmContactBanner(pendingContactCopy.text, typeId, workItem.id),
           accreditationId,
           ...(applicationReference ? { applicationReference } : {}),
           ...(submissionReference ? { submissionReference } : {})

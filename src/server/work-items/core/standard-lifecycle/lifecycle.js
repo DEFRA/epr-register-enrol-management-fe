@@ -40,7 +40,9 @@
  *     // Optional. RA-812 (the RA-795 design): the persistent pending-contact
  *     // banner's copy by outcome, `{ title, text }` each; an outcome left
  *     // out keeps the default ("Application approved" / "Application
- *     // refused"). RA-948: the text runs into the confirm-contact link.
+ *     // refused"). RA-948: `text` is the opening clause, which the banner
+ *     // continues with " and then confirm that you've contacted them."
+ *     // (`confirmContactBanner`), so it has no full stop of its own.
  *     pendingContactBanners: { approved, rejected },
  *     // Optional. RA-812 / RA-932 section 4: when true a granted case shows the
  *     // Application approval section at the top of its Application summary
@@ -69,9 +71,6 @@ import { getWorkItemType } from '../registry.js'
 export const DULY_MAKE_PAGE = 'duly-make'
 export const DECISION_PAGE = 'decision'
 export const CONFIRM_CONTACT_PAGE = 'confirm-contact'
-// RA-948. The link to the Confirm applicant contact page that ends the
-// pending-contact and Updated banners' text.
-export const CONFIRM_CONTACT_LINK_TEXT = "confirm that you've contacted them"
 // RA-800. Correct the valid from date while a determination awaits contact.
 export const CHANGE_VALID_FROM_PAGE = 'change-valid-from'
 
@@ -85,6 +84,26 @@ export const CHANGE_VALID_FROM_PAGE = 'change-valid-from'
  */
 export function lifecyclePageHref(typeId, id, page) {
   return `/work-items/${encodeURIComponent(typeId)}/${encodeURIComponent(id)}/${page}`
+}
+
+/**
+ * RA-948. The sentence of the pending-contact and Updated banners: `lead`,
+ * then " and then confirm that you've contacted them." with those last words
+ * a link to the Confirm applicant contact page. The banner renders
+ * `{text} <a href="{linkHref}">{linkText}</a>.`
+ *
+ * @param {string} lead the opening clause, e.g. "Contact the applicant to
+ *   tell them that their application has been approved"
+ * @param {string} typeId
+ * @param {string} id work item id
+ * @returns {{ text: string, linkText: string, linkHref: string }}
+ */
+export function confirmContactBanner(lead, typeId, id) {
+  return {
+    text: `${lead} and then`,
+    linkText: "confirm that you've contacted them",
+    linkHref: lifecyclePageHref(typeId, id, CONFIRM_CONTACT_PAGE)
+  }
 }
 
 /**

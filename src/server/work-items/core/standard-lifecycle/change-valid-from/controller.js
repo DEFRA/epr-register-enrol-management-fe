@@ -35,8 +35,7 @@ import {
 } from '../decision/effective-date.js'
 import {
   CHANGE_VALID_FROM_PAGE,
-  CONFIRM_CONTACT_LINK_TEXT,
-  CONFIRM_CONTACT_PAGE,
+  confirmContactBanner,
   effectiveDateLabel,
   lifecyclePageHref,
   lowerCaseLabel
@@ -206,11 +205,11 @@ function successBanner(typeId, id, isoDate, workItem) {
   return {
     type: 'success',
     title: 'Updated',
-    // RA-948: the text runs into a link to Confirm applicant contact, which
-    // the template ends with a full stop.
-    text: `${effectiveDateLabel(typeId)} updated to ${formatIsoDate(isoDate)}. Contact the applicant to tell them and then`,
-    linkText: CONFIRM_CONTACT_LINK_TEXT,
-    linkHref: lifecyclePageHref(typeId, id, CONFIRM_CONTACT_PAGE),
+    ...confirmContactBanner(
+      `${effectiveDateLabel(typeId)} updated to ${formatIsoDate(isoDate)}. Contact the applicant to tell them`,
+      typeId,
+      id
+    ),
     // RA-932 section 4: every type names the application under the banner's text.
     applicationReference: applicationRefOf(workItem),
     // RA-936: and its submission reference, when it has one (none before

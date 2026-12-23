@@ -15,6 +15,12 @@ import { tz } from '@date-fns/tz'
 export const UK_TIMEZONE = 'Europe/London'
 
 /**
+ * The GDS date format, "D MMMM YYYY" ("16 July 2026"), shared with
+ * `formatIsoDate`, which writes a calendar date with no time zone.
+ */
+export const GDS_DATE_FORMAT = 'd MMMM yyyy'
+
+/**
  * Coerce a timestamp to a Date. Accepts a Date, an ISO string, epoch
  * milliseconds, or a Mongo extended-JSON value (`{ $date: ... }`) as found in
  * work item payloads. Anything else yields an invalid Date.
@@ -75,7 +81,7 @@ export function formatDateTimeGds(value) {
  * surrounding guard.
  */
 export function formatDateGds(value) {
-  return formatDateSafely(value, 'd MMMM yyyy')
+  return formatDateSafely(value, GDS_DATE_FORMAT)
 }
 
 /**

@@ -1,0 +1,27 @@
+{# ------------------------------------------------------------------- #}
+{# RA-948. The body of the Standard-lifecycle banners that ask for      #}
+{# applicant contact: the pending-contact banner                        #}
+{# (`standard-lifecycle/detail.njk`) and RA-800's "Updated" flash       #}
+{# banner (`detail.njk`).                                               #}
+{#                                                                      #}
+{# The sentence is `text`, then, when the banner has a `linkHref`, its  #}
+{# `linkText` link and a full stop (`confirmContactBanner` builds the   #}
+{# parts). Under it the reference lines, each only when the banner      #}
+{# carries it: Accreditation ID (re-accreditation's approval), then     #}
+{# (RA-932 section 4) Application reference, then (RA-936 / RA-937)     #}
+{# Submission reference. Every line but the last has a smaller gap      #}
+{# below it. `testIds` names each part's data-testid (`link`,           #}
+{# `accreditationId`, `applicationReference`, `submissionReference`).   #}
+{# ------------------------------------------------------------------- #}
+{% macro bannerSentenceAndReferences(banner, testIds) %}
+  <p class="govuk-notification-banner__heading">{{ banner.text }}{% if banner.linkHref %} <a class="govuk-link" href="{{ banner.linkHref }}" data-testid="{{ testIds.link }}">{{ banner.linkText }}</a>.{% endif %}</p>
+  {% if banner.accreditationId %}
+    <p class="govuk-body{{ ' govuk-!-margin-bottom-1' if banner.applicationReference or banner.submissionReference }}">Accreditation ID: <strong data-testid="{{ testIds.accreditationId }}">{{ banner.accreditationId }}</strong></p>
+  {% endif %}
+  {% if banner.applicationReference %}
+    <p class="govuk-body{{ ' govuk-!-margin-bottom-1' if banner.submissionReference }}" data-testid="{{ testIds.applicationReference }}">Application reference: <strong>{{ banner.applicationReference }}</strong></p>
+  {% endif %}
+  {% if banner.submissionReference %}
+    <p class="govuk-body" data-testid="{{ testIds.submissionReference }}">Submission reference: <strong>{{ banner.submissionReference }}</strong></p>
+  {% endif %}
+{% endmacro %}

@@ -1,4 +1,4 @@
-import { formatFullDate } from '#/server/routes/work-items/case-header.js'
+import { formatFullDate } from '#/server/common/helpers/format/date-or-hyphen.js'
 import {
   STATE_APPROVED,
   STATE_APPROVED_PENDING_CONTACT

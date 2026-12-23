@@ -330,7 +330,12 @@ export const myType = {
     clearDateOnRefusal: true,
     // Optional (RA-812, the RA-795 design): the persistent pending-contact
     // banner by outcome, each `{ title, text }`. An outcome left out keeps
-    // "Application approved" / "Application refused".
+    // "Application approved" / "Application refused". RA-948: `text` is only
+    // the opening clause ("Contact the applicant to tell them that their
+    // application has been approved"), with no full stop: the banner goes on
+    // " and then confirm that you've contacted them.", those last words a
+    // link to the Confirm applicant contact page (`confirmContactBanner` in
+    // `standard-lifecycle/lifecycle.js`).
     pendingContactBanners: { approved, rejected },
     // Optional (RA-812, RA-932 section 4): when true a granted case shows the
     // Application approval section at the top of its Application summary

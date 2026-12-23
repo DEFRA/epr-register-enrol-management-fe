@@ -9,6 +9,7 @@
 {# The document and site-detail fragments are shared with the add-ORS     #}
 {# detail template (RA-739), so they live in a partial both import.        #}
 {% from "work-items/summary-macros.njk" import documentItem, newPrefix, overseasSiteList, businessPlanPair %}
+{% from "work-items/banner-macros.njk" import bannerSentenceAndReferences %}
 
 {# ---------------------------------------------------------------- #}
 {# Generic work item detail template — "Application summary" tab.     #}
@@ -58,17 +59,14 @@
   {# (RA-800's "Updated") adds "Application reference: …" beneath its text. #}
   {# RA-936: then "Submission reference: …", when the banner carries one.  #}
   {# RA-948: a banner flashed with a `linkHref` (the Updated banner) ends   #}
-  {# its text with a `linkText` link, and every reference line but the     #}
-  {# last has a smaller gap below it.                                       #}
+  {# its text with a `linkText` link (`work-items/banner-macros.njk`).      #}
   {% if flashBanner %}
     {% set flashBannerHtml %}
-      <p class="govuk-notification-banner__heading">{{ flashBanner.text }}{% if flashBanner.linkHref %} <a class="govuk-link" href="{{ flashBanner.linkHref }}" data-testid="work-item-flash-banner-link">{{ flashBanner.linkText }}</a>.{% endif %}</p>
-      {% if flashBanner.applicationReference %}
-        <p class="govuk-body{{ ' govuk-!-margin-bottom-1' if flashBanner.submissionReference }}" data-testid="work-item-flash-banner-application-reference">Application reference: <strong>{{ flashBanner.applicationReference }}</strong></p>
-      {% endif %}
-      {% if flashBanner.submissionReference %}
-        <p class="govuk-body" data-testid="work-item-flash-banner-submission-reference">Submission reference: <strong>{{ flashBanner.submissionReference }}</strong></p>
-      {% endif %}
+      {{ bannerSentenceAndReferences(flashBanner, {
+        link: "work-item-flash-banner-link",
+        applicationReference: "work-item-flash-banner-application-reference",
+        submissionReference: "work-item-flash-banner-submission-reference"
+      }) }}
     {% endset %}
     {{ govukNotificationBanner({
       type: flashBanner.type,
