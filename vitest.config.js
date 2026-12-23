@@ -1,9 +1,15 @@
+import { availableParallelism } from 'node:os'
+
 import { defineConfig, configDefaults } from 'vitest/config'
 
 export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    // RA-941: vitest starts one worker per core less one by default, so 31 on
+    // a 32-core machine (about 0.5 GB each). Capped at 8 (about 4 GB); a
+    // 4-vCPU CI runner keeps its default of 3. VITEST_MAX_WORKERS overrides.
+    maxWorkers: Math.min(8, Math.max(1, availableParallelism() - 1)),
     clearMocks: true,
     coverage: {
       provider: 'v8',

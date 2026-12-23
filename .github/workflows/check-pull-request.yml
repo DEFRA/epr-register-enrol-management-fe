@@ -10,6 +10,11 @@ on:
       - synchronize
       - ready_for_review
 
+# A new push cancels this PR's run for the outdated commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pr-validator:
     name: Run Pull Request Checks
@@ -145,7 +150,8 @@ jobs:
           git clone --branch "$HEAD_REF" --depth 1 https://github.com/DEFRA/epr-register-enrol-backend.git _operator_be
           cd _operator_be
           SHA=$(git rev-parse --short HEAD)
-          docker build -t defradigital/epr-register-enrol-backend:$SHA .
+          # The backend PR's own check runs its unit tests; skip them here.
+          docker build --build-arg SKIP_TESTS=true -t defradigital/epr-register-enrol-backend:$SHA .
           echo "tag=$SHA" >> "$GITHUB_OUTPUT"
 
       # Diagnostic only — never fails the job. A cross-repo story lands as
