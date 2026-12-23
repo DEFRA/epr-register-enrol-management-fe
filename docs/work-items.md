@@ -474,7 +474,10 @@ Requested change, from `payload.site.previous` and `proposed` (the locked
 details from `payload.site` on both sides), each changed row tagged
 "Changed". The operator backend omits null fields, so a detail missing from
 `previous` or `proposed` is empty (cleared), never the site's current value;
-the site's own show only when the whole object is missing. Then the ORS's BES
+the site's own show only when the whole object is missing. RA-935: recycling
+operations, Basel codes and conditions of export that an update adds to an
+approved ORS that held none are read from `proposed` (against `previous`), so
+they show as changed from blank. Then the ORS's BES
 files and the ones the update adds (`payload.site.addedBesEvidence`, with the
 "NEW: " prefix, downloadable through the payload download route); then one
 collapsible section per interim site from `interimSites` (the shared

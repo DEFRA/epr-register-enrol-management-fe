@@ -182,6 +182,30 @@ describe('detailRowsForAuditEntry', () => {
     ).toEqual([])
   })
 
+  test('shows the approval date of an applicant-contacted entry that carries one', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'applicant-contacted',
+        details: { outcome: 'approved', approvalDate: '2026-12-22' }
+      })
+    ).toEqual([{ key: 'Approval date', value: '22 December 2026' }])
+  })
+
+  test('shows no approval date row when an applicant-contacted entry has none', () => {
+    expect(
+      detailRowsForAuditEntry({
+        action: 'applicant-contacted',
+        details: { outcome: 'approved' }
+      })
+    ).toEqual([])
+    expect(
+      detailRowsForAuditEntry({
+        action: 'applicant-contacted',
+        details: { outcome: 'rejected', approvalDate: 'not-a-date' }
+      })
+    ).toEqual([])
+  })
+
   test('projects type, initial state, submitter and payload for a work-item-submitted entry', () => {
     expect(
       detailRowsForAuditEntry(
