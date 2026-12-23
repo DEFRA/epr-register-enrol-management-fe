@@ -804,7 +804,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
       expect(squash(validFrom.find('.govuk-summary-list__key').text())).toBe(
         'Valid from date'
       )
-      expect(squash(rowValue($, 'valid-from').text())).toBe('01 Mar 2027')
+      expect(squash(rowValue($, 'valid-from').text())).toBe('1 March 2027')
       // Its own list, with a gap, ahead of the site's rows.
       expect(validFrom.hasClass('govuk-!-margin-bottom-6')).toBe(true)
       expect(
@@ -838,7 +838,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         rows: [
           ['Status', 'Granted'],
           ['Approved by', 'Alice Caseworker'],
-          ['Valid from date', '01 Mar 2027']
+          ['Valid from date', '1 March 2027']
         ],
         atTop: true
       })
@@ -948,12 +948,12 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         squash(
           $(clean).find('[data-testid="app-detail-document-valid-from"]').text()
         )
-      ).toBe('Valid from: 01 Jan 2027')
+      ).toBe('Valid from: 1 January 2027')
       expect(
         squash(
           $(clean).find('[data-testid="app-detail-document-valid-to"]').text()
         )
-      ).toBe('Valid to: 31 Dec 2028')
+      ).toBe('Valid to: 31 December 2028')
     })
 
     test('shows a BES file that is not Clean by name and scan tag, with no link', async () => {
@@ -971,12 +971,12 @@ describe('RA-739 / RA-495: in-year change applications', () => {
             .find('[data-testid="app-detail-document-valid-from"]')
             .text()
         )
-      ).toBe('Valid from: 01 Feb 2027')
+      ).toBe('Valid from: 1 February 2027')
       expect(
         squash(
           $(pending).find('[data-testid="app-detail-document-valid-to"]').text()
         )
-      ).toBe('Valid to: 31 Jan 2029')
+      ).toBe('Valid to: 31 January 2029')
     })
 
     test('lists the active interim sites with their fields', async () => {
@@ -1680,7 +1680,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         )
         expect(
           squash($('[data-testid="duly-making-card-payment-date"]').text())
-        ).toBe('30 Nov 2026')
+        ).toBe('30 November 2026')
         expect(
           $('[data-testid="duly-making-documents-submitted"]')
         ).toHaveLength(1)
@@ -2192,11 +2192,11 @@ describe('RA-739 / RA-495: in-year change applications', () => {
     })
 
     test.each([
-      ['approved-pending-contact', 'Application approved'],
-      ['rejected-pending-contact', 'Application refused']
+      ['approved-pending-contact', 'Application approved', 'approved'],
+      ['rejected-pending-contact', 'Application refused', 'refused']
     ])(
       'a %s application shows the banner and only Confirm applicant contact',
-      async (stateId, title) => {
+      async (stateId, title, outcome) => {
         const $ = await detailPage(stateId)
 
         const banner = $(
@@ -2204,8 +2204,25 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         )
         expect(squash(banner.text())).toContain(title)
         expect(squash(banner.text())).toContain(
-          'You now need to contact the applicant about the decision.'
+          `Contact the applicant to tell them that their application has been ${outcome} and then confirm that you've contacted them.`
         )
+        // RA-948: the link goes where the Confirm applicant contact button does.
+        expect(
+          banner
+            .find('[data-testid="standard-lifecycle-pending-contact-link"]')
+            .attr('href')
+        ).toBe(CONFIRM_URL)
+        // Every reference line but the last sits closer to the next.
+        expect(
+          banner
+            .find('[data-testid="standard-lifecycle-application-reference"]')
+            .hasClass('govuk-!-margin-bottom-1')
+        ).toBe(true)
+        expect(
+          banner
+            .find('[data-testid="standard-lifecycle-submission-reference"]')
+            .hasClass('govuk-!-margin-bottom-1')
+        ).toBe(false)
         // RA-932 section 4: every type names its application reference.
         expect(
           squash(
@@ -2610,7 +2627,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         )
         expect(
           squash($('[data-testid="change-valid-from-current"]').text())
-        ).toBe('The current valid from date is 27/03/2026')
+        ).toBe('The current valid from date is 27 March 2026')
         expect($('[data-testid="change-valid-from-form"]').attr('action')).toBe(
           CHANGE_URL
         )
@@ -2786,7 +2803,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
           expect($('#reason').text().trim()).toBe('Because')
           expect(
             squash($('[data-testid="change-valid-from-current"]').text())
-          ).toBe('The current valid from date is 27/03/2026')
+          ).toBe('The current valid from date is 27 March 2026')
           expect(changeValidFromWorkItem).not.toHaveBeenCalled()
         }
       )
@@ -2905,8 +2922,28 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         const banner = $('[data-testid="work-item-flash-banner"]')
         expect(squash(banner.text())).toContain('Updated')
         expect(squash(banner.text())).toContain(
-          'Valid from date updated to 02/04/2026. You now need to contact the applicant about the decision.'
+          "Valid from date updated to 2 April 2026. Contact the applicant to tell them and then confirm that you've contacted them."
         )
+        // RA-948: the link goes to the Confirm applicant contact page.
+        const link = banner.find('[data-testid="work-item-flash-banner-link"]')
+        expect(link.attr('href')).toBe(
+          `/work-items/add-overseas-site/${ADD_ORS_ID}/confirm-contact`
+        )
+        expect(link.hasClass('govuk-link')).toBe(true)
+        expect(link.text()).toBe("confirm that you've contacted them")
+        // Every reference line but the last sits closer to the next.
+        expect(
+          banner
+            .find(
+              '[data-testid="work-item-flash-banner-application-reference"]'
+            )
+            .hasClass('govuk-!-margin-bottom-1')
+        ).toBe(true)
+        expect(
+          banner
+            .find('[data-testid="work-item-flash-banner-submission-reference"]')
+            .hasClass('govuk-!-margin-bottom-1')
+        ).toBe(false)
         // RA-932 section 4: the Updated banner names the application reference.
         expect(
           squash(
@@ -2959,6 +2996,14 @@ describe('RA-739 / RA-495: in-year change applications', () => {
               .text()
           )
         ).toBe('Application reference: IYC-ORS-2026-00001')
+        // RA-948: the last reference line keeps its usual gap.
+        expect(
+          banner
+            .find(
+              '[data-testid="work-item-flash-banner-application-reference"]'
+            )
+            .hasClass('govuk-!-margin-bottom-1')
+        ).toBe(false)
         expect(
           banner.find(
             '[data-testid="work-item-flash-banner-submission-reference"]'
@@ -3043,10 +3088,9 @@ describe('RA-739 / RA-495: in-year change applications', () => {
               '[data-testid="application-valid-from"] [data-testid="app-detail-value-valid-from"]'
             ).text()
           )
-        ).toBe('02 Apr 2026')
+        ).toBe('2 April 2026')
         const page = squash($('body').text())
-        expect(page).not.toContain('27 Mar 2026')
-        expect(page).not.toContain('27/03/2026')
+        expect(page).not.toContain('27 March 2026')
         expect(
           squash($('[data-testid="work-item-flash-banner"]').text())
         ).toContain('Updated')
@@ -3384,7 +3428,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
           expect(text).toContain(entry.actionDisplayName)
           expect(text).toContain('1 March 2027')
           if (showsValidFrom) {
-            expect(text).toContain('Valid from date 01/06/2027')
+            expect(text).toContain('Valid from date 1 June 2027')
             expect(text).toContain('Reg Ulator')
             expect(text).not.toContain('Determined by')
           } else {
@@ -3395,7 +3439,7 @@ describe('RA-739 / RA-495: in-year change applications', () => {
     })
 
     // RA-800 AC07. Each correction is its own entry, in the style of the
-    // payment date change: summary "dd/mm/yyyy -> dd/mm/yyyy", then previous
+    // payment date change: summary "d MMMM yyyy -> d MMMM yyyy", then previous
     // date, new date, who changed it and the (multi-line) reason.
     describe('valid from date corrections', () => {
       const correction = (id, createdAt, previous, next, reason) => ({
@@ -3440,9 +3484,9 @@ describe('RA-739 / RA-495: in-year change applications', () => {
           $('[data-testid="work-item-audit-log"] > li').text()
         )
         expect(text).toContain('Valid from date changed')
-        expect(text).toContain('01/06/2027 → 15/06/2027')
-        expect(text).toContain('Previous valid from date 01/06/2027')
-        expect(text).toContain('New valid from date 15/06/2027')
+        expect(text).toContain('1 June 2027 → 15 June 2027')
+        expect(text).toContain('Previous valid from date 1 June 2027')
+        expect(text).toContain('New valid from date 15 June 2027')
         expect(text).toContain('Changed by Reg Ulator')
         expect(text).toContain('Reason Escalation moved the date.')
         expect(text).toContain('2 March 2027')
@@ -3490,11 +3534,11 @@ describe('RA-739 / RA-495: in-year change applications', () => {
           ['valid-from-changed', 'valid-from-changed']
         )
         expect(squash($(entries[0]).text())).toContain(
-          '15/06/2027 → 01/07/2027'
+          '15 June 2027 → 1 July 2027'
         )
         expect(squash($(entries[0]).text())).toContain('Second correction.')
         expect(squash($(entries[1]).text())).toContain(
-          '01/06/2027 → 15/06/2027'
+          '1 June 2027 → 15 June 2027'
         )
         expect(squash($(entries[1]).text())).toContain('First correction.')
       })

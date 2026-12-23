@@ -80,15 +80,16 @@ export function formatDateGds(value) {
 
 /**
  * Format an ISO-8601 date(-time) string in the short case-header format:
- * "DD MMM YYYY" (e.g. "01 Nov 2026") — two-digit day, abbreviated month.
+ * "D MMM YYYY" (e.g. "1 Nov 2026") — no leading zero, abbreviated month.
  *
- * Used only by the work item case header (RA-493), whose Figma design uses
- * this compact form so the grid columns stay narrow. Same guard and UK
- * time zone as `formatDateGds`; empty string for an absent or unparseable
+ * Used only by the work item case header's Due date and Payment date
+ * (RA-493, RA-948), whose Figma design uses this compact form so the grid
+ * columns stay narrow. Every other date uses `formatDateGds`. Same guard and
+ * UK time zone as `formatDateGds`; empty string for an absent or unparseable
  * value.
  */
 export function formatDateShortGds(value) {
-  return formatDateSafely(value, 'dd MMM yyyy')
+  return formatDateSafely(value, 'd MMM yyyy')
 }
 
 function formatDateSafely(value, pattern) {

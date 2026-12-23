@@ -200,11 +200,11 @@ describe('#formatDateGds', () => {
 })
 
 // ---------------------------------------------------------------- //
-// formatDateShortGds — case header format ("01 Nov 2026"), RA-493. //
+// formatDateShortGds — case header format ("1 Nov 2026"), RA-948.  //
 // ---------------------------------------------------------------- //
 describe('#formatDateShortGds', () => {
-  test('Pads the day to two digits and abbreviates the month', () => {
-    expect(formatDateShortGds('2026-11-01')).toBe('01 Nov 2026')
+  test('Leaves no leading zero on the day and abbreviates the month (RA-948)', () => {
+    expect(formatDateShortGds('2026-11-01')).toBe('1 Nov 2026')
     expect(formatDateShortGds('2026-09-15T10:00:00Z')).toBe('15 Sep 2026')
   })
 

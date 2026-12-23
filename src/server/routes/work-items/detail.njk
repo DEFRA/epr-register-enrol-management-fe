@@ -57,10 +57,15 @@
   {# RA-932 section 4: a banner flashed with an `applicationReference`      #}
   {# (RA-800's "Updated") adds "Application reference: …" beneath its text. #}
   {# RA-936: then "Submission reference: …", when the banner carries one.  #}
+  {# RA-948: a banner flashed with a `linkHref` (the Updated banner) ends   #}
+  {# its text with a `linkText` link, and every reference line but the     #}
+  {# last has a smaller gap below it.                                       #}
   {% if flashBanner %}
     {% set flashBannerHtml %}
-      <p class="govuk-notification-banner__heading">{{ flashBanner.text }}</p>
-      <p class="govuk-body" data-testid="work-item-flash-banner-application-reference">Application reference: <strong>{{ flashBanner.applicationReference }}</strong></p>
+      <p class="govuk-notification-banner__heading">{{ flashBanner.text }}{% if flashBanner.linkHref %} <a class="govuk-link" href="{{ flashBanner.linkHref }}" data-testid="work-item-flash-banner-link">{{ flashBanner.linkText }}</a>.{% endif %}</p>
+      {% if flashBanner.applicationReference %}
+        <p class="govuk-body{{ ' govuk-!-margin-bottom-1' if flashBanner.submissionReference }}" data-testid="work-item-flash-banner-application-reference">Application reference: <strong>{{ flashBanner.applicationReference }}</strong></p>
+      {% endif %}
       {% if flashBanner.submissionReference %}
         <p class="govuk-body" data-testid="work-item-flash-banner-submission-reference">Submission reference: <strong>{{ flashBanner.submissionReference }}</strong></p>
       {% endif %}
@@ -69,7 +74,7 @@
       type: flashBanner.type,
       titleText: flashBanner.title or (flashBanner.type == 'success' and 'Success' or 'There is a problem'),
       text: flashBanner.text,
-      html: flashBannerHtml if flashBanner.applicationReference else null,
+      html: flashBannerHtml if (flashBanner.applicationReference or flashBanner.linkHref) else null,
       classes: '' if flashBanner.type == 'success' else 'app-notification-banner--error',
       attributes: { "data-testid": "work-item-flash-banner" }
     }) }}

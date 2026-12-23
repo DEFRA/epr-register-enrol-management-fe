@@ -1,4 +1,7 @@
-import { formatDateShortGds } from '#/config/nunjucks/filters/format-date.js'
+import {
+  formatDateGds,
+  formatDateShortGds
+} from '#/config/nunjucks/filters/format-date.js'
 import { formatChargeAmount } from '#/server/common/helpers/format/charge-amount.js'
 import { unwrapMongoDate } from '#/server/common/helpers/format/mongo-date.js'
 import { materialLabel } from '#/server/work-items/core/materials.js'
@@ -80,16 +83,29 @@ export function paymentDateEntry(payload) {
 }
 
 /**
- * A date for the case header ("12 Feb 2027"), or the hyphen when it is
- * absent or cannot be parsed: add-ORS's Date added (RA-495), and the SLA due
- * date, which management-be leaves null until the SLA clock starts (RA-295).
+ * A date for the case header ("1 Feb 2027"), or the hyphen when it is
+ * absent or cannot be parsed: the SLA due date, which management-be leaves
+ * null until the SLA clock starts (RA-295).
  */
 export function formatHeaderDate(value) {
+  return formatOrHyphen(value, formatDateShortGds)
+}
+
+/**
+ * A date outside the case header in full ("1 February 2027", RA-948), or the
+ * hyphen when it is absent or cannot be parsed: the Valid from / Valid to
+ * date of the application summary and the Application approval section.
+ */
+export function formatFullDate(value) {
+  return formatOrHyphen(value, formatDateGds)
+}
+
+function formatOrHyphen(value, format) {
   const iso = unwrapMongoDate(value)
   if (!iso) {
     return NO_VALUE
   }
-  const formatted = formatDateShortGds(iso)
+  const formatted = format(iso)
   return formatted === '' ? NO_VALUE : formatted
 }
 

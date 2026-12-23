@@ -41,18 +41,21 @@
 {# RA-932 section 4: every type shows "Application reference: …" under    #}
 {# the text (below re-accreditation's accreditation ID).                  #}
 {# RA-936 / RA-937: then "Submission reference: …", when it has one.      #}
+{# RA-948: the text ends in a link to Confirm applicant contact, and every #}
+{# reference line but the last has a smaller gap below it.               #}
 {% block typeBanners %}
   {% if workItem.pendingContactBanner and not (flashBanner and flashBanner.replacesPendingContactBanner) %}
     {% set pendingContactHtml %}
-      <p class="govuk-notification-banner__heading">{{ workItem.pendingContactBanner.text }}</p>
-      {% if workItem.pendingContactBanner.accreditationId %}
-        <p class="govuk-body">Accreditation ID: <strong data-testid="standard-lifecycle-pending-contact-accreditation-id">{{ workItem.pendingContactBanner.accreditationId }}</strong></p>
+      {% set banner = workItem.pendingContactBanner %}
+      <p class="govuk-notification-banner__heading">{{ banner.text }} <a class="govuk-link" href="{{ banner.linkHref }}" data-testid="standard-lifecycle-pending-contact-link">{{ banner.linkText }}</a>.</p>
+      {% if banner.accreditationId %}
+        <p class="govuk-body{{ ' govuk-!-margin-bottom-1' if banner.applicationReference or banner.submissionReference }}">Accreditation ID: <strong data-testid="standard-lifecycle-pending-contact-accreditation-id">{{ banner.accreditationId }}</strong></p>
       {% endif %}
-      {% if workItem.pendingContactBanner.applicationReference %}
-        <p class="govuk-body" data-testid="standard-lifecycle-application-reference">Application reference: <strong>{{ workItem.pendingContactBanner.applicationReference }}</strong></p>
+      {% if banner.applicationReference %}
+        <p class="govuk-body{{ ' govuk-!-margin-bottom-1' if banner.submissionReference }}" data-testid="standard-lifecycle-application-reference">Application reference: <strong>{{ banner.applicationReference }}</strong></p>
       {% endif %}
-      {% if workItem.pendingContactBanner.submissionReference %}
-        <p class="govuk-body" data-testid="standard-lifecycle-submission-reference">Submission reference: <strong>{{ workItem.pendingContactBanner.submissionReference }}</strong></p>
+      {% if banner.submissionReference %}
+        <p class="govuk-body" data-testid="standard-lifecycle-submission-reference">Submission reference: <strong>{{ banner.submissionReference }}</strong></p>
       {% endif %}
     {% endset %}
     {{ govukNotificationBanner({

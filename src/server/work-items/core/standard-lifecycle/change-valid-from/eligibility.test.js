@@ -23,10 +23,10 @@ function anItem(overrides = {}) {
 }
 
 describe('readValidFromDate', () => {
-  test('reads the stored date as ISO and dd/mm/yyyy', () => {
+  test('reads the stored date as ISO and in full (RA-948)', () => {
     expect(readValidFromDate(anItem())).toEqual({
       iso: '2026-03-27',
-      display: '27/03/2026'
+      display: '27 March 2026'
     })
   })
 

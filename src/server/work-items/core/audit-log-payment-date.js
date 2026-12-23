@@ -10,7 +10,7 @@ import { formatIsoDate } from './format-iso-date.js'
 
 export const PAYMENT_DATE_CHANGED_ACTION = 'payment-date-changed'
 
-/** At-a-glance summary: "15/07/2026 → 20/07/2026" (empty if either is bad). */
+/** At-a-glance summary: "15 July 2026 → 20 July 2026" (empty if either is bad). */
 export function summarisePaymentDateChanged(details) {
   const previous = formatIsoDate(details?.previousPaymentDate)
   const next = formatIsoDate(details?.paymentDate)

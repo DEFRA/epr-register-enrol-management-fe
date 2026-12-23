@@ -32,7 +32,7 @@ const INTRO =
   'A summary of the accreditation as it stands today. The changes in this application are not included until the application is granted.'
 const UNAVAILABLE = 'Accreditation summary is not available at the moment.'
 const REGISTRATION_ONLY =
-  'This application is for a registration, which has no accreditation, so there is no accreditation summary to show.'
+  'This application is for a registration only. There is no accreditation summary to display.'
 
 function anAddOrsItem({ stateId = 'submitted' } = {}) {
   return {

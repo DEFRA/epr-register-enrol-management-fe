@@ -260,8 +260,8 @@ describe('buildUpdateOverseasSiteSummary (RA-782)', () => {
       },
       { filename: 'pending.pdf', href: null, isNew: true }
     ])
-    expect(summary.besEvidence.files[0].validFrom).toBe('01 Jan 2027')
-    expect(summary.besEvidence.files[0].validTo).toBe('31 Dec 2028')
+    expect(summary.besEvidence.files[0].validFrom).toBe('1 January 2027')
+    expect(summary.besEvidence.files[0].validTo).toBe('31 December 2028')
   })
 
   test('has no BES files when neither list has any', () => {

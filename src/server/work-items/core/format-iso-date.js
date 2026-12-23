@@ -1,11 +1,17 @@
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
+import { format, isValid, parse } from 'date-fns'
 
-/** A plain `YYYY-MM-DD` date as `dd/mm/yyyy`; anything else yields `null`. */
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * A plain `YYYY-MM-DD` date for display in full, with no leading zero
+ * ("7 March 2026", RA-948); anything else, or a date that does not exist,
+ * yields `null`. A calendar date, so no time zone conversion applies.
+ */
 export function formatIsoDate(value) {
-  const match = ISO_DATE.exec(String(value ?? ''))
-  if (!match) {
+  const raw = String(value ?? '')
+  if (!ISO_DATE.test(raw)) {
     return null
   }
-  const [, year, month, day] = match
-  return `${day}/${month}/${year}`
+  const date = parse(raw, 'yyyy-MM-dd', new Date())
+  return isValid(date) ? format(date, 'd MMMM yyyy') : null
 }

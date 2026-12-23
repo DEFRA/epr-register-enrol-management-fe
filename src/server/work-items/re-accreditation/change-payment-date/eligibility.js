@@ -16,26 +16,22 @@
  * remains authoritative and answers 409 to a forged POST.
  */
 
+import { formatIsoDate } from '../../core/format-iso-date.js'
 import { getWorkItemType } from '../../core/registry.js'
 import { createLogger } from '#/server/common/helpers/logging/logger.js'
 import { RE_ACCREDITATION_TYPE_ID } from '../type-id.js'
 
 const logger = createLogger()
 
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
-
 /**
  * The work item's payment date as `{ iso, display }`, or `null` when absent
- * or not a plain `YYYY-MM-DD` string. `display` is `dd/mm/yyyy`.
+ * or not a plain `YYYY-MM-DD` string. `display` is the date in full
+ * ("15 July 2026", RA-948).
  */
 export function readPaymentDate(workItem) {
   const raw = workItem?.payload?.paymentDate
-  const match = typeof raw === 'string' ? ISO_DATE.exec(raw) : null
-  if (!match) {
-    return null
-  }
-  const [, year, month, day] = match
-  return { iso: raw, display: `${day}/${month}/${year}` }
+  const display = typeof raw === 'string' ? formatIsoDate(raw) : null
+  return display ? { iso: raw, display } : null
 }
 
 /**

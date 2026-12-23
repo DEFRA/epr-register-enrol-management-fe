@@ -85,7 +85,7 @@ beforeEach(() => {
 })
 
 describe('GET the change-payment-date page (RA-576)', () => {
-  test('shows the current payment date as dd/mm/yyyy with the date and reason inputs', async () => {
+  test('shows the current payment date in full with the date and reason inputs', async () => {
     getWorkItem.mockResolvedValue(okWorkItem())
 
     const { statusCode, result } = await server.inject({
@@ -95,7 +95,7 @@ describe('GET the change-payment-date page (RA-576)', () => {
 
     expect(statusCode).toBe(statusCodes.ok)
     expect(result).toContain('Change payment date')
-    expect(result).toContain('The current payment date is 15/07/2026')
+    expect(result).toContain('The current payment date is 15 July 2026')
     expect(result).toContain('name="payment-date-day"')
     expect(result).toContain('name="payment-date-month"')
     expect(result).toContain('name="payment-date-year"')
@@ -202,7 +202,7 @@ describe('POST the change-payment-date form (RA-576)', () => {
     expect(result).toContain('Enter a reason for the payment date change')
     expect(result).toContain('href="#reason"')
     // The current date survives the round trip.
-    expect(result).toContain('The current payment date is 15/07/2026')
+    expect(result).toContain('The current payment date is 15 July 2026')
   })
 
   test('a reason over 200 words is blocked locally', async () => {

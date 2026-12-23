@@ -85,10 +85,10 @@ describe('evaluateChangePaymentDateEligibility', () => {
 })
 
 describe('readPaymentDate', () => {
-  test('returns the ISO and dd/mm/yyyy forms', () => {
+  test('returns the ISO form and the date in full (RA-948)', () => {
     expect(readPaymentDate(aWorkItem())).toEqual({
       iso: '2026-07-15',
-      display: '15/07/2026'
+      display: '15 July 2026'
     })
   })
 

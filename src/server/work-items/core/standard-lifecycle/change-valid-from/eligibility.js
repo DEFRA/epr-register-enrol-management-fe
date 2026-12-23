@@ -29,7 +29,7 @@ const logger = createLogger()
 /**
  * The work item's stored valid from date (`payload.effectiveDate`) as
  * `{ iso, display }`, or `null` when absent or not a plain `YYYY-MM-DD`
- * string. `display` is `dd/mm/yyyy`.
+ * string. `display` is the date in full ("27 March 2026", RA-948).
  */
 export function readValidFromDate(workItem) {
   const raw = workItem?.payload?.effectiveDate

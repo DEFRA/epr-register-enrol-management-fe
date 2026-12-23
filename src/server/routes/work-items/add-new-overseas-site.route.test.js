@@ -14,7 +14,6 @@ import { createServer } from '#/server/server.js'
 import { statusCodes } from '#/server/common/constants/status-codes.js'
 import { injectWithCrumb } from '#/test-helpers/csrf.js'
 import { approvalSection } from '#/test-helpers/approval-summary.js'
-import { ACCREDITATION_SUMMARY_REGISTRATION_ONLY } from '#/server/routes/work-items/accreditation-summary.js'
 
 vi.mock(
   '#/server/common/helpers/backend-api/backend-api.js',
@@ -350,7 +349,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
   })
 
   // The tab stays for a registration-only case, with no accreditation
-  // details. Its explanatory text is awaiting content review (RA-659).
+  // details, and says so (content review, RA-948).
   test('the Accreditation summary shows no accreditation, without asking the backend', async () => {
     const $ = await detailPage(
       aNewOrsItem(),
@@ -359,7 +358,9 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
 
     expect(
       squash($('[data-testid="accreditation-summary-unavailable"]').text())
-    ).toBe(ACCREDITATION_SUMMARY_REGISTRATION_ONLY)
+    ).toBe(
+      'This application is for a registration only. There is no accreditation summary to display.'
+    )
     expect($('[data-testid="accreditation-summary-details"]')).toHaveLength(0)
     expect(getAccreditationSummary).not.toHaveBeenCalled()
   })
@@ -1016,7 +1017,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
         )
         expect(
           squash($('[data-testid="app-detail-value-valid-from"]').text())
-        ).toBe('02 Mar 2026')
+        ).toBe('2 March 2026')
         expect(approvalSection($)).toBeNull()
       })
 
@@ -1049,7 +1050,7 @@ describe('RA-659 / RA-796: New registered ORS applications', () => {
           rows: [
             ['Status', 'Granted'],
             ['Approved by', 'Alice Caseworker'],
-            ['Valid from date', '02 Mar 2026']
+            ['Valid from date', '2 March 2026']
           ],
           atTop: true
         })

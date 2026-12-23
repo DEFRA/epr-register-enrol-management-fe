@@ -121,7 +121,7 @@ describe('RA-527: detail page while an approval is pending applicant contact', (
       banner.find('.govuk-notification-banner__content').text()
     )
     expect(body).toContain(
-      'The application was approved. You now need to contact the applicant about the decision.'
+      "Contact the applicant to tell them that their application has been approved and then confirm that you've contacted them."
     )
     expect(body).toContain(`Accreditation ID: ${ACCREDITATION_ID}`)
     // RA-932 section 4: the application reference follows the accreditation ID.
@@ -144,6 +144,64 @@ describe('RA-527: detail page while an approval is pending applicant contact', (
           .text()
       )
     ).toBe(ACCREDITATION_ID)
+  })
+
+  test('RA-948: the banner links to the Confirm applicant contact page', async () => {
+    const $ = await renderDetail()
+
+    const link = $(
+      '[data-testid="standard-lifecycle-pending-contact-banner"]'
+    ).find('[data-testid="standard-lifecycle-pending-contact-link"]')
+    expect(link.attr('href')).toBe(
+      `/work-items/re-accreditation/${ID}/confirm-contact`
+    )
+    expect(link.hasClass('govuk-link')).toBe(true)
+    expect(link.text()).toBe("confirm that you've contacted them")
+  })
+
+  test('RA-948: the reference lines sit closer together, the last keeping its gap', async () => {
+    const item = aPendingContactItem()
+    item.payload.submissionReference = 'SUB-2026-0527'
+    const $ = await renderDetail({ workItem: item })
+
+    const banner = $(
+      '[data-testid="standard-lifecycle-pending-contact-banner"]'
+    )
+    const accreditationId = banner
+      .find(
+        '[data-testid="standard-lifecycle-pending-contact-accreditation-id"]'
+      )
+      .parent()
+    const applicationReference = banner.find(
+      '[data-testid="standard-lifecycle-application-reference"]'
+    )
+    const submissionReference = banner.find(
+      '[data-testid="standard-lifecycle-submission-reference"]'
+    )
+    expect(accreditationId.hasClass('govuk-!-margin-bottom-1')).toBe(true)
+    expect(applicationReference.hasClass('govuk-!-margin-bottom-1')).toBe(true)
+    expect(submissionReference.hasClass('govuk-!-margin-bottom-1')).toBe(false)
+  })
+
+  test('RA-948: without a submission reference the application reference is last and keeps its gap', async () => {
+    const $ = await renderDetail()
+
+    const banner = $(
+      '[data-testid="standard-lifecycle-pending-contact-banner"]'
+    )
+    expect(
+      banner
+        .find(
+          '[data-testid="standard-lifecycle-pending-contact-accreditation-id"]'
+        )
+        .parent()
+        .hasClass('govuk-!-margin-bottom-1')
+    ).toBe(true)
+    expect(
+      banner
+        .find('[data-testid="standard-lifecycle-application-reference"]')
+        .hasClass('govuk-!-margin-bottom-1')
+    ).toBe(false)
   })
 
   test('RA-936: the banner shows the submission reference after the application reference', async () => {
@@ -411,8 +469,22 @@ describe('RA-527: detail page while a refusal is pending applicant contact', () 
     )
     // RA-932 section 4: the application reference shows on a refusal too.
     expect(body).toBe(
-      'The application was refused. You now need to contact the applicant about the decision. Application reference: RA-000000527'
+      "Contact the applicant to tell them that their application has been refused and then confirm that you've contacted them. Application reference: RA-000000527"
     )
+    // RA-948: the link goes to the Confirm applicant contact page.
+    const link = banner.find(
+      '[data-testid="standard-lifecycle-pending-contact-link"]'
+    )
+    expect(link.attr('href')).toBe(
+      `/work-items/re-accreditation/${ID}/confirm-contact`
+    )
+    expect(link.text()).toBe("confirm that you've contacted them")
+    // The only reference line is the last, so it keeps its usual gap.
+    expect(
+      banner
+        .find('[data-testid="standard-lifecycle-application-reference"]')
+        .hasClass('govuk-!-margin-bottom-1')
+    ).toBe(false)
     expect(
       banner.find(
         '[data-testid="standard-lifecycle-pending-contact-accreditation-id"]'

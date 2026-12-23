@@ -83,7 +83,9 @@ describe('#applyReAccreditationViewModel', () => {
     expect(result.canChangeDueDate).toBe(false)
     expect(result.pendingContactBanner).toEqual({
       title: 'Application approved',
-      text: 'The application was approved. You now need to contact the applicant about the decision.',
+      text: 'Contact the applicant to tell them that their application has been approved and then',
+      linkText: "confirm that you've contacted them",
+      linkHref: '/work-items/re-accreditation/wi%2F1/confirm-contact',
       accreditationId: 'ACC-1'
     })
   })
@@ -96,7 +98,9 @@ describe('#applyReAccreditationViewModel', () => {
 
     expect(result.pendingContactBanner).toEqual({
       title: 'Application refused',
-      text: 'The application was refused. You now need to contact the applicant about the decision.',
+      text: 'Contact the applicant to tell them that their application has been refused and then',
+      linkText: "confirm that you've contacted them",
+      linkHref: '/work-items/re-accreditation/wi%2F1/confirm-contact',
       accreditationId: null
     })
   })

@@ -1928,7 +1928,7 @@ describe('change-payment-date audit entries (RA-576)', () => {
   }
 
   test('summarises as the date range', () => {
-    expect(summariseAuditEntry(entry)).toBe('15/07/2026 → 20/07/2026')
+    expect(summariseAuditEntry(entry)).toBe('15 July 2026 → 20 July 2026')
   })
 
   test('other action-applied entries still show the state change', () => {
@@ -1946,8 +1946,8 @@ describe('change-payment-date audit entries (RA-576)', () => {
 
   test('projects previous date, new date, actor and a multiline reason', () => {
     expect(detailRowsForAuditEntry(entry)).toEqual([
-      { key: 'Previous payment date', value: '15/07/2026' },
-      { key: 'New payment date', value: '20/07/2026' },
+      { key: 'Previous payment date', value: '15 July 2026' },
+      { key: 'New payment date', value: '20 July 2026' },
       { key: 'Changed by', value: 'Reg Ulator' },
       {
         key: 'Reason',
@@ -2025,7 +2025,7 @@ describe('determination audit entries (RA-795 AC08)', () => {
 
   test('an approval shows only the valid from date (the actor is in the entry header)', () => {
     expect(detailRowsForAuditEntry(approved)).toEqual([
-      { key: 'Valid from date', value: '01/06/2027' }
+      { key: 'Valid from date', value: '1 June 2027' }
     ])
   })
 
@@ -2064,13 +2064,13 @@ describe('change-valid-from audit entries (RA-800 AC07)', () => {
   }
 
   test('summarises as the date range', () => {
-    expect(summariseAuditEntry(entry)).toBe('01/06/2027 → 15/06/2027')
+    expect(summariseAuditEntry(entry)).toBe('1 June 2027 → 15 June 2027')
   })
 
   test('projects previous date, new date, actor and a multiline reason', () => {
     expect(detailRowsForAuditEntry(entry)).toEqual([
-      { key: 'Previous valid from date', value: '01/06/2027' },
-      { key: 'New valid from date', value: '15/06/2027' },
+      { key: 'Previous valid from date', value: '1 June 2027' },
+      { key: 'New valid from date', value: '15 June 2027' },
       { key: 'Changed by', value: 'Reg Ulator' },
       {
         key: 'Reason',
@@ -2110,7 +2110,7 @@ describe('a type that names its effective date (RA-813, RA-812)', () => {
         },
         label
       )
-    ).toEqual([{ key: label, value: '01/06/2027' }])
+    ).toEqual([{ key: label, value: '1 June 2027' }])
   })
 
   test('the change rows use the lower-case label', () => {

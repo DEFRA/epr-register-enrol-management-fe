@@ -259,7 +259,7 @@ describe('RA-813: ORS withdrawal applications', () => {
 
       expect(
         squash($('[data-testid="app-detail-value-valid-to"]').text())
-      ).toBe('01 Dec 2026')
+      ).toBe('1 December 2026')
       expect(
         squash($('[data-testid="app-detail-row-valid-to"] dt').text())
       ).toBe('Valid to date')
@@ -632,7 +632,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
       expect(banner).toContain('Application approved')
       expect(banner).toContain(
-        'The application was approved. You now need to contact the applicant about the decision.'
+        "Contact the applicant to tell them that their application has been approved and then confirm that you've contacted them."
       )
       expect(banner).not.toContain('Request')
       expect(
@@ -678,7 +678,7 @@ describe('RA-813: ORS withdrawal applications', () => {
       )
       expect(banner).toContain('Application refused')
       expect(banner).toContain(
-        'The application was refused. You now need to contact the applicant about the decision.'
+        "Contact the applicant to tell them that their application has been refused and then confirm that you've contacted them."
       )
       expect(banner).not.toContain('Request')
       expect(
@@ -728,7 +728,7 @@ describe('RA-813: ORS withdrawal applications', () => {
         rows: [
           ['Status', 'Granted'],
           ['Approved by', 'Alice Caseworker'],
-          ['Valid to date', '01 Dec 2026']
+          ['Valid to date', '1 December 2026']
         ],
         atTop: true
       })

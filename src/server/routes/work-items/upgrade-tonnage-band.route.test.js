@@ -467,12 +467,12 @@ describe('RA-499 / RA-838: tonnage band upgrade applications', () => {
       [
         'approved-pending-contact',
         'Application approved',
-        'The application was approved. You now need to contact the applicant about the decision.'
+        "Contact the applicant to tell them that their application has been approved and then confirm that you've contacted them."
       ],
       [
         'rejected-pending-contact',
         'Application refused',
-        'The application was refused. You now need to contact the applicant about the decision.'
+        "Contact the applicant to tell them that their application has been refused and then confirm that you've contacted them."
       ]
     ])(
       'awaiting contact (%s): "%s" with the Application reference, and no valid from date link (RA-932 section 4)',

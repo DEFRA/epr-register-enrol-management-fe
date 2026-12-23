@@ -1,4 +1,4 @@
-import { formatHeaderDate } from '#/server/routes/work-items/case-header.js'
+import { formatFullDate } from '#/server/routes/work-items/case-header.js'
 import { effectiveDateLabel } from '#/server/work-items/core/standard-lifecycle/lifecycle.js'
 import {
   STATE_APPROVED,
@@ -74,7 +74,7 @@ function validToEntry(workItem) {
   if (!APPROVED_STATE_IDS.has(workItem?.stateId)) {
     return null
   }
-  const value = formatHeaderDate(workItem?.payload?.effectiveDate)
+  const value = formatFullDate(workItem?.payload?.effectiveDate)
   return value === NO_VALUE
     ? null
     : { key: 'valid-to', label: effectiveDateLabel(workItem?.typeId), value }

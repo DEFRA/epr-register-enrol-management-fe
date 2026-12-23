@@ -62,7 +62,7 @@ import {
 } from './payment-date.js'
 import { createDulyMakingService } from './service.js'
 import { loadDulyMakeDetails } from './duly-make-details.js'
-import { formatDateShortGds } from '#/config/nunjucks/filters/format-date.js'
+import { formatDateGds } from '#/config/nunjucks/filters/format-date.js'
 
 const VIEW_PATH = 'standard-lifecycle/duly-making/index'
 const NOT_FOUND_VIEW = 'work-items/not-found'
@@ -503,7 +503,7 @@ function cardPaymentDetails(dulyMakeDetails) {
   return {
     chargeAmount: formatChargeAmount(card.amountPence) ?? NOT_PROVIDED,
     paymentReference: card.paymentReference ?? NOT_PROVIDED,
-    paymentDate: formatDateShortGds(card.paymentDate) || card.paymentDate
+    paymentDate: formatDateGds(card.paymentDate) || card.paymentDate
   }
 }
 

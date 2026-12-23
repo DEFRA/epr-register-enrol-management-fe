@@ -1,5 +1,5 @@
 import { stateTagClass } from '#/server/work-items/core/state-badge.js'
-import { formatHeaderDate } from './case-header.js'
+import { formatFullDate } from './case-header.js'
 import { DETERMINATION_MADE_ACTION } from '#/server/work-items/core/audit-log-valid-from.js'
 import { STATE_APPROVED } from '#/server/work-items/core/standard-workflow.js'
 import { evaluateChangeValidFromEligibility } from '#/server/work-items/core/standard-lifecycle/change-valid-from/eligibility.js'
@@ -9,6 +9,7 @@ import {
   CHANGE_VALID_FROM_PAGE,
   effectiveDateLabel,
   lowerCaseLabel,
+  CONFIRM_CONTACT_LINK_TEXT,
   CONFIRM_CONTACT_PAGE,
   DECISION_PAGE,
   DULY_MAKE_PAGE,
@@ -51,16 +52,17 @@ import { TERMINAL_STATE_IDS } from './assignment-view-model.js'
 // -----------------------------------------------------------------------
 
 // RA-527. The persistent banner on a determination awaiting applicant
-// contact, keyed by pending state. The refusal copy is provisional (it
-// extrapolates Design 3's approval-only screens) — keep it to this entry.
+// contact, keyed by pending state. RA-948: the text runs into a link to the
+// Confirm applicant contact page (`linkText`, `linkHref`), which the
+// template ends with a full stop.
 const PENDING_CONTACT_BANNERS = Object.freeze({
   [STATE_APPROVED_PENDING_CONTACT]: Object.freeze({
     title: 'Application approved',
-    text: 'The application was approved. You now need to contact the applicant about the decision.'
+    text: 'Contact the applicant to tell them that their application has been approved and then'
   }),
   [STATE_REJECTED_PENDING_CONTACT]: Object.freeze({
     title: 'Application refused',
-    text: 'The application was refused. You now need to contact the applicant about the decision.'
+    text: 'Contact the applicant to tell them that their application has been refused and then'
   })
 })
 
@@ -107,7 +109,7 @@ function buildApprovalSummary(workItem, source) {
     status: 'Granted',
     approvedBy: approval?.createdByName ?? null,
     dateLabel: takesDate ? effectiveDateLabel(typeId) : null,
-    date: takesDate ? formatHeaderDate(source?.payload?.effectiveDate) : null
+    date: takesDate ? formatFullDate(source?.payload?.effectiveDate) : null
   }
 }
 
@@ -135,6 +137,11 @@ export function buildStandardLifecycleFields({
   const applicationReference = source?.payload?.applicationReference ?? null
   // RA-936 / RA-937. A work item stored before RA-739 has none.
   const submissionReference = source?.payload?.submissionReference ?? null
+  const confirmContactHref = lifecyclePageHref(
+    typeId,
+    workItem.id,
+    CONFIRM_CONTACT_PAGE
+  )
 
   return {
     isPendingContact,
@@ -142,17 +149,15 @@ export function buildStandardLifecycleFields({
     pendingContactBanner: pendingContactCopy
       ? {
           ...pendingContactCopy,
+          linkText: CONFIRM_CONTACT_LINK_TEXT,
+          linkHref: confirmContactHref,
           accreditationId,
           ...(applicationReference ? { applicationReference } : {}),
           ...(submissionReference ? { submissionReference } : {})
         }
       : null,
     approvalSummary: buildApprovalSummary(workItem, source),
-    confirmContactHref: lifecyclePageHref(
-      typeId,
-      workItem.id,
-      CONFIRM_CONTACT_PAGE
-    ),
+    confirmContactHref,
     // Belt and braces: management-be projects no `sla-extend` here, but a
     // determination already made must never show a deadline control.
     canChangeDueDate: isPendingContact ? false : workItem.canChangeDueDate,
