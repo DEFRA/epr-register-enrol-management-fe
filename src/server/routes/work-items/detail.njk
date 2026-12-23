@@ -342,6 +342,12 @@
         {# item is actually assigned: the prototype's unassigned card shows   #}
         {# no status line at all, and "Unassigned" here only restates the     #}
         {# header directly above the button that resolves it.                 #}
+        {# RA-948 AC2. The unassigned card leads with a plain line above its  #}
+        {# button. Not on a card that names an assignee: there the "Assigned  #}
+        {# to" line leads instead, unchanged.                                 #}
+        {% if assignment.canSelfAssign and not assignment.assignedToName %}
+          <p class="govuk-body" data-testid="assign-panel-hint">Start or assign the application</p>
+        {% endif %}
         {% if assignment.callerIsAssignee or assignment.assignedToName %}
           <p class="govuk-body" data-testid="assignment-current">
             {% if assignment.callerIsAssignee %}
