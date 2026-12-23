@@ -24,7 +24,9 @@ import {
  * site shape) with `previous` and `proposed`: the details the operator may
  * change, as they were and as requested. The other details (country,
  * coordinates, recycling operations, Basel codes, conditions of export) are
- * locked, so they show the same on both sides, from `payload.site`.
+ * locked, so they show the same on both sides, from `payload.site`; RA-935:
+ * except recycling operations, Basel codes and conditions of export that the
+ * update adds to an ORS that held none, which `proposed` then carries.
  * `interimSiteChanges` lists what the update does to the interim sites
  * (`change`, `add`, `remove`), and `addedBesEvidence` the BES evidence files
  * it adds to the ORS's own (`besEvidence`).
@@ -112,6 +114,8 @@ const EDITABLE_DETAILS = [
 
 const REPATRIATED_LOADS = 'repatriated-loads'
 
+const RECYCLING_OPERATION = 'recycling-operation'
+
 /**
  * The same details by `SITE_FIELDS` key. The location row is the address,
  * which is editable, plus the country, which is not: its country comes from
@@ -124,6 +128,18 @@ const EDITABLE_KEYS = new Set([
   'contact-email',
   'contact-phone',
   REPATRIATED_LOADS
+])
+
+/**
+ * RA-935: the locked details an approved ORS may hold none of, which an
+ * update may then add, each with its keys in `proposed` (Basel/OECD codes
+ * in the slots they fill). The operator backend sends a key only when the
+ * update adds that value, and never in `previous`.
+ */
+const ADDABLE_KEYS = new Map([
+  [RECYCLING_OPERATION, ['operationCodes']],
+  ['basel-codes', ['code1', 'code2', 'code3']],
+  ['conditions-of-export', ['conditionsOfExport']]
 ])
 
 /** RA-683: a registered ORS's update holds these as well. */
@@ -139,7 +155,7 @@ const REGISTERED_DETAILS = [
 const REGISTERED_KEYS = new Set([
   ...EDITABLE_KEYS,
   'coordinates',
-  'recycling-operation'
+  RECYCLING_OPERATION
 ])
 
 /** The design's groups, as the operator's journey has them. */
@@ -158,7 +174,7 @@ const GROUPS = [
     key: 'operations',
     title: 'Operations',
     keys: [
-      'recycling-operation',
+      RECYCLING_OPERATION,
       'basel-codes',
       REPATRIATED_LOADS,
       'conditions-of-export'
@@ -181,15 +197,32 @@ function siteGroups(site, details, editableKeys, registered) {
       .filter((fieldKey) => !(registered && fieldKey === REPATRIATED_LOADS))
       .map((fieldKey) => {
         const { label, read } = SITE_FIELDS_BY_KEY.get(fieldKey)
-        const editable = editableKeys.has(fieldKey)
-        return compareRow(
-          fieldKey,
-          label,
-          read(editable ? current : site),
-          read(editable ? requested : site)
-        )
+        const [before, after] = sourcesFor(fieldKey)
+        return compareRow(fieldKey, label, read(before), read(after))
       })
   }))
+
+  /**
+   * RA-935: a value an update adds to an approved ORS compares `previous`
+   * against `proposed`. Not on a registered ORS, whose `proposed` always
+   * holds its recycling operations as an editable detail.
+   */
+  function sourcesFor(fieldKey) {
+    if (!registered && isAdded(site.proposed, fieldKey)) {
+      return [detailsOf(site.previous), site.proposed]
+    }
+    return editableKeys.has(fieldKey) ? [current, requested] : [site, site]
+  }
+}
+
+/** RA-935: whether `proposed` adds a value for the row. */
+function isAdded(proposed, fieldKey) {
+  const keys = ADDABLE_KEYS.get(fieldKey)
+  return (
+    keys != null &&
+    isDetails(proposed) &&
+    keys.some((key) => Object.hasOwn(proposed, key))
+  )
 }
 
 /**

@@ -6,10 +6,15 @@ import {
 } from '#/server/routes/work-items/application-summary.js'
 
 /**
- * RA-698. The operator's response to an add-ORS query, as management-be
- * records it on the work item's payload (`payload.latestQueryResponse`) when
- * the operator resubmits (`resume-from-query`):
- *  - `siteChanges`: ORS field -> `{ from, to }`;
+ * RA-698. The operator's response to an add-ORS or (RA-856) update-ORS query,
+ * as management-be records it on the work item's payload
+ * (`payload.latestQueryResponse`) when the operator resubmits
+ * (`resume-from-query`):
+ *  - `siteChanges`: ORS field -> `{ from, to }`. RA-935: an approved ORS
+ *    update's response may add `baselCodes`, `operationCodes` and
+ *    `conditionsOfExport` to an ORS that held none; management-be records
+ *    the codes comma-joined ("B1010,B1020") and conditions of export as
+ *    "true" / "false";
  *  - `interimSiteChanges[]`: `{ siteId, siteNumber, changes }`, changes as above
  *    (RA-667: an interim site the request adds has no id or number yet, and is
  *    `{ changeId, changes }`, its add's id in `site.interimSiteChanges`);
@@ -31,6 +36,9 @@ const SITE_FIELD_LABELS = {
   postcode: 'Postcode',
   country: 'Country',
   operationCodes: 'Recycling operations',
+  // RA-935: an approved ORS update's response may add these when the ORS held none.
+  baselCodes: 'Basel/OECD codes',
+  conditionsOfExport: 'Conditions of export',
   contactName: 'Contact name',
   contactEmail: 'Contact email',
   contactPhone: 'Contact phone number',
@@ -59,6 +67,26 @@ const text = (value) => {
   return lines.length > 0 ? lines.join(', ') : NO_VALUE
 }
 
+/**
+ * RA-935: management-be records codes comma-joined ("R3,R4") and conditions of
+ * export as "true" / "false", so they read as the summary rows show them.
+ */
+const codes = (value) =>
+  text(typeof value === 'string' ? value.split(',') : value)
+
+const BOOLEAN_STRINGS = new Map([
+  ['true', true],
+  ['false', false]
+])
+
+const yesNo = (value) => text(BOOLEAN_STRINGS.get(value) ?? value)
+
+const SITE_FIELD_FORMATS = {
+  baselCodes: codes,
+  operationCodes: codes,
+  conditionsOfExport: yesNo
+}
+
 const isPair = (value) =>
   value != null &&
   typeof value === 'object' &&
@@ -70,11 +98,12 @@ function changeRows(changes) {
     const pair = isPair(value)
     const oldValue = pair ? value.from : undefined
     const newValue = pair ? value.to : value
+    const format = SITE_FIELD_FORMATS[key] ?? text
     return {
       key,
       label: SITE_FIELD_LABELS[key] ?? key,
-      oldValue: oldValue === undefined ? null : text(oldValue),
-      newValue: text(newValue)
+      oldValue: oldValue === undefined ? null : format(oldValue),
+      newValue: format(newValue)
     }
   })
 }
