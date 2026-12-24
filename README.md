@@ -246,7 +246,8 @@ See [`src/config/config.js`](src/config/config.js) for the full schema.
 ## Testing
 
 ```bash
-npm test
+npm test            # with coverage, as CI runs it
+npm run test:quick  # without coverage, faster
 ```
 
 Tests run with [Vitest](https://vitest.dev/) and start the Hapi server

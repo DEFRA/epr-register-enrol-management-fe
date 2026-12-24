@@ -1,4 +1,6 @@
-import { format, isDate, parseISO } from 'date-fns'
+import { format } from 'date-fns/format'
+import { isDate } from 'date-fns/isDate'
+import { parseISO } from 'date-fns/parseISO'
 import { tz } from '@date-fns/tz'
 
 /**

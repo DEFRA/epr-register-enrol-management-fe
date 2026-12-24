@@ -54,12 +54,10 @@ bd close <id>         # Complete work
 
 ## Build & Test
 
-_Add your build and test commands here_
-
 ```bash
-# Example:
-# npm install
-# npm test
+npm install
+npm test            # Vitest with coverage (TZ=UTC)
+npm run test:quick  # Same, without coverage
 ```
 
 ## Architecture Overview
