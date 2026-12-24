@@ -2931,6 +2931,16 @@ describe('RA-739 / RA-495: in-year change applications', () => {
         )
         expect(link.hasClass('govuk-link')).toBe(true)
         expect(link.text()).toBe("confirm that you've contacted them")
+        // The sentence alone, without the title or reference lines.
+        expect(
+          squash(
+            banner
+              .find('[data-testid="work-item-flash-banner-sentence"]')
+              .text()
+          )
+        ).toBe(
+          "Valid from date updated to 2 April 2026. Contact the applicant to tell them and then confirm that you've contacted them."
+        )
         // Every reference line but the last sits closer to the next.
         expect(
           banner

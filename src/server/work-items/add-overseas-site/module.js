@@ -2,6 +2,7 @@ import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
+import { CONTACT_CONFIRMED_TITLE } from '../core/standard-lifecycle/lifecycle.js'
 import { describeCardSite } from '../core/ors-card-site.js'
 import { buildAddOverseasSiteSummary } from '#/server/routes/add-overseas-site/application-summary.js'
 import { buildAddOverseasSiteHeader } from '#/server/routes/add-overseas-site/case-header.js'
@@ -86,11 +87,11 @@ export const addOverseasSiteType = {
     // RA-948 AC8 wording.
     contactConfirmedBanners: {
       approved: {
-        title: 'Applicant contacted',
+        title: CONTACT_CONFIRMED_TITLE,
         text: 'The applicant has been contacted. The overseas reprocessing site has been added to their accreditation.'
       },
       rejected: {
-        title: 'Applicant contacted',
+        title: CONTACT_CONFIRMED_TITLE,
         text: 'The applicant has been contacted. The overseas reprocessing site has not been added to their accreditation.'
       }
     }

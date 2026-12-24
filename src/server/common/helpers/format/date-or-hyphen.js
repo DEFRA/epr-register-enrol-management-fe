@@ -1,9 +1,6 @@
 import { formatDateGds } from '#/config/nunjucks/filters/format-date.js'
+import { NO_VALUE } from '#/server/common/constants/no-value.js'
 import { unwrapMongoDate } from './mongo-date.js'
-
-// The hyphen every empty value in case management shows (RA-659), the same
-// as the application summary's `NO_VALUE`.
-const NO_VALUE = '-'
 
 /**
  * A stored date (ISO string or Mongo `{ $date }`) through `format`, or the

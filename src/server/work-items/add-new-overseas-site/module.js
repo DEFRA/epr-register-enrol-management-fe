@@ -2,6 +2,7 @@ import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
+import { CONTACT_CONFIRMED_TITLE } from '../core/standard-lifecycle/lifecycle.js'
 import { buildOrsContinueReviewRoutes } from '../core/continue-review/ors-routes.js'
 import { ADD_NEW_OVERSEAS_SITE_TYPE_ID } from './type-id.js'
 import { describeCardSite } from '../core/ors-card-site.js'
@@ -105,26 +106,24 @@ export const addNewOverseasSiteType = {
   }
 }
 
-const APPLICANT_CONTACTED = 'Applicant contacted'
-
 const NEW_REGISTERED_ORS_BANNERS = Object.freeze({
   approved: {
-    title: APPLICANT_CONTACTED,
+    title: CONTACT_CONFIRMED_TITLE,
     text: 'The applicant has been contacted. The overseas reprocessing site has been added to their registration.'
   },
   rejected: {
-    title: APPLICANT_CONTACTED,
+    title: CONTACT_CONFIRMED_TITLE,
     text: 'The applicant has been contacted. The overseas reprocessing site has not been added to their registration.'
   }
 })
 
 const NEW_APPROVED_ORS_BANNERS = Object.freeze({
   approved: {
-    title: APPLICANT_CONTACTED,
+    title: CONTACT_CONFIRMED_TITLE,
     text: 'The applicant has been contacted. The overseas reprocessing site has been added to their registration and accreditation.'
   },
   rejected: {
-    title: APPLICANT_CONTACTED,
+    title: CONTACT_CONFIRMED_TITLE,
     text: 'The applicant has been contacted. The overseas reprocessing site has not been added to their registration or accreditation.'
   }
 })

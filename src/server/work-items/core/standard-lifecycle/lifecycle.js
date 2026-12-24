@@ -74,6 +74,10 @@ export const CONFIRM_CONTACT_PAGE = 'confirm-contact'
 // RA-800. Correct the valid from date while a determination awaits contact.
 export const CHANGE_VALID_FROM_PAGE = 'change-valid-from'
 
+// The title of every type's one-time "Applicant contacted" success banner
+// (`contactConfirmedBanners`): the default copy's and each type's own.
+export const CONTACT_CONFIRMED_TITLE = 'Applicant contacted'
+
 /**
  * The URL of one of a type's lifecycle pages for a work item.
  *

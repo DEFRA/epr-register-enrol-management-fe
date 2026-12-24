@@ -49,6 +49,9 @@ import { TERMINAL_STATE_IDS } from './assignment-view-model.js'
 //  - `isReadOnlyState` + `stateTagClasses` — once the work item is closed
 //    the template shows the Outcome panel, coloured from the shared state
 //    badge map, instead of any action.
+//  - `actionHint` (RA-948 AC2, `buildActionHint`) — the line that leads the
+//    actions box, set by the detail controller once the type's own view
+//    model has added `canContinueReview`.
 // -----------------------------------------------------------------------
 
 // RA-527. The persistent banner on a determination awaiting applicant
@@ -178,6 +181,47 @@ export function buildStandardLifecycleFields({
     // state-badge map so it matches the list and the case header.
     stateTagClasses: stateTagClass(workItem.stateId)
   }
+}
+
+// RA-948 AC2. The plain line that leads the actions box, above its buttons.
+const ACTION_HINT_PENDING_CONTACT = 'Further action needed'
+const ACTION_HINT_DULY_MAKE = 'Duly make or query'
+const ACTION_HINT_DETERMINATION = 'Make determination or query'
+
+/**
+ * RA-948 AC2. The line that leads the Standard-lifecycle actions box, worked
+ * out once from the same flags that pick its buttons, so the template only
+ * renders it. "Continue review" is offered only once a duly made case's
+ * query is answered (see `re-accreditation-cta.js`), so it takes the duly
+ * made line. Null when the box offers no lifecycle step, and on a closed
+ * case, whose Outcome panel has no line.
+ *
+ * Read off the finished view model: `canContinueReview` comes from the
+ * type's own view model, layered on after the Standard-lifecycle fields.
+ *
+ * @param {object} workItem the view model
+ * @returns {string|null}
+ */
+export function buildActionHint({
+  isReadOnlyState,
+  isPendingContact,
+  canDulyMake,
+  canLogDecision,
+  canContinueReview
+}) {
+  if (isReadOnlyState) {
+    return null
+  }
+  if (isPendingContact) {
+    return ACTION_HINT_PENDING_CONTACT
+  }
+  if (canDulyMake) {
+    return ACTION_HINT_DULY_MAKE
+  }
+  if (canLogDecision || canContinueReview) {
+    return ACTION_HINT_DETERMINATION
+  }
+  return null
 }
 
 /**

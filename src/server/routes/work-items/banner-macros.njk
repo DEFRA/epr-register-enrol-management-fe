@@ -10,11 +10,12 @@
 {# carries it: Accreditation ID (re-accreditation's approval), then     #}
 {# (RA-932 section 4) Application reference, then (RA-936 / RA-937)     #}
 {# Submission reference. Every line but the last has a smaller gap      #}
-{# below it. `testIds` names each part's data-testid (`link`,           #}
-{# `accreditationId`, `applicationReference`, `submissionReference`).   #}
+{# below it. `testIds` names each part's data-testid (`sentence`,       #}
+{# `link`, `accreditationId`, `applicationReference`,                   #}
+{# `submissionReference`).                                              #}
 {# ------------------------------------------------------------------- #}
 {% macro bannerSentenceAndReferences(banner, testIds) %}
-  <p class="govuk-notification-banner__heading">{{ banner.text }}{% if banner.linkHref %} <a class="govuk-link" href="{{ banner.linkHref }}" data-testid="{{ testIds.link }}">{{ banner.linkText }}</a>.{% endif %}</p>
+  <p class="govuk-notification-banner__heading" data-testid="{{ testIds.sentence }}">{{ banner.text }}{% if banner.linkHref %} <a class="govuk-link" href="{{ banner.linkHref }}" data-testid="{{ testIds.link }}">{{ banner.linkText }}</a>.{% endif %}</p>
   {% if banner.accreditationId %}
     <p class="govuk-body{{ ' govuk-!-margin-bottom-1' if banner.applicationReference or banner.submissionReference }}">Accreditation ID: <strong data-testid="{{ testIds.accreditationId }}">{{ banner.accreditationId }}</strong></p>
   {% endif %}

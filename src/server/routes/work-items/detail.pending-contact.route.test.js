@@ -159,6 +159,18 @@ describe('RA-527: detail page while an approval is pending applicant contact', (
     expect(link.text()).toBe("confirm that you've contacted them")
   })
 
+  test('RA-948: the banner sentence has its own test id, without the reference lines', async () => {
+    const $ = await renderDetail()
+
+    const sentence = $(
+      '[data-testid="standard-lifecycle-pending-contact-banner"]'
+    ).find('[data-testid="standard-lifecycle-pending-contact-sentence"]')
+    expect(sentence.hasClass('govuk-notification-banner__heading')).toBe(true)
+    expect(squash(sentence.text())).toBe(
+      "Contact the applicant to tell them that their application has been approved and then confirm that you've contacted them."
+    )
+  })
+
   test('RA-948: the reference lines sit closer together, the last keeping its gap', async () => {
     const item = aPendingContactItem()
     item.payload.submissionReference = 'SUB-2026-0527'

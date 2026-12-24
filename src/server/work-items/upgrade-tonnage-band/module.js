@@ -2,6 +2,7 @@ import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
+import { CONTACT_CONFIRMED_TITLE } from '../core/standard-lifecycle/lifecycle.js'
 import { buildUpgradeTonnageBandSummary } from '#/server/routes/upgrade-tonnage-band/application-summary.js'
 import { buildUpgradeTonnageBandHeader } from '#/server/routes/upgrade-tonnage-band/case-header.js'
 import {
@@ -83,11 +84,11 @@ export const upgradeTonnageBandType = {
     // text says what happened to the band.
     contactConfirmedBanners: {
       approved: {
-        title: 'Applicant contacted',
+        title: CONTACT_CONFIRMED_TITLE,
         text: 'The applicant has been contacted. The tonnage band has been updated on their accreditation.'
       },
       rejected: {
-        title: 'Applicant contacted',
+        title: CONTACT_CONFIRMED_TITLE,
         text: 'The applicant has been contacted. The tonnage band has not been updated on their accreditation.'
       }
     }
