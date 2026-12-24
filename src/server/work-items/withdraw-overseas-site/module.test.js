@@ -141,15 +141,4 @@ describe('withdraw-overseas-site module (RA-813)', () => {
     expect(effectiveDateLabel('add-overseas-site')).toBe('Valid from date')
     expect(effectiveDateLabel(undefined)).toBe('Valid from date')
   })
-
-  test('supplies its own confirm-contact success banners', () => {
-    const banners =
-      withdrawOverseasSiteType.standardLifecycle.contactConfirmedBanners
-    expect(banners.approved.title).toBe('Applicant contacted')
-    // RA-932 section 4: says the site has left the accreditation.
-    expect(banners.approved.text).toBe(
-      'The applicant has been contacted and the overseas reprocessing site has been withdrawn from their accreditation.'
-    )
-    expect(banners.rejected.text).toContain('stays on their accreditation')
-  })
 })

@@ -4667,9 +4667,7 @@ describe('RA-295 individual work item page', () => {
       url: `/work-items/${ID}`
     })
 
-    expect(result).toMatch(
-      /data-testid="case-header-payment-date">01 Nov 2026</
-    )
+    expect(result).toMatch(/data-testid="case-header-payment-date">1 Nov 2026</)
     expect(result).toMatch(/data-testid="case-header-charge">£3,276.50</)
   })
 

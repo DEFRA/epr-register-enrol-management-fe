@@ -34,6 +34,7 @@ import {
 } from '../states.js'
 import {
   CONFIRM_CONTACT_PAGE,
+  CONTACT_CONFIRMED_TITLE,
   getStandardLifecycle,
   lifecyclePageHref
 } from '../lifecycle.js'
@@ -60,12 +61,12 @@ const MISSING_CONFIRMATION_MESSAGE =
  */
 const DEFAULT_CONTACT_CONFIRMED_BANNERS = Object.freeze({
   approved: Object.freeze({
-    title: 'Applicant contacted',
+    title: CONTACT_CONFIRMED_TITLE,
     text: 'The applicant has been contacted and their accreditation is granted.'
   }),
   // Provisional refusal copy (extrapolated from Design 3's approval screens).
   rejected: Object.freeze({
-    title: 'Applicant contacted',
+    title: CONTACT_CONFIRMED_TITLE,
     text: 'The applicant has been contacted and their accreditation is refused.'
   })
 })

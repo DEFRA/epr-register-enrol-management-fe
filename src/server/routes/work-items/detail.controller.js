@@ -22,7 +22,10 @@ import {
 } from '#/server/work-items/core/engine.js'
 import { createLogger } from '#/server/common/helpers/logging/logger.js'
 import { applyReAccreditationViewModel } from './re-accreditation-view-model.js'
-import { applyStandardLifecycleViewModel } from './standard-lifecycle-view-model.js'
+import {
+  applyStandardLifecycleViewModel,
+  buildActionHint
+} from './standard-lifecycle-view-model.js'
 import {
   buildCaseHeader,
   buildCaseTabs,
@@ -451,7 +454,7 @@ async function renderDetail({ request, h, notice = null, statusCode = 200 }) {
   //
   // RA-495. Any other type that has opted into the Standard lifecycle gets
   // the shared lifecycle CTAs and pending-contact banner the same way.
-  const enriched =
+  const typeViewModel =
     decorated.typeId === RE_ACCREDITATION_TYPE_ID
       ? applyReAccreditationViewModel({
           workItem: decorated,
@@ -466,6 +469,13 @@ async function renderDetail({ request, h, notice = null, statusCode = 200 }) {
           source: result.workItem,
           route: request.route.path
         })
+  // RA-948 AC2. The line that leads the actions box, read off the finished
+  // view model: the type's own view model adds `canContinueReview` after
+  // the Standard-lifecycle fields. Null for a type with no lifecycle step.
+  const enriched = {
+    ...typeViewModel,
+    actionHint: buildActionHint(typeViewModel)
+  }
   const templatePath = resolveDetailTemplate(
     enriched.typeId,
     enriched.templateVersion

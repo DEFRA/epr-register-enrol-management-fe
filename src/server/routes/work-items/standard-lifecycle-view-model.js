@@ -1,5 +1,5 @@
 import { stateTagClass } from '#/server/work-items/core/state-badge.js'
-import { formatHeaderDate } from './case-header.js'
+import { formatFullDate } from '#/server/common/helpers/format/date-or-hyphen.js'
 import { DETERMINATION_MADE_ACTION } from '#/server/work-items/core/audit-log-valid-from.js'
 import { STATE_APPROVED } from '#/server/work-items/core/standard-workflow.js'
 import { evaluateChangeValidFromEligibility } from '#/server/work-items/core/standard-lifecycle/change-valid-from/eligibility.js'
@@ -10,6 +10,7 @@ import {
   effectiveDateLabel,
   lowerCaseLabel,
   CONFIRM_CONTACT_PAGE,
+  confirmContactBanner,
   DECISION_PAGE,
   DULY_MAKE_PAGE,
   getStandardLifecycle,
@@ -48,19 +49,22 @@ import { TERMINAL_STATE_IDS } from './assignment-view-model.js'
 //  - `isReadOnlyState` + `stateTagClasses` — once the work item is closed
 //    the template shows the Outcome panel, coloured from the shared state
 //    badge map, instead of any action.
+//  - `actionHint` (RA-948 AC2, `buildActionHint`) — the line that leads the
+//    actions box, set by the detail controller once the type's own view
+//    model has added `canContinueReview`.
 // -----------------------------------------------------------------------
 
 // RA-527. The persistent banner on a determination awaiting applicant
-// contact, keyed by pending state. The refusal copy is provisional (it
-// extrapolates Design 3's approval-only screens) — keep it to this entry.
+// contact, keyed by pending state. RA-948: `text` is the opening clause of
+// `confirmContactBanner`'s sentence.
 const PENDING_CONTACT_BANNERS = Object.freeze({
   [STATE_APPROVED_PENDING_CONTACT]: Object.freeze({
     title: 'Application approved',
-    text: 'The application was approved. You now need to contact the applicant about the decision.'
+    text: 'Contact the applicant to tell them that their application has been approved'
   }),
   [STATE_REJECTED_PENDING_CONTACT]: Object.freeze({
     title: 'Application refused',
-    text: 'The application was refused. You now need to contact the applicant about the decision.'
+    text: 'Contact the applicant to tell them that their application has been refused'
   })
 })
 
@@ -107,7 +111,7 @@ function buildApprovalSummary(workItem, source) {
     status: 'Granted',
     approvedBy: approval?.createdByName ?? null,
     dateLabel: takesDate ? effectiveDateLabel(typeId) : null,
-    date: takesDate ? formatHeaderDate(source?.payload?.effectiveDate) : null
+    date: takesDate ? formatFullDate(source?.payload?.effectiveDate) : null
   }
 }
 
@@ -135,24 +139,26 @@ export function buildStandardLifecycleFields({
   const applicationReference = source?.payload?.applicationReference ?? null
   // RA-936 / RA-937. A work item stored before RA-739 has none.
   const submissionReference = source?.payload?.submissionReference ?? null
+  const confirmContactHref = lifecyclePageHref(
+    typeId,
+    workItem.id,
+    CONFIRM_CONTACT_PAGE
+  )
 
   return {
     isPendingContact,
     // Only an approval has an accreditation ID to show.
     pendingContactBanner: pendingContactCopy
       ? {
-          ...pendingContactCopy,
+          title: pendingContactCopy.title,
+          ...confirmContactBanner(pendingContactCopy.text, typeId, workItem.id),
           accreditationId,
           ...(applicationReference ? { applicationReference } : {}),
           ...(submissionReference ? { submissionReference } : {})
         }
       : null,
     approvalSummary: buildApprovalSummary(workItem, source),
-    confirmContactHref: lifecyclePageHref(
-      typeId,
-      workItem.id,
-      CONFIRM_CONTACT_PAGE
-    ),
+    confirmContactHref,
     // Belt and braces: management-be projects no `sla-extend` here, but a
     // determination already made must never show a deadline control.
     canChangeDueDate: isPendingContact ? false : workItem.canChangeDueDate,
@@ -175,6 +181,47 @@ export function buildStandardLifecycleFields({
     // state-badge map so it matches the list and the case header.
     stateTagClasses: stateTagClass(workItem.stateId)
   }
+}
+
+// RA-948 AC2. The plain line that leads the actions box, above its buttons.
+const ACTION_HINT_PENDING_CONTACT = 'Further action needed'
+const ACTION_HINT_DULY_MAKE = 'Duly make or query'
+const ACTION_HINT_DETERMINATION = 'Make determination or query'
+
+/**
+ * RA-948 AC2. The line that leads the Standard-lifecycle actions box, worked
+ * out once from the same flags that pick its buttons, so the template only
+ * renders it. "Continue review" is offered only once a duly made case's
+ * query is answered (see `re-accreditation-cta.js`), so it takes the duly
+ * made line. Null when the box offers no lifecycle step, and on a closed
+ * case, whose Outcome panel has no line.
+ *
+ * Read off the finished view model: `canContinueReview` comes from the
+ * type's own view model, layered on after the Standard-lifecycle fields.
+ *
+ * @param {object} workItem the view model
+ * @returns {string|null}
+ */
+export function buildActionHint({
+  isReadOnlyState,
+  isPendingContact,
+  canDulyMake,
+  canLogDecision,
+  canContinueReview
+}) {
+  if (isReadOnlyState) {
+    return null
+  }
+  if (isPendingContact) {
+    return ACTION_HINT_PENDING_CONTACT
+  }
+  if (canDulyMake) {
+    return ACTION_HINT_DULY_MAKE
+  }
+  if (canLogDecision || canContinueReview) {
+    return ACTION_HINT_DETERMINATION
+  }
+  return null
 }
 
 /**

@@ -1,5 +1,6 @@
 import { formatDateShortGds } from '#/config/nunjucks/filters/format-date.js'
 import { formatChargeAmount } from '#/server/common/helpers/format/charge-amount.js'
+import { formatOrHyphen } from '#/server/common/helpers/format/date-or-hyphen.js'
 import { unwrapMongoDate } from '#/server/common/helpers/format/mongo-date.js'
 import { materialLabel } from '#/server/work-items/core/materials.js'
 import { getWorkItemType } from '#/server/work-items/core/registry.js'
@@ -80,17 +81,12 @@ export function paymentDateEntry(payload) {
 }
 
 /**
- * A date for the case header ("12 Feb 2027"), or the hyphen when it is
- * absent or cannot be parsed: add-ORS's Date added (RA-495), and the SLA due
- * date, which management-be leaves null until the SLA clock starts (RA-295).
+ * A date for the case header ("1 Feb 2027"), or the hyphen when it is
+ * absent or cannot be parsed: the SLA due date, which management-be leaves
+ * null until the SLA clock starts (RA-295).
  */
 export function formatHeaderDate(value) {
-  const iso = unwrapMongoDate(value)
-  if (!iso) {
-    return NO_VALUE
-  }
-  const formatted = formatDateShortGds(iso)
-  return formatted === '' ? NO_VALUE : formatted
+  return formatOrHyphen(value, formatDateShortGds)
 }
 
 // RA-503: operatorOrganisationId means two different things depending on how the work item was

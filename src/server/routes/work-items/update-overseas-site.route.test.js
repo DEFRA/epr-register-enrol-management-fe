@@ -1109,31 +1109,65 @@ describe('RA-767 / RA-782: ORS update applications', () => {
       ).toContain('There is an open query on this application.')
     })
 
+    // RA-948 AC8: the banner names the registration for a registered ORS's
+    // update and the accreditation for an approved one's, the same split as
+    // the request type label; with no flag it reads as approved, as the label.
     test.each([
       [
         'approved-pending-contact',
         'approved',
-        "The applicant has been contacted and the overseas reprocessing site's details have been updated on their accreditation."
+        true,
+        'The applicant has been contacted. The overseas reprocessing site details have been updated on their accreditation.'
       ],
       [
         'rejected-pending-contact',
         'rejected',
-        "The applicant has been contacted and the overseas reprocessing site's details stay as they were."
+        true,
+        'The applicant has been contacted. The overseas reprocessing site details have not been updated on their accreditation.'
+      ],
+      [
+        'approved-pending-contact',
+        'approved',
+        false,
+        'The applicant has been contacted. The overseas reprocessing site details have been updated on their registration.'
+      ],
+      [
+        'rejected-pending-contact',
+        'rejected',
+        false,
+        'The applicant has been contacted. The overseas reprocessing site details have not been updated on their registration.'
+      ],
+      [
+        'approved-pending-contact',
+        'approved',
+        undefined,
+        'The applicant has been contacted. The overseas reprocessing site details have been updated on their accreditation.'
+      ],
+      [
+        'rejected-pending-contact',
+        'rejected',
+        undefined,
+        'The applicant has been contacted. The overseas reprocessing site details have not been updated on their accreditation.'
       ]
     ])(
-      'confirming contact on a %s update says what happened to the ORS',
-      async (stateId, closedStateId, text) => {
-        getWorkItem.mockResolvedValue({ ok: true, workItem: anItemIn(stateId) })
+      'confirming contact on a %s update (to %s, selected %s) says what happened to the ORS',
+      async (stateId, closedStateId, selected, text) => {
+        const itemIn = (id) => {
+          const item = anItemIn(id)
+          item.payload.site.selected = selected
+          return item
+        }
+        getWorkItem.mockResolvedValue({ ok: true, workItem: itemIn(stateId) })
         confirmWorkItemApplicantContact.mockResolvedValue({
           ok: true,
-          workItem: anItemIn(closedStateId)
+          workItem: itemIn(closedStateId)
         })
 
         const posted = await postForm(CONFIRM_URL, 'applicantContacted=yes')
 
         getWorkItem.mockResolvedValue({
           ok: true,
-          workItem: anItemIn(closedStateId)
+          workItem: itemIn(closedStateId)
         })
         const $ = await followRedirect(posted)
         expect(

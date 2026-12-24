@@ -35,6 +35,7 @@ import {
 } from '../decision/effective-date.js'
 import {
   CHANGE_VALID_FROM_PAGE,
+  confirmContactBanner,
   effectiveDateLabel,
   lifecyclePageHref,
   lowerCaseLabel
@@ -200,11 +201,15 @@ function ineligibleBanner(typeId) {
   }
 }
 
-function successBanner(typeId, isoDate, workItem) {
+function successBanner(typeId, id, isoDate, workItem) {
   return {
     type: 'success',
     title: 'Updated',
-    text: `${effectiveDateLabel(typeId)} updated to ${formatIsoDate(isoDate)}. You now need to contact the applicant about the decision.`,
+    ...confirmContactBanner(
+      `${effectiveDateLabel(typeId)} updated to ${formatIsoDate(isoDate)}. Contact the applicant to tell them`,
+      typeId,
+      id
+    ),
     // RA-932 section 4: every type names the application under the banner's text.
     applicationReference: applicationRefOf(workItem),
     // RA-936: and its submission reference, when it has one (none before
@@ -427,7 +432,7 @@ export function makeSubmitChangeValidFromController({
         })
       }
 
-      flashBanner(request, successBanner(typeId, date.value, workItem))
+      flashBanner(request, successBanner(typeId, id, date.value, workItem))
       return h.redirect(detailHref(id))
     }
   }

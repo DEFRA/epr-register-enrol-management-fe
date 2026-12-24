@@ -37,6 +37,10 @@ describe('#formatHeaderDate (RA-295 AC01)', () => {
     )
   })
 
+  test('leaves no leading zero on the day (RA-948)', () => {
+    expect(formatHeaderDate('2026-12-01T09:00:00Z')).toBe('1 Dec 2026')
+  })
+
   test('renders a hyphen when no SLA clock has started (null)', () => {
     expect(formatHeaderDate(null)).toBe(NO_VALUE)
     expect(formatHeaderDate(undefined)).toBe(NO_VALUE)
@@ -59,7 +63,7 @@ describe('#formatPaymentDate (RA-493)', () => {
   })
 
   test('formats the recorded date once duly made (AC01, AC02)', () => {
-    expect(formatPaymentDate({ paymentDate: '2026-11-01' })).toBe('01 Nov 2026')
+    expect(formatPaymentDate({ paymentDate: '2026-11-01' })).toBe('1 Nov 2026')
   })
 
   test('shows "Not received" rather than throwing on an unparseable payment date', () => {
@@ -69,7 +73,7 @@ describe('#formatPaymentDate (RA-493)', () => {
   test('unwraps the Mongo extended-JSON date shape', () => {
     expect(
       formatPaymentDate({ paymentDate: { $date: '2026-11-01T00:00:00Z' } })
-    ).toBe('01 Nov 2026')
+    ).toBe('1 Nov 2026')
   })
 })
 
@@ -174,7 +178,7 @@ describe('#buildCaseHeader (RA-295 AC01)', () => {
       ['payment-date', 'Payment date']
     ])
     expect(metaValue(header, 'charge')).toBe('£2,184.00')
-    expect(metaValue(header, 'payment-date')).toBe('01 Nov 2026')
+    expect(metaValue(header, 'payment-date')).toBe('1 Nov 2026')
   })
 
   test('shows the type, with no submission date or submitter, so it keeps to two rows', () => {
