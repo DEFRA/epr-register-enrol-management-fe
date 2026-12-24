@@ -1,4 +1,4 @@
-import { formatDateShortGds } from '#/config/nunjucks/filters/format-date.js'
+import { formatDateGds } from '#/config/nunjucks/filters/format-date.js'
 import {
   NO_VALUE,
   fileViewModel,
@@ -97,9 +97,9 @@ export const SITE_FIELDS = [
 export function besFileViewModel(file, workItemId) {
   return {
     ...fileViewModel(file, workItemId),
-    validFrom: formatDateShortGds(file?.besEvidenceValidFromDate) || NO_VALUE,
+    validFrom: formatDateGds(file?.besEvidenceValidFromDate) || NO_VALUE,
     // "Valid to" is a display rename only; the backend field is unchanged.
-    validTo: formatDateShortGds(file?.besEvidenceExpiryDate) || NO_VALUE
+    validTo: formatDateGds(file?.besEvidenceExpiryDate) || NO_VALUE
   }
 }
 

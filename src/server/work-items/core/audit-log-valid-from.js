@@ -39,7 +39,7 @@ export function determinationMadeRows(
  */
 export const VALID_FROM_CHANGED_ACTION = 'valid-from-changed'
 
-/** At-a-glance summary: "01/06/2027 → 15/06/2027" (empty if either is bad). */
+/** At-a-glance summary: "1 June 2027 → 15 June 2027" (empty if either is bad). */
 export function summariseValidFromChanged(details) {
   const previous = formatIsoDate(details?.previousEffectiveDate)
   const next = formatIsoDate(details?.effectiveDate)

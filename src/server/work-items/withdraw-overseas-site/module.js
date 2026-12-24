@@ -2,6 +2,7 @@ import { registerModuleDetailTemplates } from '../core/templates.js'
 import { IN_YEAR_CHANGE_CATEGORY } from '../core/categories.js'
 import { standardWorkflow } from '../core/standard-workflow.js'
 import { buildStandardLifecycleRoutes } from '../core/standard-lifecycle/routes.js'
+import { CONTACT_CONFIRMED_TITLE } from '../core/standard-lifecycle/lifecycle.js'
 import { describeCardSite } from '../core/ors-card-site.js'
 import { buildWithdrawOverseasSiteSummary } from '#/server/routes/withdraw-overseas-site/application-summary.js'
 import { buildWithdrawOverseasSiteHeader } from '#/server/routes/withdraw-overseas-site/case-header.js'
@@ -70,17 +71,15 @@ export const withdrawOverseasSiteType = {
     // the default "Application approved" / "Application refused", as every
     // type's.
     approvalSummary: true,
-    // RA-932 section 4: the approval's copy says the site has left the
-    // accreditation. The refusal's is provisional: not in the design,
-    // pending content design review.
+    // RA-948 AC8: the copy says whether the site has left the accreditation.
     contactConfirmedBanners: {
       approved: {
-        title: 'Applicant contacted',
-        text: 'The applicant has been contacted and the overseas reprocessing site has been withdrawn from their accreditation.'
+        title: CONTACT_CONFIRMED_TITLE,
+        text: 'The applicant has been contacted. The overseas reprocessing site has been withdrawn from their accreditation.'
       },
       rejected: {
-        title: 'Applicant contacted',
-        text: 'The applicant has been contacted and the overseas reprocessing site stays on their accreditation.'
+        title: CONTACT_CONFIRMED_TITLE,
+        text: 'The applicant has been contacted. The overseas reprocessing site has not been withdrawn from their accreditation.'
       }
     }
   }

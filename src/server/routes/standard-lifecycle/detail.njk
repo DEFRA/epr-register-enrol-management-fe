@@ -28,6 +28,7 @@
 {% from "govuk/components/tag/macro.njk" import govukTag %}
 {% from "govuk/components/notification-banner/macro.njk" import govukNotificationBanner %}
 {% from "action-link/macro.njk" import appActionLink %}
+{% from "work-items/banner-macros.njk" import bannerSentenceAndReferences %}
 
 {# RA-527. Step 1 of a determination is done but the applicant has not  #}
 {# been contacted. Shown on EVERY visit while the item sits in a         #}
@@ -41,19 +42,18 @@
 {# RA-932 section 4: every type shows "Application reference: …" under    #}
 {# the text (below re-accreditation's accreditation ID).                  #}
 {# RA-936 / RA-937: then "Submission reference: …", when it has one.      #}
+{# RA-948: the text ends in a link to Confirm applicant contact          #}
+{# (`work-items/banner-macros.njk`).                                     #}
 {% block typeBanners %}
   {% if workItem.pendingContactBanner and not (flashBanner and flashBanner.replacesPendingContactBanner) %}
     {% set pendingContactHtml %}
-      <p class="govuk-notification-banner__heading">{{ workItem.pendingContactBanner.text }}</p>
-      {% if workItem.pendingContactBanner.accreditationId %}
-        <p class="govuk-body">Accreditation ID: <strong data-testid="standard-lifecycle-pending-contact-accreditation-id">{{ workItem.pendingContactBanner.accreditationId }}</strong></p>
-      {% endif %}
-      {% if workItem.pendingContactBanner.applicationReference %}
-        <p class="govuk-body" data-testid="standard-lifecycle-application-reference">Application reference: <strong>{{ workItem.pendingContactBanner.applicationReference }}</strong></p>
-      {% endif %}
-      {% if workItem.pendingContactBanner.submissionReference %}
-        <p class="govuk-body" data-testid="standard-lifecycle-submission-reference">Submission reference: <strong>{{ workItem.pendingContactBanner.submissionReference }}</strong></p>
-      {% endif %}
+      {{ bannerSentenceAndReferences(workItem.pendingContactBanner, {
+        sentence: "standard-lifecycle-pending-contact-sentence",
+        link: "standard-lifecycle-pending-contact-link",
+        accreditationId: "standard-lifecycle-pending-contact-accreditation-id",
+        applicationReference: "standard-lifecycle-application-reference",
+        submissionReference: "standard-lifecycle-submission-reference"
+      }) }}
     {% endset %}
     {{ govukNotificationBanner({
       type: 'success',
@@ -93,7 +93,15 @@
 {# generic action panel — those would be either no-op or rejected by     #}
 {# the backend, which is confusing. Show the status as a govuk tag so    #}
 {# the read-only nature is obvious.                                      #}
+{#                                                                       #}
+{# RA-948 AC2. A plain line leads the box, above the buttons, while a    #}
+{# lifecycle step is on offer: its text is `workItem.actionHint`, which  #}
+{# the view model picks from the flags that pick the buttons            #}
+{# (`buildActionHint`). None on a closed case's Outcome panel.          #}
 {% block actionsPanel %}
+  {% if workItem.actionHint %}
+    <p class="govuk-body" data-testid="actions-panel-hint">{{ workItem.actionHint }}</p>
+  {% endif %}
   {% if workItem.isReadOnlyState %}
     <h2 class="govuk-heading-m">Outcome</h2>
     <p class="govuk-body" data-testid="standard-lifecycle-readonly-actions">

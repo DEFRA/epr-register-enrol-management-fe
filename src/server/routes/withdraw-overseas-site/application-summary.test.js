@@ -124,7 +124,7 @@ describe('RA-813 AC2: ORS withdrawal application summary', () => {
       expect(summary.validTo).toEqual({
         key: 'valid-to',
         label: 'Valid to date',
-        value: '01 Dec 2026'
+        value: '1 December 2026'
       })
     }
   )

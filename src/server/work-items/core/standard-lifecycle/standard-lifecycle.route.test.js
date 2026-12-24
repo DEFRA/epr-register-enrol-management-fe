@@ -653,10 +653,15 @@ describe('RA-495: the detail page of a non-re-accreditation Standard type', () =
     )
     expect(squash(banner.text())).toContain('Application approved')
     expect(squash(banner.text())).toContain(
-      'You now need to contact the applicant about the decision.'
+      "Contact the applicant to tell them that their application has been approved and then confirm that you've contacted them."
     )
     const cta = $('[data-testid="confirm-applicant-contact-cta"]')
     expect(cta.attr('href')).toBe(CONFIRM_URL)
+    expect(
+      banner
+        .find('[data-testid="standard-lifecycle-pending-contact-link"]')
+        .attr('href')
+    ).toBe(CONFIRM_URL)
     expect($('[data-testid="log-decision-cta"]').length).toBe(0)
     expect($('[data-testid="action-sla-extend"]').length).toBe(0)
   })

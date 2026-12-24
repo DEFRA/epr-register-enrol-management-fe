@@ -439,7 +439,7 @@ describe('RA-770: the Related change requests tab', () => {
     expect(
       squash($('[data-testid="related-accreditation-unavailable"]').text())
     ).toBe(
-      'This application is for a registration, which has no accreditation, so there is no accreditation summary to show.'
+      'This application is for a registration only. There is no accreditation summary to display.'
     )
     expect(getAccreditationSummary).not.toHaveBeenCalled()
   })
@@ -480,7 +480,7 @@ describe('RA-770: the Related change requests tab', () => {
       expect(
         squash($('[data-testid="related-accreditation-unavailable"]').text())
       ).toBe(
-        'This application is for a registration, which has no accreditation, so there is no accreditation summary to show.'
+        'This application is for a registration only. There is no accreditation summary to display.'
       )
       expect(accreditationRows($)).toHaveLength(0)
       expect(getAccreditationSummary).not.toHaveBeenCalled()

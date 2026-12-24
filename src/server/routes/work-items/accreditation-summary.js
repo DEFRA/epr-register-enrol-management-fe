@@ -50,7 +50,7 @@ export const ACCREDITATION_SUMMARY_INTRO =
 export const ACCREDITATION_SUMMARY_UNAVAILABLE =
   'Accreditation summary is not available at the moment.'
 export const ACCREDITATION_SUMMARY_REGISTRATION_ONLY =
-  'This application is for a registration, which has no accreditation, so there is no accreditation summary to show.'
+  'This application is for a registration only. There is no accreditation summary to display.'
 
 /**
  * The accreditation status is the constant "Granted", not data. That is only

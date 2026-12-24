@@ -4,6 +4,7 @@ import {
   getSitePostcode
 } from '#/server/common/helpers/format/site-address.js'
 import { materialLabel } from '#/server/work-items/core/materials.js'
+import { NO_VALUE } from '#/server/common/constants/no-value.js'
 import { overseasSitesOf } from './overseas-sites.js'
 
 /**
@@ -29,9 +30,8 @@ import { overseasSitesOf } from './overseas-sites.js'
  * for its `data-testid`) and a `kind` the template switches on.
  */
 
-// Every empty value in case management is a hyphen, as the tickets and
-// Figma have it (RA-659).
-export const NO_VALUE = '-'
+// RA-659. Re-exported for the summaries and headers that import it from here.
+export { NO_VALUE }
 
 const TONNAGE_BAND_LABELS = {
   UpTo500: 'Up to 500 tonnes',

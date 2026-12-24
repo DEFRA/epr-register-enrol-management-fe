@@ -122,7 +122,7 @@ describe('RA-739: #buildAddOverseasSiteSummary', () => {
         expect(withEffectiveDate('2027-03-01', stateId).validFrom).toEqual({
           key: 'valid-from',
           label: 'Valid from date',
-          value: '01 Mar 2027'
+          value: '1 March 2027'
         })
       }
     )
@@ -275,8 +275,8 @@ describe('RA-739: #buildAddOverseasSiteSummary', () => {
         filename: 'bes-evidence.pdf',
         href: '/work-items/w-1/files/bes-clean/download',
         scanStatus: 'Clean',
-        validFrom: '01 Jan 2027',
-        validTo: '31 Dec 2028'
+        validFrom: '1 January 2027',
+        validTo: '31 December 2028'
       }),
       expect.objectContaining({
         filename: 'bes-pending.pdf',
